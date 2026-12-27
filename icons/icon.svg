@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d1b4c"/>
+      <stop offset="52%" stop-color="#6c1c6e"/>
+      <stop offset="68%" stop-color="#ff4b8b"/>
+      <stop offset="100%" stop-color="#140928"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff4a3"/>
+      <stop offset="55%" stop-color="#ff8c37"/>
+      <stop offset="100%" stop-color="#ff2e88"/>
+    </linearGradient>
+    <clipPath id="sunClip">
+      <circle cx="256" cy="230" r="126"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#sky)"/>
+  <!-- Striped OutRun Sun -->
+  <g clip-path="url(#sunClip)">
+    <rect x="120" y="96" width="272" height="272" fill="url(#sun)"/>
+    <rect x="120" y="236" width="272" height="10" fill="#5e1964"/>
+    <rect x="120" y="260" width="272" height="13" fill="#461252"/>
+    <rect x="120" y="288" width="272" height="16" fill="#2d0c3f"/>
+    <rect x="120" y="320" width="272" height="20" fill="#18082c"/>
+  </g>
+  <!-- Horizon & Perspective Highway -->
+  <rect x="0" y="330" width="512" height="182" fill="#180a32"/>
+  <polygon points="220,330 292,330 436,512 76,512" fill="#3a3d4f"/>
+  <polygon points="210,330 220,330 76,512 48,512" fill="#f03a47"/>
+  <polygon points="292,330 302,330 464,512 436,512" fill="#f03a47"/>
+  <polygon points="252,336 260,336 266,386 246,386" fill="#ffd447"/>
+  <polygon points="244,412 268,412 278,496 234,496" fill="#ffd447"/>
+  <!-- Arcade '86 Badge -->
+  <text x="256" y="138" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-style="italic" font-size="68" fill="#ffffff" stroke="#18082c" stroke-width="6">OUTRUN</text>
+  <text x="256" y="182" text-anchor="middle" font-family="monospace" font-weight="900" font-size="34" letter-spacing="6" fill="#3bf0ff">'86</text>
+</svg>

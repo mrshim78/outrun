@@ -26,6 +26,13 @@ Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** 
 
 ## How to Play
 
+### Play Live Online (Desktop & Mobile)
+Play directly in your browser on **GitHub Pages**:  
+**https://mrshim78.github.io/outrun/**
+
+> **Mobile Tip:** On iOS Safari or Android Chrome, tap **Share → Add to Home Screen** (or **Install App**) to launch OUTRUN '86 full-screen like a native arcade app.
+
+### Run Locally
 Start a local static server from this folder:
 
 ```bash
