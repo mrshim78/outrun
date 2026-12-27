@@ -1,0 +1,44 @@
+# OUTRUN '86 — Coastal Supercar Grand Prix
+
+A mobile-friendly, retro 1986 Sega *Out Run*-inspired pseudo-3D arcade racing game built with pure HTML5 Canvas and procedural Web Audio (zero external dependencies).
+
+## Period-Correct Supercars
+Choose from three 1986–1988 icons, each with selectable period paint colors, distinct handling physics, and custom-synthesized engine notes:
+
+- **1986 Ferrari Testarossa Spider** — *Rosso Corsa, Giallo Modena, Bianco Miami*  
+  4.9L Flat-12 (390 HP). Iconic black rear louvers, side strakes, and open-top coastal style with balanced handling.
+- **1987 Porsche 959 Komfort** — *Polar Silver, Guards Red, Prussian Blue*  
+  2.85L Twin-Turbo Flat-6 AWD (450 HP). Integrated arched hoop wing, full-width taillight bar, turbo blow-off on upshifts, and unmatched cornering & off-road grip.
+- **1988 Lamborghini Countach 5000 QV** — *Giallo Fly, Bianco Polo, Nero Tenebre*  
+  5.2L V12 (455 HP). Sharp Gandini wedge, giant V-wing, massive rear Pirelli tires, highest top speed, and playful tail-out drifts.
+
+## Branching OutRun Route Pyramid
+Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** at highway forks across 6 iconic city & coastal stages:
+- **Stage 1:** Miami Beach *(South Beach Art Deco Coast)*
+- **Stage 2:** Santa Monica *(Easy — Hollywood Hills & Pier)* or Las Vegas Strip *(Hard — Mojave Sunset)*
+- **Stage 3 Goals:** San Francisco *(Goal A — Golden Gate Bay)*, Monaco Riviera *(Goal B — Monte Carlo)*, or Tokyo Bay *(Goal C — Tokyo Tower & Shuto Night)*
+
+## Car Radio (Procedural 80s FM Synth)
+- **88.6 FM** — *Coastal Breeze*
+- **94.2 FM** — *Pacific Wave*
+- **101.8 FM** — *Midnight Horizon*
+- **OFF** — Pure engine & tire audio
+
+## How to Play
+
+Start a local static server from this folder:
+
+```bash
+python3 -m http.server 8080
+```
+
+Then open **http://localhost:8080** in your browser.
+
+### Playing on Your Phone (Same Wi-Fi)
+1. Start the server on your Mac: `python3 -m http.server 8080 --bind 0.0.0.0`
+2. Find your Mac's local IP (e.g., `ipconfig getifaddr en0`)
+3. Open `http://<your-mac-ip>:8080` in Safari or Chrome on your phone (works in both portrait and landscape!).
+
+## Controls
+- **Mobile / Touch:** Slide or tap the left steering pad; hold **GAS** or enable **AUTO-GAS** (enabled by default on mobile), and tap **BRAKE / DRIFT** for sharp corners.
+- **Desktop:** `←`/`→` or `A`/`D` to steer, `↑`/`W` for gas, `↓`/`S`/`Space` to brake/drift, `M` to switch radio station, `P`/`Esc` to pause.

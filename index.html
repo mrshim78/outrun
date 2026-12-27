@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0d061c">
+  <title>OUTRUN '86 — Arcade Coastal Racer</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main id="game-shell" class="game-shell">
+    <!-- Full-bleed Pseudo-3D Game Canvas -->
+    <canvas id="game-canvas" aria-label="OutRun 86 Arcade Racing Canvas"></canvas>
+
+    <!-- Subtle CRT scanline overlay (toggleable / subtle for polish) -->
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <!-- IN-GAME ARCADE HUD -->
+    <section id="hud" class="hud hidden" aria-label="Racing HUD">
+      <div class="hud-top">
+        <div class="hud-block hud-time-block">
+          <span class="hud-label">TIME</span>
+          <span id="hud-time" class="hud-value hud-time">65</span>
+        </div>
+
+        <div class="hud-block hud-score-block">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">000000</span>
+          <span id="hud-stage" class="hud-sub">STAGE 1 • MIAMI BEACH</span>
+          <div class="hud-progress-wrap">
+            <div class="hud-progress-track">
+              <div id="hud-progress-fill" class="hud-progress-fill"></div>
+            </div>
+            <div id="hud-route-dots" class="hud-route-dots" aria-hidden="true">
+              <span class="route-dot active"></span>
+              <span class="route-dot"></span>
+              <span class="route-dot"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-hud-radio" class="hud-icon-btn" type="button" title="Switch Radio Station (M)" aria-label="Switch Radio Station">
+            <span class="btn-emoji" aria-hidden="true">♫</span>
+            <span id="hud-radio-label" class="hud-btn-text">88.6</span>
+          </button>
+          <button id="btn-hud-autogas" class="hud-icon-btn" type="button" title="Toggle Auto-Gas" aria-label="Toggle Auto Gas">
+            <span class="btn-emoji" aria-hidden="true">⚡</span>
+            <span class="hud-btn-text">AUTO</span>
+          </button>
+          <button id="btn-hud-pause" class="hud-icon-btn" type="button" title="Pause (P)" aria-label="Pause Game">
+            <span aria-hidden="true">❚❚</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Announcements (READY/GO, CHECKPOINT, FORK CHOICE, CLOSE CALL) -->
+      <div id="hud-banner" class="hud-banner hidden" aria-live="polite">
+        <div id="hud-banner-title" class="banner-title">CHECKPOINT!</div>
+        <div id="hud-banner-sub" class="banner-sub">+28 SECONDS EXTENDED</div>
+      </div>
+
+      <div id="hud-fork-prompt" class="hud-fork-prompt hidden" aria-live="polite">
+        <div class="fork-pill fork-left">
+          <span class="fork-arrow">◀</span>
+          <div class="fork-text">
+            <span class="fork-tag">EASY</span>
+            <span id="fork-left-name" class="fork-name">GOLDEN VALLEY</span>
+          </div>
+        </div>
+        <div class="fork-pill fork-right">
+          <div class="fork-text">
+            <span class="fork-tag">HARD</span>
+            <span id="fork-right-name" class="fork-name">RED ROCK CANYON</span>
+          </div>
+          <span class="fork-arrow">▶</span>
+        </div>
+      </div>
+
+      <div id="hud-toast" class="hud-toast hidden" aria-live="polite">CLOSE CALL! +500</div>
+
+      <!-- Speedometer / Gear / RPM Cluster -->
+      <div class="hud-cluster">
+        <div class="hud-rpm-bar" id="hud-rpm-bar" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span>
+        </div>
+        <div class="hud-speed-row">
+          <div class="hud-gear-badge">
+            <span class="gear-lbl">GEAR</span>
+            <span id="hud-gear" class="gear-val">1</span>
+          </div>
+          <div class="hud-speed-readout">
+            <span id="hud-speed" class="speed-num">0</span>
+            <span class="speed-unit">KM/H</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOUCH CONTROLS (Mobile / Tablet) -->
+    <section id="touch-controls" class="touch-controls hidden" aria-label="Touch Driving Controls">
+      <!-- Analog-slide + tap steering zone on left -->
+      <div id="touch-steer-pad" class="touch-steer-pad" role="group" aria-label="Steering Pad">
+        <div class="steer-arrow steer-left" id="steer-ind-left">◀</div>
+        <div class="steer-track">
+          <div class="steer-knob" id="steer-knob"></div>
+        </div>
+        <div class="steer-arrow steer-right" id="steer-ind-right">▶</div>
+        <span class="steer-hint">SLIDE OR TAP</span>
+      </div>
+
+      <!-- Pedals on right -->
+      <div class="touch-pedals">
+        <button id="touch-brake" class="pedal-btn pedal-brake" type="button" aria-label="Brake and Drift">
+          <span class="pedal-title">BRAKE</span>
+          <span class="pedal-sub">DRIFT</span>
+        </button>
+        <button id="touch-gas" class="pedal-btn pedal-gas" type="button" aria-label="Accelerate">
+          <span class="pedal-title">GAS</span>
+          <span class="pedal-sub" id="touch-gas-sub">HOLD</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TITLE / ATTRACT OVERLAY -->
+    <section id="screen-title" class="overlay-screen screen-title" aria-label="Title Screen">
+      <div class="title-card">
+        <div class="title-badge">1986 ARCADE EDITION</div>
+        <h1 class="game-logo">
+          <span class="logo-out">OUT</span><span class="logo-run">RUN</span>
+          <span class="logo-year">'86</span>
+        </h1>
+        <p class="title-tagline">COASTAL SUPERCAR GRAND PRIX</p>
+        <div class="title-cars-pill">
+          <span>FERRARI TESTAROSSA</span>
+          <span class="dot">•</span>
+          <span>PORSCHE 959</span>
+          <span class="dot">•</span>
+          <span>LAMBORGHINI COUNTACH</span>
+        </div>
+        <button id="btn-start-select" class="arcade-btn arcade-btn-primary pulse-btn" type="button">
+          SELECT CAR &amp; RACE
+        </button>
+        <div class="title-footer-row">
+          <span id="title-highscore" class="hs-chip">BEST SCORE: 000000</span>
+          <span class="controls-hint">← → STEER • ↑ GAS • ↓ BRAKE • TOUCH READY</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- GARAGE / CAR & RADIO SELECT OVERLAY -->
+    <section id="screen-select" class="overlay-screen screen-select hidden" aria-label="Car Selection">
+      <div class="select-panel">
+        <header class="select-header">
+          <button id="btn-select-back" class="mini-btn" type="button" aria-label="Back to Title">◀ BACK</button>
+          <div class="select-title-wrap">
+            <h2 class="select-title">CHOOSE YOUR SUPERCAR</h2>
+            <span class="select-sub">PERIOD-CORRECT 1986–1988 ICONS</span>
+          </div>
+          <div class="select-header-spacer"></div>
+        </header>
+
+        <!-- Car tabs -->
+        <div id="car-tabs" class="car-tabs" role="tablist" aria-label="Supercar Models"></div>
+
+        <!-- Preview Stage + Specs -->
+        <div class="select-body">
+          <div class="car-showcase">
+            <canvas id="car-preview-canvas" width="360" height="190" aria-label="Selected car preview"></canvas>
+            <div class="swatch-row" id="color-swatches" role="radiogroup" aria-label="Paint Color"></div>
+          </div>
+
+          <div class="car-info">
+            <div class="car-name-row">
+              <span id="car-year-badge" class="car-year-badge">1986</span>
+              <h3 id="car-name" class="car-name">FERRARI TESTAROSSA SPIDER</h3>
+            </div>
+            <p id="car-engine-spec" class="car-engine-spec">4.9L Flat-12 • 390 HP • Mid-Engine RWD</p>
+            <p id="car-blurb" class="car-blurb">The poster car of the 80s. Balanced grip, open-top coastal style, and screaming flat-12 power.</p>
+
+            <div class="stat-bars">
+              <div class="stat-row">
+                <span class="stat-lbl">TOP SPEED</span>
+                <div class="stat-track"><div id="stat-speed" class="stat-fill"></div></div>
+                <span id="stat-speed-val" class="stat-num">295</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-lbl">ACCEL</span>
+                <div class="stat-track"><div id="stat-accel" class="stat-fill"></div></div>
+                <span id="stat-accel-val" class="stat-num">84</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-lbl">HANDLING</span>
+                <div class="stat-track"><div id="stat-handling" class="stat-fill"></div></div>
+                <span id="stat-handling-val" class="stat-num">86</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-lbl">OFF-ROAD</span>
+                <div class="stat-track"><div id="stat-grip" class="stat-fill"></div></div>
+                <span id="stat-grip-val" class="stat-num">75</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FM Radio Tuner -->
+        <div class="radio-tuner">
+          <div class="radio-tuner-head">
+            <span class="radio-icon" aria-hidden="true">📻</span>
+            <span class="radio-title">CAR RADIO — SELECT SOUNDTRACK</span>
+          </div>
+          <div id="radio-options" class="radio-options" role="radiogroup" aria-label="Radio Station"></div>
+        </div>
+
+        <footer class="select-footer">
+          <label class="autogas-check">
+            <input type="checkbox" id="chk-autogas">
+            <span>AUTO-GAS <small>(Great for mobile)</small></span>
+          </label>
+          <button id="btn-launch-race" class="arcade-btn arcade-btn-primary" type="button">
+            HIT THE HIGHWAY ▶
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- PAUSE OVERLAY -->
+    <section id="screen-pause" class="overlay-screen screen-modal hidden" aria-label="Paused">
+      <div class="modal-card">
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="modal-radio-row">
+          <span>RADIO:</span>
+          <button id="btn-pause-radio" class="mini-btn" type="button">88.6 FM — COASTAL BREEZE</button>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="arcade-btn arcade-btn-primary" type="button">RESUME</button>
+          <button id="btn-restart" class="arcade-btn arcade-btn-secondary" type="button">RESTART RUN</button>
+          <button id="btn-change-car" class="arcade-btn arcade-btn-ghost" type="button">GARAGE / CHANGE CAR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINISH / GAME OVER OVERLAY -->
+    <section id="screen-finish" class="overlay-screen screen-modal hidden" aria-label="Race Results">
+      <div class="modal-card finish-card">
+        <div id="finish-badge" class="finish-badge">GOAL REACHED!</div>
+        <h2 id="finish-title" class="modal-title">CHECKERED FLAG</h2>
+        <p id="finish-subtitle" class="finish-subtitle">You conquered Neon Riviera in the 1986 Ferrari Testarossa Spider!</p>
+
+        <div id="finish-route-chain" class="route-chain"></div>
+
+        <div class="score-grid">
+          <div class="score-cell">
+            <span class="cell-lbl">FINAL SCORE</span>
+            <span id="res-score" class="cell-val accent">000000</span>
+          </div>
+          <div class="score-cell">
+            <span class="cell-lbl">BEST SCORE</span>
+            <span id="res-best" class="cell-val">000000</span>
+          </div>
+          <div class="score-cell">
+            <span class="cell-lbl">TIME BONUS</span>
+            <span id="res-time-bonus" class="cell-val">+0</span>
+          </div>
+          <div class="score-cell">
+            <span class="cell-lbl">CLOSE CALLS</span>
+            <span id="res-near-misses" class="cell-val">0</span>
+          </div>
+          <div class="score-cell">
+            <span class="cell-lbl">TOP SPEED</span>
+            <span id="res-top-speed" class="cell-val">0 KM/H</span>
+          </div>
+          <div class="score-cell">
+            <span class="cell-lbl">DISTANCE</span>
+            <span id="res-distance" class="cell-val">0.0 KM</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-race-again" class="arcade-btn arcade-btn-primary" type="button">RACE AGAIN</button>
+          <button id="btn-finish-garage" class="arcade-btn arcade-btn-secondary" type="button">SWITCH CAR</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
