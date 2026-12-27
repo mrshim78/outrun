@@ -255,13 +255,32 @@ export class OutRunEngine {
     }
 
     if (this.mode === 'finished' || this.mode === 'timeout') {
-      // Coast gently to a celebratory cruise
-      this.speed = Math.max(0, this.speed - 3600 * clampedDt);
+      // Graceful, smooth deceleration down the extended straightaway (never runs out of road!)
+      const isVictory = this.mode === 'finished';
+      const brakeRate = isVictory ? Math.max(1850, this.speed * 1.05) : Math.max(2400, this.speed * 1.25);
+      this.speed = Math.max(0, this.speed - brakeRate * clampedDt);
       this.position += this.speed * clampedDt;
-      this.audio.updateEngine(0.15, false, 0, false);
+
+      // Gently auto-center car on the Grand Prix straight as it rolls to a stop
+      this.playerX += (0 - this.playerX) * Math.min(1, clampedDt * 2.2);
+      this.steerVisual += (0 - this.steerVisual) * Math.min(1, clampedDt * 6);
+
+      // Wind engine RPM & gear down smoothly to a purring idle
+      const phys = this.car.physics;
+      const speedNorm = this.speed / phys.maxSpeed;
+      const gearThresholds = [0, 0.22, 0.42, 0.62, 0.82, 1.05];
+      let g = 1;
+      for (let i = 1; i <= 5; i++) {
+        if (speedNorm >= gearThresholds[i - 1]) g = i;
+      }
+      this.gear = g;
+      this.rpm = 0.16 + speedNorm * 0.45;
+      this.audio.updateEngine(this.rpm, false, 0, false);
+
       this._updateParticles(clampedDt);
-      if (this.mode === 'finished' && Math.random() < clampedDt * 3.5) {
-        this._spawnFirework();
+      if (isVictory) {
+        if (Math.random() < clampedDt * 4.5) this._spawnFirework();
+        if (Math.random() < clampedDt * 18) this._spawnConfetti();
       }
       return;
     }
@@ -538,13 +557,14 @@ export class OutRunEngine {
       this.callbacks.onStageChange?.(nextStage, this.stageIndex);
       this.callbacks.onBanner?.('CHECKPOINT!', `+${bonus}s • ${nextStage.name}`, 2.1);
     } else {
-      // FINAL GOAL REACHED!
+      // FINAL GOAL REACHED — F1 GRAND PRIX VICTORY CELEBRATION!
       this.mode = 'finished';
       const timeBonus = Math.floor(this.timeLeft * 250);
       this.score += 5000 + timeBonus;
       this.audio.playVictory();
-      this.callbacks.onBanner?.('GOAL!!', `${stage.name} CONQUERED!`, 2.2);
+      this.callbacks.onBanner?.('CHECKERED FLAG!!', `${stage.name} GRAND PRIX WINNER`, 3.0);
       for (let i = 0; i < 4; i++) this._spawnFirework();
+      for (let i = 0; i < 28; i++) this._spawnConfetti();
 
       this.callbacks.onRaceEnd?.({
         finished: true,
@@ -598,6 +618,27 @@ export class OutRunEngine {
         gravity: 120,
       });
     }
+  }
+
+  _spawnConfetti() {
+    const colors = ['#ffd447', '#ff3b9a', '#3bf0ff', '#4dffb8', '#ffffff', '#ff6b35'];
+    const fromSide = Math.random() > 0.5;
+    const x = fromSide
+      ? (Math.random() > 0.5 ? this.width * (0.04 + Math.random() * 0.22) : this.width * (0.74 + Math.random() * 0.22))
+      : this.width * Math.random();
+    this.particles.push({
+      x,
+      y: fromSide ? this.height * (0.45 + Math.random() * 0.18) : -10,
+      vx: (Math.random() - 0.5) * 140,
+      vy: fromSide ? (-180 - Math.random() * 140) : (60 + Math.random() * 75),
+      size: 4 + Math.random() * 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1.4 + Math.random() * 0.8,
+      maxLife: 2.2,
+      gravity: 165,
+      isConfetti: true,
+      spin: Math.random() * Math.PI * 2,
+    });
   }
 
   _updateParticles(dt) {
@@ -721,9 +762,16 @@ export class OutRunEngine {
       const sy = seg.p1.screen.y;
       const sw = seg.p1.screen.w;
 
-      // Roadside scenery & arches
+      // Roadside scenery & arches (with live cheering crowd & flag marshal animations!)
+      const animToggle = Math.floor(this.elapsed * 5.5) % 2 === 0;
       for (const sp of seg.sprites) {
-        const spriteObj = this.sprites[sp.type];
+        let spriteKey = sp.type;
+        if (spriteKey === 'grandstand') {
+          spriteKey = (animToggle ^ (seg.index % 2 === 0)) ? 'grandstand_a' : 'grandstand_b';
+        } else if (spriteKey === 'flag_marshal') {
+          spriteKey = animToggle ? 'flag_marshal_a' : 'flag_marshal_b';
+        }
+        const spriteObj = this.sprites[spriteKey];
         if (!spriteObj) continue;
 
         if (sp.type.endsWith('_arch')) {
@@ -781,7 +829,7 @@ export class OutRunEngine {
         scale: carScale,
         steer: this.steerVisual,
         hill: this.hillOffset,
-        braking: this.mode === 'racing' && this.input.brake,
+        braking: (this.mode === 'racing' && this.input.brake) || ((this.mode === 'finished' || this.mode === 'timeout') && this.speed > 400),
         speedRatio,
         bounce,
         backfire: this.backfireTimer / 0.22,
@@ -789,7 +837,50 @@ export class OutRunEngine {
       });
     }
 
+    // 7. Animated waving F1 Checkered Flags during victory roll-out!
+    if (this.mode === 'finished') {
+      this._renderVictoryFlags(ctx, W, H);
+    }
+
     ctx.restore();
+  }
+
+  _renderVictoryFlags(ctx, W, H) {
+    const drawCornerFlag = (cx, cy, dir) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const wave = Math.sin(this.elapsed * 7.5) * 0.22;
+      ctx.rotate(dir * (0.32 + wave));
+
+      // Pole
+      ctx.strokeStyle = '#eef2fa';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 48);
+      ctx.lineTo(0, -64);
+      ctx.stroke();
+
+      // Waving checkered banner
+      const cols = 6;
+      const rows = 4;
+      const sq = 13;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const flutter = Math.sin(this.elapsed * 10 - c * 0.7) * (c * 1.1);
+          const x = dir > 0 ? c * sq : -(c + 1) * sq;
+          const y = -62 + r * sq + flutter;
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#12131a' : '#ffffff';
+          ctx.fillRect(x, y, sq + 0.5, sq + 0.5);
+        }
+      }
+      ctx.restore();
+    };
+
+    const margin = Math.min(82, W * 0.14);
+    const flagY = Math.min(180, H * 0.28);
+    drawCornerFlag(margin, flagY, 1);
+    drawCornerFlag(W - margin, flagY, -1);
   }
 
   _project(p, camX, camY, camZ, camDepth, width, height, horizonY) {
@@ -987,9 +1078,15 @@ export class OutRunEngine {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
-      ctx.fill();
+      if (p.isConfetti) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.spin || 0) + this.elapsed * 6);
+        ctx.fillRect(-p.size * 0.6, -p.size * 0.35, p.size * 1.2, p.size * 0.7);
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
   }

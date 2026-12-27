@@ -383,15 +383,33 @@ export function buildStageRoad(stageId, isFinalStage = false) {
   }
 
   const finishIndex = segments.length - 8;
-  for (let i = 0; i < 48; i++) {
+  // Long F1 Grand Prix run-out straightaway (340 segments > braking distance + DRAW_DISTANCE)
+  // so the road NEVER runs out when the car gracefully slows to a stop!
+  const runOutSegments = isFinalStage ? 360 : 220;
+  for (let i = 0; i < runOutSegments; i++) {
     addSegment(0, lastY(), {
       forkWidth: stage.forkLeft ? 1.65 : 1,
     });
   }
 
   if (isFinalStage) {
-    segments[finishIndex].isFinish = true;
+    // Bold 3-segment F1 checkered finish line band across the asphalt
+    for (let k = -1; k <= 1; k++) {
+      segments[finishIndex + k].isFinish = true;
+    }
     segments[finishIndex].sprites.push({ type: 'finish_arch', offset: 0, scale: 1.5 });
+
+    // Checkered-flag F1 marshals right at the line & down the victory cool-down straight
+    for (let m = finishIndex - 6; m <= finishIndex + 115; m += 24) {
+      segments[m].sprites.push({ type: 'flag_marshal', offset: -1.26, scale: 0.95 });
+      segments[m + 6].sprites.push({ type: 'flag_marshal', offset: 1.26, scale: 0.95 });
+    }
+
+    // Cheering F1 Grandstands lining BOTH sides leading up to & far past the finish line!
+    for (let g = finishIndex - 52; g <= finishIndex + 240; g += 16) {
+      segments[g].sprites.push({ type: 'grandstand', offset: -2.05, scale: 1.38 });
+      segments[g].sprites.push({ type: 'grandstand', offset: 2.05, scale: 1.38 });
+    }
   } else {
     segments[finishIndex].isCheckpoint = true;
     segments[finishIndex].sprites.push({ type: 'checkpoint_arch', offset: 0, scale: 1.5 });
@@ -421,7 +439,9 @@ export function buildStageRoad(stageId, isFinalStage = false) {
   };
 
   const density = stage.scenery.density;
-  for (let i = 10; i < segments.length - 12; i++) {
+  // Keep final F1 grandstand zone clear of normal roadside clutter so crowds shine
+  const sceneryEnd = isFinalStage ? finishIndex - 58 : segments.length - 14;
+  for (let i = 10; i < sceneryEnd; i++) {
     const seg = segments[i];
     const fw = seg.forkWidth || 1;
 

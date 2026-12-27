@@ -138,9 +138,10 @@ const engine = new OutRunEngine(canvas, audio, {
       updateTitleHighScore();
     }
     clearTimeout(finishOverlayTimeout);
+    // Let the player enjoy the F1 crowd celebration & graceful car slowdown before showing results
     finishOverlayTimeout = setTimeout(() => {
       showFinishScreen(summary);
-    }, summary.finished ? 1350 : 650);
+    }, summary.finished ? 3500 : 1800);
   },
 });
 

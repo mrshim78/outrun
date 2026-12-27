@@ -554,6 +554,61 @@ export class AudioEngine {
       osc.start(t);
       osc.stop(t + 0.58);
     });
+    this.playCrowdApplause(4.2);
+  }
+
+  /**
+   * Procedural F1 stadium crowd roar + layered clapping applause!
+   */
+  playCrowdApplause(durationSec = 4.0) {
+    if (!this.ensureContext() || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+
+    // 1. Warm roaring crowd swell (bandpass-filtered noise)
+    const roarSrc = this.ctx.createBufferSource();
+    roarSrc.buffer = this.noiseBuffer;
+    roarSrc.loop = true;
+
+    const roarFilter = this.ctx.createBiquadFilter();
+    roarFilter.type = 'bandpass';
+    roarFilter.frequency.setValueAtTime(750, now);
+    roarFilter.frequency.linearRampToValueAtTime(1150, now + 0.9);
+    roarFilter.frequency.linearRampToValueAtTime(850, now + durationSec);
+    roarFilter.Q.value = 1.1;
+
+    const roarGain = this.ctx.createGain();
+    roarGain.gain.setValueAtTime(0.001, now);
+    roarGain.gain.linearRampToValueAtTime(0.24, now + 0.45);
+    roarGain.gain.setValueAtTime(0.22, now + durationSec - 1.0);
+    roarGain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+    roarSrc.connect(roarFilter);
+    roarFilter.connect(roarGain);
+    roarGain.connect(this.sfxGain);
+    roarSrc.start(now);
+    roarSrc.stop(now + durationSec + 0.05);
+
+    // 2. Dense layered hand-claps across the grandstands
+    const clapCount = Math.floor(durationSec * 22);
+    for (let i = 0; i < clapCount; i++) {
+      const t = now + 0.15 + (i / clapCount) * (durationSec - 0.5) + (Math.random() - 0.5) * 0.04;
+      const fade = i > clapCount * 0.72 ? 1 - (i - clapCount * 0.72) / (clapCount * 0.28) : 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1250 + Math.random() * 950, t);
+      bp.Q.value = 3.2;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime((0.06 + Math.random() * 0.07) * fade, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.sfxGain);
+      src.start(t);
+      src.stop(t + 0.065);
+    }
   }
 
   playClick() {

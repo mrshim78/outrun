@@ -638,12 +638,192 @@ export function createSpriteLibrary() {
   lib.checkpoint_arch = makeCanvas(380, 190, (ctx, w, h) =>
     drawArch(ctx, w, h, 'CHECKPOINT', 'EXTENDED PLAY', '#0088cc', '#00c9a7', false)
   );
-  lib.finish_arch = makeCanvas(380, 190, (ctx, w, h) =>
-    drawArch(ctx, w, h, 'GOAL!!', 'CONGRATULATIONS', '#ff2e7a', '#ffaa2b', true)
+  lib.finish_arch = makeCanvas(400, 200, (ctx, w, h) =>
+    drawArch(ctx, w, h, 'FINISH!!', 'GRAND PRIX CHECKERED FLAG', '#d91c4e', '#ffb020', true)
   );
   lib.fork_arch = makeCanvas(400, 195, (ctx, w, h) =>
     drawArch(ctx, w, h, '◀ EASY   |   HARD ▶', 'CHOOSE YOUR ROUTE', '#1e2b6b', '#7a1b68', false)
   );
+
+  // F1-Style Grandstand with Cheering / Clapping Crowd (2 animation frames!)
+  const makeGrandstand = (wavePhase) =>
+    makeCanvas(260, 175, (ctx, w, h) => {
+      // Concrete base & red/white F1 pit barrier wall
+      ctx.fillStyle = '#d9dfe8';
+      ctx.fillRect(6, h - 34, w - 12, 34);
+      for (let x = 8; x < w - 16; x += 26) {
+        ctx.fillStyle = ((x / 26) % 2 === 0) ? '#e62639' : '#ffffff';
+        ctx.fillRect(x, h - 34, 24, 10);
+      }
+      // Sponsor ribbon along barrier
+      ctx.fillStyle = '#151c38';
+      ctx.fillRect(10, h - 22, w - 20, 16);
+      ctx.fillStyle = '#ffd447';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText("OUTRUN '86  •  GRAND PRIX  •  FINISH", w * 0.5, h - 11);
+
+      // Tiered stadium bleachers
+      const rows = [
+        { y: h - 54, bg: '#2c3554' },
+        { y: h - 76, bg: '#374266' },
+        { y: h - 98, bg: '#425078' },
+      ];
+      for (const r of rows) {
+        ctx.fillStyle = r.bg;
+        ctx.fillRect(10, r.y, w - 20, 22);
+      }
+
+      // Canopy roof & steel support posts
+      ctx.fillStyle = '#8b96ab';
+      ctx.fillRect(14, 26, 8, h - 58);
+      ctx.fillRect(w - 22, 26, 8, h - 58);
+      const roofGrad = ctx.createLinearGradient(0, 10, 0, 32);
+      roofGrad.addColorStop(0, '#f5f7fc');
+      roofGrad.addColorStop(1, '#c5cfdf');
+      ctx.fillStyle = roofGrad;
+      ctx.beginPath();
+      ctx.moveTo(2, 26);
+      ctx.lineTo(14, 10);
+      ctx.lineTo(w - 14, 10);
+      ctx.lineTo(w - 2, 26);
+      ctx.closePath();
+      ctx.fill();
+      // Festive checkered canopy trim
+      for (let x = 10; x < w - 18; x += 12) {
+        ctx.fillStyle = ((x / 12) % 2 === 0) ? '#151824' : '#ffffff';
+        ctx.fillRect(x, 24, 12, 6);
+      }
+
+      // Colorful cheering & clapping spectators across all 3 rows!
+      const shirtColors = ['#ff3b6b', '#3bf0ff', '#ffd447', '#4dffb8', '#ff8c37', '#ffffff', '#a855f7'];
+      const skinTones = ['#f5cba7', '#e0ac69', '#c68642', '#8d5524', '#fad7b8'];
+      rows.forEach((r, rowIdx) => {
+        for (let i = 0; i < 12; i++) {
+          const px = 24 + i * 19 + (rowIdx % 2) * 5;
+          const py = r.y + 18;
+          const raised = ((i + rowIdx + wavePhase) % 2 === 0);
+          const shirt = shirtColors[(i * 3 + rowIdx * 5) % shirtColors.length];
+          const skin = skinTones[(i + rowIdx * 2) % skinTones.length];
+
+          // Torso
+          ctx.fillStyle = shirt;
+          roundRect(ctx, px - 5, py - 12, 10, 11, 3);
+          ctx.fill();
+
+          // Clapping / cheering arms (alternating up/clapping between frames!)
+          ctx.strokeStyle = skin;
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          if (raised) {
+            ctx.moveTo(px - 4, py - 10);
+            ctx.lineTo(px - 8, py - 19);
+            ctx.moveTo(px + 4, py - 10);
+            ctx.lineTo(px + 8, py - 19);
+          } else {
+            ctx.moveTo(px - 4, py - 10);
+            ctx.lineTo(px - 2, py - 16);
+            ctx.moveTo(px + 4, py - 10);
+            ctx.lineTo(px + 2, py - 16);
+          }
+          ctx.stroke();
+
+          // Head
+          ctx.fillStyle = skin;
+          ctx.beginPath();
+          ctx.arc(px, py - 16, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Occasional mini checkered flag in the crowd!
+          if ((i + rowIdx) % 5 === 0) {
+            const fx = px + (raised ? 8 : 4);
+            const fy = py - (raised ? 24 : 20);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(fx, py - 14);
+            ctx.lineTo(fx, fy - 6);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(fx, fy - 7, 10, 6);
+            ctx.fillStyle = '#111';
+            ctx.fillRect(fx, fy - 7, 5, 3);
+            ctx.fillRect(fx + 5, fy - 4, 5, 3);
+          }
+        }
+      });
+    });
+
+  lib.grandstand_a = makeGrandstand(0);
+  lib.grandstand_b = makeGrandstand(1);
+
+  // F1 Race Marshal waving a big Checkered Flag (2 animation frames!)
+  const makeFlagMarshal = (tilt) =>
+    makeCanvas(120, 145, (ctx, w, h) => {
+      // Pit wall podium block
+      ctx.fillStyle = '#e62639';
+      roundRect(ctx, 24, h - 38, 72, 38, 4);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(24, h - 24, 72, 10);
+
+      // Marshal body (F1 white racing suit with red/gold stripes)
+      const cx = 56;
+      ctx.fillStyle = '#f4f7fc';
+      roundRect(ctx, cx - 12, h - 82, 24, 44, 6);
+      ctx.fill();
+      ctx.fillStyle = '#e62639';
+      ctx.fillRect(cx - 12, h - 68, 24, 7);
+
+      // Helmet / Head with visor
+      ctx.fillStyle = '#ffd447';
+      ctx.beginPath();
+      ctx.arc(cx, h - 92, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#182032';
+      roundRect(ctx, cx - 8, h - 96, 16, 7, 3);
+      ctx.fill();
+
+      // Waving arm + Checkered Flag pole
+      ctx.save();
+      ctx.translate(cx + 10, h - 76);
+      ctx.rotate(tilt);
+
+      // Arm
+      ctx.strokeStyle = '#f4f7fc';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(14, -18);
+      ctx.stroke();
+
+      // Flagpole
+      ctx.strokeStyle = '#d4dce8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(12, -12);
+      ctx.lineTo(18, -62);
+      ctx.stroke();
+
+      // Big Checkered Flag cloth
+      const fx = 18;
+      const fy = -62;
+      const cols = 4;
+      const rows = 3;
+      const sq = 9;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#111218' : '#ffffff';
+          ctx.fillRect(fx + c * sq, fy + r * sq + Math.sin(c * 0.9 + tilt * 3) * 2.5, sq, sq);
+        }
+      }
+      ctx.restore();
+    });
+
+  lib.flag_marshal_a = makeFlagMarshal(-0.22);
+  lib.flag_marshal_b = makeFlagMarshal(0.28);
 
   // Period-Correct 80s Traffic Cars
   lib.traffic_beetle_blue = makeCanvas(130, 110, (ctx, w, h) =>
