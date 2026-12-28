@@ -451,21 +451,31 @@ function showToast(text) {
    ========================================================================== */
 
 const PYRAMID_NODES = {
-  beach:   { x: 0.17, y: 0.50, label: 'MIAMI', goal: null },
-  valley:  { x: 0.49, y: 0.28, label: 'SANTA MONICA', goal: null },
-  canyon:  { x: 0.49, y: 0.72, label: 'LAS VEGAS', goal: null },
-  pier:    { x: 0.81, y: 0.18, label: 'SAN FRANCISCO', goal: 'A' },
-  riviera: { x: 0.81, y: 0.50, label: 'MONACO', goal: 'B' },
-  alpine:  { x: 0.81, y: 0.82, label: 'TOKYO BAY', goal: 'C' },
+  beach:   { x: 0.12, y: 0.50, label: 'MIAMI', goal: null },
+  valley:  { x: 0.35, y: 0.34, label: 'SANTA MONICA', goal: null },
+  canyon:  { x: 0.35, y: 0.68, label: 'LAS VEGAS', goal: null },
+  amalfi:  { x: 0.59, y: 0.22, label: 'AMALFI', goal: null },
+  swiss:   { x: 0.59, y: 0.50, label: 'SWISS ALPS', goal: null },
+  route66: { x: 0.59, y: 0.78, label: 'ROUTE 66', goal: null },
+  pier:    { x: 0.84, y: 0.14, label: 'SAN FRAN', goal: 'A' },
+  riviera: { x: 0.84, y: 0.38, label: 'MONACO', goal: 'B' },
+  rio:     { x: 0.84, y: 0.62, label: 'RIO BEACH', goal: 'C' },
+  alpine:  { x: 0.84, y: 0.86, label: 'TOKYO BAY', goal: 'D' },
 };
 
 const PYRAMID_EDGES = [
   ['beach', 'valley'],
   ['beach', 'canyon'],
-  ['valley', 'pier'],
-  ['valley', 'riviera'],
-  ['canyon', 'riviera'],
-  ['canyon', 'alpine'],
+  ['valley', 'amalfi'],
+  ['valley', 'swiss'],
+  ['canyon', 'swiss'],
+  ['canyon', 'route66'],
+  ['amalfi', 'pier'],
+  ['amalfi', 'riviera'],
+  ['swiss', 'riviera'],
+  ['swiss', 'rio'],
+  ['route66', 'rio'],
+  ['route66', 'alpine'],
 ];
 
 function drawHudMiniPyramid(routeIds) {

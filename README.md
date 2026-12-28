@@ -23,10 +23,11 @@ Choose from eight 1986–1990 icons, led by the **1990 Mazda MX-5 Miata (NA)** a
   2.2L Turbo Inline-4 (215 HP). Sharp British wedge with flying buttresses, rear louver slats, and razor-sharp cornering agility.
 
 ## Branching Highway Route Pyramid
-Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** at highway forks across 6 iconic city & coastal stages:
+Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** at highway forks across **10 iconic city & coastal stages** (4-stage OutRun pyramid with highway tunnels, overpasses & smooth sky cross-fades):
 - **Stage 1:** Miami Beach *(South Beach Art Deco Coast)*
-- **Stage 2:** Santa Monica *(Easy — Hollywood Hills & Pier)* or Las Vegas Strip *(Hard — Mojave Sunset)*
-- **Stage 3 Goals:** San Francisco *(Goal A — Golden Gate Bay)*, Monaco Riviera *(Goal B — Monte Carlo)*, or Tokyo Bay *(Goal C — Tokyo Tower & Shuto Night)*
+- **Stage 2:** Santa Monica *(Hollywood Hills & Pier)* or Las Vegas Strip *(Mojave Sunset)*
+- **Stage 3:** Amalfi Coast *(Cliffside Tunnels)*, Swiss Alps *(Alpine Mountain Tunnels)*, or Route 66 *(Monument Valley Overpasses)*
+- **Stage 4 Goals:** San Francisco *(Goal A)*, Monaco Riviera *(Goal B — Monte Carlo Tunnel)*, Rio Beach *(Goal C — Copacabana Sunset)*, or Tokyo Bay *(Goal D — Shuto Expressway & Bay Tunnel)*
 
 ## Car Radio (6 GTA-Style Genre Stations + Interactive Radio Wheel)
 Original 1986 Sega FM-fusion soundtracks plus curated **CC0-1.0 public-domain MP3 tracks** on a live continuous broadcast clock (see [audio/CREDITS.md](./audio/CREDITS.md) for full provenance):

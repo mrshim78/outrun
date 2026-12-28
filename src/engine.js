@@ -21,6 +21,34 @@ const CAMERA_DEPTH = 1 / Math.tan((FIELD_OF_VIEW / 2) * (Math.PI / 180));
 const DRAW_DISTANCE = 175;
 const LANES = 3;
 
+function parseHexColor(hex) {
+  if (!hex || hex[0] !== '#' || (hex.length !== 7 && hex.length !== 4)) return null;
+  if (hex.length === 4) {
+    return [
+      parseInt(hex[1] + hex[1], 16),
+      parseInt(hex[2] + hex[2], 16),
+      parseInt(hex[3] + hex[3], 16),
+    ];
+  }
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
+function lerpHex(a, b, t) {
+  if (t >= 0.995 || !a) return b;
+  if (t <= 0.005 || !b) return a;
+  const ca = parseHexColor(a);
+  const cb = parseHexColor(b);
+  if (!ca || !cb) return b;
+  const r = Math.round(ca[0] + (cb[0] - ca[0]) * t);
+  const g = Math.round(ca[1] + (cb[1] - ca[1]) * t);
+  const bl = Math.round(ca[2] + (cb[2] - ca[2]) * t);
+  return `rgb(${r},${g},${bl})`;
+}
+
 export function formatLapTime(sec) {
   const safe = Math.max(0, sec || 0);
   const mins = Math.floor(safe / 60);
@@ -51,7 +79,10 @@ export class OutRunEngine {
     // Route & stage state
     this.stageData = null;
     this.stageHistory = [];
-    this.stageIndex = 0; // 0, 1, 2 (3 stages per run)
+    this.stageIndex = 0; // 0, 1, 2, 3 (4 stages per run!)
+    this.prevTheme = null;
+    this.themeBlend = 1.0;
+    this.tunnelDarkness = 0;
 
     // Player state
     this.position = 0;      // z along current stage
@@ -189,6 +220,9 @@ export class OutRunEngine {
     this.routeIds = ['beach'];
     this.lapSplits = [];
     this.stageLapTime = 0;
+    this.prevTheme = null;
+    this.themeBlend = 1.0;
+    this.tunnelDarkness = 0;
     this._loadStage('beach', false);
 
     this.position = 0;
@@ -552,6 +586,14 @@ export class OutRunEngine {
     const slope = (playerSeg.p2.world.y - playerSeg.p1.world.y) / SEGMENT_LENGTH;
     this.hillOffset += (slope - this.hillOffset) * Math.min(1, clampedDt * 5);
 
+    // Smooth sky/ambient cross-fade across stage transitions & tunnel darkness transition
+    if (this.themeBlend < 1) {
+      this.themeBlend = Math.min(1, this.themeBlend + clampedDt / 1.4);
+      if (this.themeBlend >= 1) this.prevTheme = null;
+    }
+    const targetTunnel = playerSeg.isTunnel ? 1.0 : playerSeg.isOverpass ? 0.38 : 0.0;
+    this.tunnelDarkness += (targetTunnel - this.tunnelDarkness) * Math.min(1, clampedDt * 6.5);
+
     // Update timers
     if (this.backfireTimer > 0) this.backfireTimer = Math.max(0, this.backfireTimer - clampedDt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - clampedDt);
@@ -859,7 +901,9 @@ export class OutRunEngine {
       this.audio.playCheckpoint();
       this.callbacks.onCheckpoint?.(nextStage, bonus);
 
-      const isFinal = this.stageIndex >= 2;
+      const isFinal = this.stageIndex >= 3;
+      this.prevTheme = stage.theme;
+      this.themeBlend = 0;
       this._loadStage(nextId, isFinal);
       // Smoothly bring car back toward center of new highway
       this.playerX = Math.max(-0.65, Math.min(0.65, this.playerX * 0.4));
@@ -1010,7 +1054,8 @@ export class OutRunEngine {
     const W = this.width;
     const H = this.height;
     const segs = this.stageData.segments;
-    const theme = this.stageData.stage.theme;
+    const rawTheme = this.stageData.stage.theme;
+    const theme = this._getBlendedTheme(rawTheme);
 
     ctx.save();
 
@@ -1144,14 +1189,15 @@ export class OutRunEngine {
         const drawY = cY - destH;
         this._drawClippedSprite(ctx, spriteObj.canvas, drawX, drawY, destW, destH, seg.clip, horizonFade);
 
-        // Bumped traffic vehicle flashing brake & hazard lights reaction!
-        if (car.hitTimer > 0 && destW > 18 && drawY + destH * 0.65 < seg.clip) {
+        // Bumped traffic vehicle flashing brake & hazard lights reaction (or glowing taillights in tunnels!)
+        if ((car.hitTimer > 0 || seg.isTunnel || this.tunnelDarkness > 0.35) && destW > 14 && drawY + destH * 0.65 < seg.clip) {
+          const isHit = car.hitTimer > 0;
           const pulse = Math.floor(this.elapsed * 14) % 2 === 0;
           ctx.save();
-          ctx.globalAlpha = horizonFade * Math.min(1, car.hitTimer) * (pulse ? 0.92 : 0.5);
-          ctx.fillStyle = pulse ? '#ff2438' : '#ffaa24';
+          ctx.globalAlpha = horizonFade * (isHit ? Math.min(1, car.hitTimer) * (pulse ? 0.92 : 0.5) : 0.72);
+          ctx.fillStyle = isHit ? (pulse ? '#ff2438' : '#ffaa24') : '#ff2438';
           const lightY = drawY + destH * 0.64;
-          const lightR = Math.max(3, destW * 0.085);
+          const lightR = Math.max(2.5, destW * (isHit ? 0.085 : 0.06));
           ctx.beginPath();
           ctx.arc(drawX + destW * 0.20, lightY, lightR, 0, Math.PI * 2);
           ctx.arc(drawX + destW * 0.80, lightY, lightR, 0, Math.PI * 2);
@@ -1159,6 +1205,40 @@ export class OutRunEngine {
           ctx.restore();
         }
       }
+
+      // Highway Tunnel Vaults & Overhead Bridges/Overpasses (drawn over this slice's road & distant cars!)
+      if (seg.isTunnel) {
+        this._drawTunnelSegment(ctx, W, seg, rawTheme, horizonFade);
+      } else if (seg.isOverpass) {
+        this._drawOverpassSegment(ctx, W, seg, rawTheme, horizonFade);
+      }
+    }
+
+    // 3b. Tunnel ambient lighting + twin player headlight cones projected onto the road!
+    if (this.tunnelDarkness > 0.04) {
+      const td = this.tunnelDarkness;
+      ctx.save();
+      ctx.fillStyle = `rgba(6, 10, 26, ${(0.36 * td).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+
+      // Twin warm headlight cones projecting ahead of the player car
+      const carY = H * (H > W ? 0.80 : 0.88);
+      const beamTopY = Math.max(baseHorizonY + 12, carY - H * 0.36);
+      const beamGrad = ctx.createLinearGradient(0, carY - 30, 0, beamTopY);
+      beamGrad.addColorStop(0, `rgba(255, 248, 210, ${(0.34 * td).toFixed(3)})`);
+      beamGrad.addColorStop(1, 'rgba(255, 248, 210, 0)');
+      ctx.fillStyle = beamGrad;
+      for (const side of [-1, 1]) {
+        const bx = W * 0.5 + side * 48 * this._getPlayerCarScale();
+        ctx.beginPath();
+        ctx.moveTo(bx - 12, carY - 34);
+        ctx.lineTo(bx + 12, carY - 34);
+        ctx.lineTo(bx + side * 95 + 56, beamTopY);
+        ctx.lineTo(bx + side * 95 - 56, beamTopY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     // 4. Particles (tire smoke, beach sand, sparks, fireworks)
@@ -1311,9 +1391,13 @@ export class OutRunEngine {
     this._poly(ctx, x1 - w1 - r1, y1, x1 - w1, y1, x2 - w2, y2, x2 - w2 - r2, y2);
     this._poly(ctx, x1 + w1 + r1, y1, x1 + w1, y1, x2 + w2, y2, x2 + w2 + r2, y2);
 
-    // Main asphalt road surface
+    // Main asphalt road surface (darkened under tunnels & highway overpasses!)
     if (seg.isFinish || seg.isCheckpoint) {
       ctx.fillStyle = seg.isFinish ? '#ffffff' : '#3bf0ff';
+    } else if (seg.isTunnel) {
+      ctx.fillStyle = seg.isDark ? '#252938' : '#2d3244';
+    } else if (seg.isOverpass) {
+      ctx.fillStyle = seg.isDark ? '#323645' : '#3c4052';
     } else {
       ctx.fillStyle = seg.isDark ? theme.roadDark : theme.roadLight;
     }
@@ -1352,6 +1436,110 @@ export class OutRunEngine {
         this._poly(ctx, lx1 - l1 * 0.5, y1, lx1 + l1 * 0.5, y1, lx2 + l2 * 0.5, y2, lx2 - l2 * 0.5, y2);
       }
     }
+  }
+
+  _getBlendedTheme(theme) {
+    if (!this.prevTheme || this.themeBlend >= 0.995) return theme;
+    const t = this.themeBlend;
+    const prev = this.prevTheme;
+    return {
+      ...theme,
+      skyTop: lerpHex(prev.skyTop, theme.skyTop, t),
+      skyMid: lerpHex(prev.skyMid, theme.skyMid, t),
+      skyHorizon: lerpHex(prev.skyHorizon, theme.skyHorizon, t),
+      roadLight: lerpHex(prev.roadLight, theme.roadLight, t),
+      roadDark: lerpHex(prev.roadDark, theme.roadDark, t),
+      grassLight: lerpHex(prev.grassLight, theme.grassLight, t),
+      grassDark: lerpHex(prev.grassDark, theme.grassDark, t),
+    };
+  }
+
+  _drawTunnelSegment(ctx, W, seg, theme, alpha) {
+    const x1 = seg.p1.screen.x;
+    const y1 = Math.min(seg.p1.screen.y, seg.clip);
+    const w1 = seg.p1.screen.w * (seg.forkWidth || 1);
+    if (w1 < 10 || y1 <= 0) return;
+
+    const archH = w1 * 1.18;
+    const innerL = x1 - w1 * 1.08;
+    const innerR = x1 + w1 * 1.08;
+    const wallT = Math.max(4, w1 * 0.19);
+    const ceilTop = y1 - archH;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Outer mountain/cliff tunnel portal facade on entrance slice
+    if (seg.tunnelStart) {
+      ctx.fillStyle = '#2d3240';
+      ctx.fillRect(innerL - wallT * 2.2, ceilTop - wallT * 1.4, (innerR - innerL) + wallT * 4.4, wallT * 1.6);
+      ctx.fillStyle = '#ffd447';
+      ctx.fillRect(innerL - wallT * 0.4, ceilTop - wallT * 0.35, (innerR - innerL) + wallT * 0.8, Math.max(2, wallT * 0.25));
+    }
+
+    // Left & right tunnel interior tiled concrete walls
+    ctx.fillStyle = seg.isDark ? '#1c2030' : '#262b3d';
+    ctx.fillRect(innerL - wallT, ceilTop, wallT, y1 - ceilTop);
+    ctx.fillRect(innerR, ceilTop, wallT, y1 - ceilTop);
+
+    // Overhead vaulted concrete tunnel ceiling beam
+    ctx.fillStyle = seg.isDark ? '#141724' : '#1b2030';
+    ctx.fillRect(innerL - wallT, ceilTop - wallT * 0.55, (innerR - innerL) + wallT * 2, wallT * 0.85);
+
+    // Subtle reflective safety stripe along lower tunnel walls
+    if (!seg.isDark) {
+      ctx.fillStyle = 'rgba(255, 200, 70, 0.55)';
+      const stripeY = y1 - archH * 0.24;
+      const stripeH = Math.max(1.5, w1 * 0.03);
+      ctx.fillRect(innerL - wallT * 0.65, stripeY, wallT * 0.65, stripeH);
+      ctx.fillRect(innerR, stripeY, wallT * 0.65, stripeH);
+    }
+
+    // Glowing overhead sodium-amber / cyan ceiling light strips every 6 segments!
+    if (seg.index % 6 === 0) {
+      const lampColor = theme.tunnelLight || '#ffca66';
+      const lampW = Math.max(6, w1 * 0.42);
+      const lampH = Math.max(2, w1 * 0.045);
+      ctx.fillStyle = lampColor;
+      ctx.fillRect(x1 - lampW * 0.5, ceilTop + wallT * 0.05, lampW, lampH);
+    }
+    ctx.restore();
+  }
+
+  _drawOverpassSegment(ctx, W, seg, theme, alpha) {
+    // Draw clean highway overpass piers + elevated bridge deck every 8 segments (or entrance)
+    if (!seg.overpassStart && seg.index % 8 !== 0) return;
+    const x1 = seg.p1.screen.x;
+    const y1 = Math.min(seg.p1.screen.y, seg.clip);
+    const w1 = seg.p1.screen.w * (seg.forkWidth || 1);
+    if (w1 < 12 || y1 <= 0) return;
+
+    const deckH = w1 * 1.05;
+    const pierW = Math.max(4, w1 * 0.14);
+    const beamH = Math.max(5, w1 * 0.20);
+    const deckY = y1 - deckH;
+    const spanL = x1 - w1 * 1.24;
+    const spanR = x1 + w1 * 1.24;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // Left & right reinforced concrete bridge piers
+    ctx.fillStyle = '#474f63';
+    ctx.fillRect(spanL - pierW * 0.5, deckY, pierW, deckH);
+    ctx.fillRect(spanR - pierW * 0.5, deckY, pierW, deckH);
+    ctx.fillStyle = '#2c3140';
+    ctx.fillRect(spanL + pierW * 0.1, deckY, pierW * 0.4, deckH);
+    ctx.fillRect(spanR - pierW * 0.5, deckY, pierW * 0.4, deckH);
+
+    // Overhead concrete/steel highway overpass deck spanning the full width
+    ctx.fillStyle = '#5a637a';
+    ctx.fillRect(0, deckY - beamH, W, beamH);
+    ctx.fillStyle = '#2d3345';
+    ctx.fillRect(0, deckY - Math.max(2, beamH * 0.28), W, Math.max(2, beamH * 0.28));
+    // Crisp white/amber safety guardrail stripe along top of overpass
+    ctx.fillStyle = theme.rumbleLight || '#ffd447';
+    ctx.fillRect(0, deckY - beamH, W, Math.max(1.5, beamH * 0.16));
+    ctx.restore();
   }
 
   _poly(ctx, x1, y1, x2, y2, x3, y3, x4, y4) {
@@ -1449,11 +1637,23 @@ export class OutRunEngine {
       }
     }
 
-    // Seamless Pre-rendered City & Coastal Parallax Panoramas (zero jitter!)
+    // Seamless Pre-rendered City & Coastal Parallax Panoramas (with smooth cross-fade on stage change!)
     const backdrop = this.backdrops[theme.backdropKey] || this.backdrops.miami;
     const panoScale = Math.max(0.75, Math.min(1.35, horizonY / 230));
-    this._drawTiledPanorama(ctx, backdrop.far, W, horizonY + 3, this.skyOffset * 1.4, panoScale);
-    this._drawTiledPanorama(ctx, backdrop.near, W, horizonY + 4, this.skyOffset * 2.8, panoScale);
+    if (this.prevTheme && this.themeBlend < 0.995 && this.prevTheme.backdropKey !== theme.backdropKey) {
+      const prevBackdrop = this.backdrops[this.prevTheme.backdropKey] || this.backdrops.miami;
+      ctx.save();
+      ctx.globalAlpha = 1 - this.themeBlend;
+      this._drawTiledPanorama(ctx, prevBackdrop.far, W, horizonY + 3, this.skyOffset * 1.4, panoScale);
+      this._drawTiledPanorama(ctx, prevBackdrop.near, W, horizonY + 4, this.skyOffset * 2.8, panoScale);
+      ctx.globalAlpha = this.themeBlend;
+      this._drawTiledPanorama(ctx, backdrop.far, W, horizonY + 3, this.skyOffset * 1.4, panoScale);
+      this._drawTiledPanorama(ctx, backdrop.near, W, horizonY + 4, this.skyOffset * 2.8, panoScale);
+      ctx.restore();
+    } else {
+      this._drawTiledPanorama(ctx, backdrop.far, W, horizonY + 3, this.skyOffset * 1.4, panoScale);
+      this._drawTiledPanorama(ctx, backdrop.near, W, horizonY + 4, this.skyOffset * 2.8, panoScale);
+    }
   }
 
   _drawTiledPanorama(ctx, img, W, bottomY, scrollPx, scale) {

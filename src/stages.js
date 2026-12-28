@@ -1,14 +1,21 @@
 /**
- * MIATA RUN — Branching City & Coastal Stage Pyramid
+ * MIATA RUN — Expanded 4-Stage (10-Destination) OutRun Route Pyramid
  *
- * Classic 3-stage OutRun route pyramid inspired by Sega's OutRun & Turbo OutRun:
- *   Stage 1: Miami Beach (Sunny Tropical Art Deco Coast)
- *     ├── Left (Easy): Santa Monica (Hollywood Hills & Pacific Pier)
- *     │     ├── Left (Goal A): San Francisco (Golden Gate Bridge & Bay)
- *     │     └── Right (Goal B): Monaco Riviera (Monte Carlo & Mediterranean)
- *     └── Right (Hard): Las Vegas Strip (Mojave Sunset & Classic 80s Casinos)
- *           ├── Left (Goal B): Monaco Riviera (Monte Carlo & Mediterranean)
- *           └── Right (Goal C): Tokyo Bay (Tokyo Tower & Shuto Night)
+ *   Stage 1 (Start): Miami Beach
+ *     ├── Stage 2L: Santa Monica
+ *     │     ├── Stage 3L: Amalfi Coast (Coastal Cliffside Tunnels)
+ *     │     │     ├── Goal A: San Francisco (Golden Gate Overpasses)
+ *     │     │     └── Goal B: Monaco Riviera (Monte Carlo F1 Tunnel)
+ *     │     └── Stage 3M: Swiss Alps (Alpine Mountain Tunnels)
+ *     │           ├── Goal B: Monaco Riviera
+ *     │           └── Goal C: Rio Beach (Copacabana Sunset)
+ *     └── Stage 2R: Las Vegas Strip
+ *           ├── Stage 3M: Swiss Alps (Alpine Mountain Tunnels)
+ *           │     ├── Goal B: Monaco Riviera
+ *           │     └── Goal C: Rio Beach
+ *           └── Stage 3R: Route 66 (Monument Valley Overpasses)
+ *                 ├── Goal C: Rio Beach
+ *                 └── Goal D: Tokyo Bay (Shuto Overpasses & Bay Tunnel)
  */
 
 export const SEGMENT_LENGTH = 200;
@@ -70,8 +77,8 @@ export const STAGES = {
     difficulty: 'EASY',
     timeBonus: 36,
     trafficDensity: 1.0,
-    forkLeft: 'pier',
-    forkRight: 'riviera',
+    forkLeft: 'amalfi',
+    forkRight: 'swiss',
     theme: {
       backdropKey: 'santamonica',
       skyTop: '#2472d4',
@@ -96,14 +103,14 @@ export const STAGES = {
       density: 15,
     },
     layout: [
-      { type: 'straight', len: 35 },
-      { type: 'hill', len: 55, curve: 1.9, hill: 22 },
-      { type: 'hill', len: 55, curve: -2.1, hill: -24 },
-      { type: 'scurve', len: 80, curve: 2.4, hill: 16 },
-      { type: 'curve', len: 65, curve: -2.6, hill: 20 },
-      { type: 'hill', len: 50, curve: 1.8, hill: -20 },
-      { type: 'curve', len: 55, curve: 2.3, hill: 12 },
-      { type: 'fork', len: 75 },
+      { type: 'straight', len: 30 },
+      { type: 'hill', len: 48, curve: 1.9, hill: 22 },
+      { type: 'straight', len: 18, overpass: true },
+      { type: 'hill', len: 48, curve: -2.1, hill: -24 },
+      { type: 'scurve', len: 70, curve: 2.4, hill: 16 },
+      { type: 'curve', len: 55, curve: -2.5, hill: 18 },
+      { type: 'curve', len: 48, curve: 2.2, hill: -12 },
+      { type: 'fork', len: 70 },
     ],
   },
 
@@ -114,9 +121,9 @@ export const STAGES = {
     subtitle: 'MOJAVE SUNSET BOULEVARD',
     difficulty: 'HARD',
     timeBonus: 38,
-    trafficDensity: 1.15,
-    forkLeft: 'riviera',
-    forkRight: 'alpine',
+    trafficDensity: 1.12,
+    forkLeft: 'swiss',
+    forkRight: 'route66',
     theme: {
       backdropKey: 'vegas',
       skyTop: '#3e1a5e',
@@ -141,25 +148,159 @@ export const STAGES = {
       density: 15,
     },
     layout: [
-      { type: 'straight', len: 30 },
-      { type: 'curve', len: 60, curve: 2.8, hill: 20 },
-      { type: 'curve', len: 60, curve: -3.0, hill: -22 },
-      { type: 'scurve', len: 85, curve: 2.9, hill: 24 },
-      { type: 'curve', len: 65, curve: 3.2, hill: -18 },
-      { type: 'hill', len: 55, curve: -2.8, hill: 22 },
-      { type: 'curve', len: 55, curve: 2.7, hill: -18 },
-      { type: 'fork', len: 75 },
+      { type: 'straight', len: 28 },
+      { type: 'curve', len: 55, curve: 2.7, hill: 18 },
+      { type: 'straight', len: 18, overpass: true },
+      { type: 'curve', len: 55, curve: -2.9, hill: -20 },
+      { type: 'scurve', len: 76, curve: 2.8, hill: 22 },
+      { type: 'curve', len: 58, curve: 3.1, hill: -16 },
+      { type: 'curve', len: 48, curve: -2.6, hill: 14 },
+      { type: 'fork', len: 70 },
+    ],
+  },
+
+  amalfi: {
+    id: 'amalfi',
+    tier: 3,
+    name: 'AMALFI COAST',
+    subtitle: 'TYRRHENIAN CLIFFSIDE TUNNELS',
+    difficulty: 'SCENIC',
+    timeBonus: 38,
+    trafficDensity: 1.05,
+    forkLeft: 'pier',
+    forkRight: 'riviera',
+    theme: {
+      backdropKey: 'amalfi',
+      skyTop: '#0e69cc',
+      skyMid: '#4ebeff',
+      skyHorizon: '#fff1d1',
+      sunColor: '#fff4a8',
+      sunGlow: 'rgba(255, 224, 128, 0.56)',
+      sunY: 0.22,
+      roadLight: '#636873',
+      roadDark: '#575c66',
+      grassLight: '#8ea868',
+      grassDark: '#7b9457',
+      rumbleLight: '#e85a3a',
+      rumbleDark: '#ffffff',
+      laneColor: '#ffffff',
+      tunnelLight: '#ffbe55',
+      stars: false,
+      neonGrid: false,
+    },
+    scenery: {
+      left: ['villa', 'cypress', 'arch', 'billboard_outrun'],
+      right: ['cypress', 'palm', 'lamp', 'billboard_testa'],
+      density: 14,
+    },
+    layout: [
+      { type: 'straight', len: 26 },
+      { type: 'curve', len: 52, curve: 2.4, hill: 14 },
+      { type: 'curve', len: 38, curve: -1.7, hill: 4, tunnel: true },
+      { type: 'scurve', len: 68, curve: 2.6, hill: -16 },
+      { type: 'curve', len: 34, curve: 1.9, hill: 0, tunnel: true },
+      { type: 'hill', len: 46, curve: -2.3, hill: 16 },
+      { type: 'fork', len: 70 },
+    ],
+  },
+
+  swiss: {
+    id: 'swiss',
+    tier: 3,
+    name: 'SWISS ALPS',
+    subtitle: 'GOTTHARD MOUNTAIN PASS',
+    difficulty: 'TECHNICAL',
+    timeBonus: 40,
+    trafficDensity: 1.12,
+    forkLeft: 'riviera',
+    forkRight: 'rio',
+    theme: {
+      backdropKey: 'swiss',
+      skyTop: '#1c53a8',
+      skyMid: '#6fb3f2',
+      skyHorizon: '#e8f4ff',
+      sunColor: '#fffce0',
+      sunGlow: 'rgba(220, 240, 255, 0.55)',
+      sunY: 0.20,
+      roadLight: '#5c6370',
+      roadDark: '#515763',
+      grassLight: '#4e9162',
+      grassDark: '#3f7d52',
+      rumbleLight: '#e62e3d',
+      rumbleDark: '#ffffff',
+      laneColor: '#ffffff',
+      tunnelLight: '#ffd27a',
+      stars: false,
+      neonGrid: false,
+    },
+    scenery: {
+      left: ['pine', 'boulder', 'billboard_turbo', 'pine'],
+      right: ['pine', 'lamp', 'boulder', 'billboard_outrun'],
+      density: 14,
+    },
+    layout: [
+      { type: 'straight', len: 26 },
+      { type: 'hill', len: 50, curve: 2.6, hill: 24 },
+      { type: 'curve', len: 42, curve: -2.0, hill: 6, tunnel: true },
+      { type: 'scurve', len: 72, curve: 2.9, hill: -22 },
+      { type: 'curve', len: 40, curve: 2.1, hill: 4, tunnel: true },
+      { type: 'curve', len: 46, curve: -2.7, hill: -14 },
+      { type: 'fork', len: 70 },
+    ],
+  },
+
+  route66: {
+    id: 'route66',
+    tier: 3,
+    name: 'ROUTE 66',
+    subtitle: 'MONUMENT VALLEY OVERPASS',
+    difficulty: 'FAST',
+    timeBonus: 40,
+    trafficDensity: 1.18,
+    forkLeft: 'rio',
+    forkRight: 'alpine',
+    theme: {
+      backdropKey: 'route66',
+      skyTop: '#4c1d4f',
+      skyMid: '#d9534f',
+      skyHorizon: '#ffc86b',
+      sunColor: '#ffe082',
+      sunGlow: 'rgba(255, 146, 68, 0.68)',
+      sunY: 0.35,
+      roadLight: '#5a5359',
+      roadDark: '#4f484e',
+      grassLight: '#d97848',
+      grassDark: '#c4683b',
+      rumbleLight: '#ff9c2a',
+      rumbleDark: '#fff1cc',
+      laneColor: '#ffd452',
+      stars: false,
+      neonGrid: false,
+    },
+    scenery: {
+      left: ['mesa_pillar', 'cactus', 'billboard_vegas', 'boulder'],
+      right: ['cactus', 'mesa_pillar', 'billboard_turbo', 'lamp_neon'],
+      density: 15,
+    },
+    layout: [
+      { type: 'straight', len: 28 },
+      { type: 'curve', len: 54, curve: 2.8, hill: 14 },
+      { type: 'straight', len: 20, overpass: true },
+      { type: 'scurve', len: 72, curve: -3.0, hill: 18 },
+      { type: 'straight', len: 20, overpass: true },
+      { type: 'curve', len: 56, curve: 3.1, hill: -18 },
+      { type: 'fork', len: 70 },
     ],
   },
 
   pier: {
     id: 'pier',
-    tier: 3,
+    tier: 4,
     name: 'SAN FRANCISCO',
     subtitle: 'GOLDEN GATE SUNSET BAY',
     difficulty: 'GOAL A',
     timeBonus: 0,
-    trafficDensity: 1.1,
+    trafficDensity: 1.12,
     forkLeft: null,
     forkRight: null,
     theme: {
@@ -186,19 +327,20 @@ export const STAGES = {
       density: 15,
     },
     layout: [
-      { type: 'straight', len: 30 },
-      { type: 'curve', len: 65, curve: -2.5, hill: 20 },
-      { type: 'scurve', len: 80, curve: 2.6, hill: -18 },
-      { type: 'curve', len: 70, curve: 2.9, hill: 22 },
-      { type: 'hill', len: 55, curve: -2.4, hill: -22 },
-      { type: 'curve', len: 65, curve: -2.7, hill: 14 },
-      { type: 'straight', len: 55 },
+      { type: 'straight', len: 26 },
+      { type: 'curve', len: 56, curve: -2.5, hill: 20 },
+      { type: 'straight', len: 20, overpass: true },
+      { type: 'scurve', len: 72, curve: 2.6, hill: -18 },
+      { type: 'curve', len: 58, curve: 2.9, hill: 20 },
+      { type: 'straight', len: 18, overpass: true },
+      { type: 'curve', len: 52, curve: -2.6, hill: -14 },
+      { type: 'straight', len: 48 },
     ],
   },
 
   riviera: {
     id: 'riviera',
-    tier: 3,
+    tier: 4,
     name: 'MONACO RIVIERA',
     subtitle: 'MONTE CARLO HARBOR DUSK',
     difficulty: 'GOAL B',
@@ -221,6 +363,7 @@ export const STAGES = {
       rumbleLight: '#f02e47', // Classic Monaco GP red/white kerbs!
       rumbleDark: '#ffffff',
       laneColor: '#ffe79e',
+      tunnelLight: '#ffca66',
       stars: true,
       neonGrid: false,
     },
@@ -230,22 +373,66 @@ export const STAGES = {
       density: 15,
     },
     layout: [
-      { type: 'straight', len: 30 },
-      { type: 'curve', len: 65, curve: 3.0, hill: 18 },
-      { type: 'scurve', len: 90, curve: -3.1, hill: 20 },
-      { type: 'curve', len: 70, curve: 3.3, hill: -22 },
-      { type: 'curve', len: 65, curve: -3.3, hill: 16 },
-      { type: 'hill', len: 55, curve: 2.7, hill: -18 },
-      { type: 'straight', len: 55 },
+      { type: 'straight', len: 26 },
+      { type: 'curve', len: 55, curve: 3.0, hill: 16 },
+      { type: 'curve', len: 46, curve: 2.1, hill: -4, tunnel: true },
+      { type: 'scurve', len: 76, curve: -3.1, hill: 18 },
+      { type: 'straight', len: 18, overpass: true },
+      { type: 'curve', len: 58, curve: -3.2, hill: -16 },
+      { type: 'straight', len: 48 },
+    ],
+  },
+
+  rio: {
+    id: 'rio',
+    tier: 4,
+    name: 'RIO BEACH',
+    subtitle: 'COPACABANA GOLDEN SUNSET',
+    difficulty: 'GOAL C',
+    timeBonus: 0,
+    trafficDensity: 1.18,
+    forkLeft: null,
+    forkRight: null,
+    theme: {
+      backdropKey: 'rio',
+      skyTop: '#272975',
+      skyMid: '#db5c74',
+      skyHorizon: '#ffd37a',
+      sunColor: '#ffe07d',
+      sunGlow: 'rgba(255, 166, 94, 0.66)',
+      sunY: 0.34,
+      roadLight: '#585669',
+      roadDark: '#4d4b5e',
+      grassLight: '#f0ce86', // Copacabana golden sand
+      grassDark: '#e3be74',
+      rumbleLight: '#28c76f', // Vibrant Brazilian green/gold kerbs!
+      rumbleDark: '#ffe047',
+      laneColor: '#ffffff',
+      tunnelLight: '#ffd866',
+      stars: true,
+      neonGrid: false,
+    },
+    scenery: {
+      left: ['palm', 'palm2', 'cabana', 'billboard_miami', 'lamp'],
+      right: ['palm', 'umbrella', 'surfboard', 'billboard_synth'],
+      density: 15,
+    },
+    layout: [
+      { type: 'straight', len: 26 },
+      { type: 'curve', len: 55, curve: -2.8, hill: 16 },
+      { type: 'curve', len: 38, curve: 1.8, hill: 0, tunnel: true },
+      { type: 'scurve', len: 74, curve: 3.1, hill: -16 },
+      { type: 'curve', len: 56, curve: -3.0, hill: 16 },
+      { type: 'straight', len: 48 },
     ],
   },
 
   alpine: {
     id: 'alpine',
-    tier: 3,
+    tier: 4,
     name: 'TOKYO BAY',
     subtitle: 'SHUTO EXPRESSWAY MIDNIGHT',
-    difficulty: 'GOAL C',
+    difficulty: 'GOAL D',
     timeBonus: 0,
     trafficDensity: 1.25,
     forkLeft: null,
@@ -265,6 +452,7 @@ export const STAGES = {
       rumbleLight: '#3bf0ff',
       rumbleDark: '#ffffff',
       laneColor: '#8cd9ff',
+      tunnelLight: '#3bf0ff',
       stars: true,
       neonGrid: false,
     },
@@ -274,13 +462,14 @@ export const STAGES = {
       density: 13,
     },
     layout: [
-      { type: 'straight', len: 30 },
-      { type: 'curve', len: 65, curve: 3.3, hill: 22 },
-      { type: 'curve', len: 70, curve: -3.5, hill: -24 },
-      { type: 'scurve', len: 95, curve: 3.4, hill: 20 },
-      { type: 'curve', len: 70, curve: 3.6, hill: -20 },
-      { type: 'curve', len: 70, curve: -3.4, hill: 18 },
-      { type: 'straight', len: 55 },
+      { type: 'straight', len: 26 },
+      { type: 'straight', len: 22, overpass: true },
+      { type: 'curve', len: 55, curve: 3.3, hill: 18 },
+      { type: 'curve', len: 48, curve: -2.4, hill: -8, tunnel: true },
+      { type: 'scurve', len: 78, curve: 3.4, hill: 16 },
+      { type: 'straight', len: 22, overpass: true },
+      { type: 'curve', len: 58, curve: -3.4, hill: -14 },
+      { type: 'straight', len: 48 },
     ],
   },
 };
@@ -317,6 +506,10 @@ export function buildStageRoad(stageId, isFinalStage = false) {
       isDark,
       forkWidth: extra.forkWidth || 1,
       isForkZone: Boolean(extra.isForkZone),
+      isTunnel: Boolean(extra.isTunnel),
+      tunnelStart: Boolean(extra.tunnelStart),
+      isOverpass: Boolean(extra.isOverpass),
+      overpassStart: Boolean(extra.overpassStart),
       isCheckpoint: Boolean(extra.isCheckpoint),
       isFinish: Boolean(extra.isFinish),
       clip: 0,
@@ -348,22 +541,28 @@ export function buildStageRoad(stageId, isFinalStage = false) {
   let forkDecisionIndex = -1;
   let prevWidth = 1.0;
 
-  // Dynamic road widths per section (wide coastal boulevards <-> tight scenic stretches!)
+  // Dynamic road widths per section (wide coastal boulevards <-> tight scenic stretches & tunnels!)
   stage.layout.forEach((section, sIdx) => {
-    const scaledLen = section.type === 'fork' ? 120 : Math.round(section.len * 3.6);
-    const enter = Math.max(12, Math.floor(scaledLen * 0.22));
-    const leave = Math.max(12, Math.floor(scaledLen * 0.22));
-    const hold = Math.max(16, scaledLen - enter - leave);
+    const scaledLen = section.type === 'fork' ? 115 : Math.round(section.len * 3.0);
+    const enter = Math.max(10, Math.floor(scaledLen * 0.22));
+    const leave = Math.max(10, Math.floor(scaledLen * 0.22));
+    const hold = Math.max(14, scaledLen - enter - leave);
     const hill = (section.hill || 0) * 1.4;
 
-    // Pick smooth width profile: wide 1.15 boulevard on start/straight, 0.86 tighter on winding hills/scurves
+    // Pick smooth width profile: wide 1.12 boulevard on start/straight, 0.90 inside tunnels/hills
     const targetWidth = section.type === 'fork'
       ? 1.0
-      : (sIdx === 0 ? 1.12 : section.type === 'scurve' ? 0.86 : section.type === 'hill' ? 0.92 : 1.04);
+      : (section.tunnel ? 0.92 : sIdx === 0 ? 1.12 : section.type === 'scurve' ? 0.86 : section.type === 'hill' ? 0.92 : 1.04);
     const startW = prevWidth;
     const widthFn = (i, tot) => {
       const ramp = Math.min(1, i / Math.max(1, Math.floor(tot * 0.28)));
-      return { forkWidth: easeInOut(startW, targetWidth, ramp) };
+      return {
+        forkWidth: easeInOut(startW, targetWidth, ramp),
+        isTunnel: Boolean(section.tunnel),
+        tunnelStart: Boolean(section.tunnel) && i === 0,
+        isOverpass: Boolean(section.overpass),
+        overpassStart: Boolean(section.overpass) && i === 0,
+      };
     };
 
     if (section.type === 'straight') {
@@ -466,6 +665,7 @@ export function buildStageRoad(stageId, isFinalStage = false) {
   const sceneryEnd = isFinalStage ? finishIndex - 58 : segments.length - 14;
   for (let i = sceneryStart; i < sceneryEnd; i++) {
     const seg = segments[i];
+    if (seg.isTunnel || seg.isOverpass) continue;
     const fw = seg.forkWidth || 1;
 
     // Curve warning signs on the outside of sharp turns (cleanly spaced)
