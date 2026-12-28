@@ -1,17 +1,63 @@
 /**
- * COAST RUN '86 — Period-Correct 1986–1990 Icons
+ * MIATA RUN — 1990 Mazda MX-5 Miata (NA) & Period-Correct 1986–1988 Icons
  *
- * 1. 1986 Classic Outrun Ferrari (Rosso Corsa / Giallo Modena / Bianco Miami)
- * 2. 1987 Porsche 959 Komfort (Polar Silver / Guards Red / Prussian Blue)
- * 3. 1988 Lamborghini Countach 5000 QV (Giallo Fly / Bianco Polo / Nero Tenebre)
- * 4. 1987 Ferrari F40 (Rosso Corsa / Giallo Fly / Nero Daytona)
- * 5. 1986 BMW M3 E30 (Henna Red / Alpinweiss / Diamond Black)
- * 6. 1986 Porsche 911 Turbo 930 (Guards Red / Black Metallic / Grand Prix White)
- * 7. 1988 Lotus Esprit Turbo (Pearl White / Calypso Red / British Racing Green)
- * 8. 1990 Mazda MX-5 Miata NA (Classic Red / Mariner Blue / Crystal White)
+ * 1. 1990 Mazda MX-5 Miata NA (Classic Red / Mariner Blue / Crystal White) — Default Hero Car
+ * 2. 1986 Classic Outrun Ferrari (Rosso Corsa / Giallo Modena / Bianco Miami)
+ * 3. 1987 Porsche 959 Komfort (Polar Silver / Guards Red / Prussian Blue)
+ * 4. 1988 Lamborghini Countach 5000 QV (Giallo Fly / Bianco Polo / Nero Tenebre)
+ * 5. 1987 Ferrari F40 (Rosso Corsa / Giallo Fly / Nero Daytona)
+ * 6. 1986 BMW M3 E30 (Henna Red / Alpinweiss / Diamond Black)
+ * 7. 1986 Porsche 911 Turbo 930 (Guards Red / Black Metallic / Grand Prix White)
+ * 8. 1988 Lotus Esprit Turbo (Pearl White / Calypso Red / British Racing Green)
  */
 
 export const CARS = [
+  {
+    id: 'miata',
+    brand: 'MAZDA',
+    shortModel: 'MIATA NA',
+    name: 'MAZDA MX-5 MIATA (NA)',
+    year: 1990,
+    engineSpec: '1.6L DOHC Inline-4 • 116 HP • Front-Engine RWD',
+    blurb: 'Pure open-top roadster joy. Featherweight 50/50 balance, iconic oval taillights, and effortless momentum through every coastal bend.',
+    colors: [
+      { name: 'Classic Red', primary: '#e01b24', shade: '#920c14', highlight: '#ff686e', trim: '#171920' },
+      { name: 'Mariner Blue', primary: '#1467cc', shade: '#093b7d', highlight: '#5fa7ff', trim: '#151924' },
+      { name: 'Crystal White', primary: '#f2f4f8', shade: '#aab3c4', highlight: '#ffffff', trim: '#171920' },
+    ],
+    stats: {
+      topSpeedDisplay: 215,
+      speedBar: 66,
+      accelBar: 82,
+      handlingBar: 100,
+      offroadBar: 84,
+    },
+    physics: {
+      maxSpeed: 11250,       // maps to ~215 km/h (nimble momentum car!)
+      accel: 4680,           // snappy featherweight gearing
+      braking: 10900,        // ultra-light stopping power
+      decel: 2350,
+      offRoadDecel: 3000,
+      offRoadLimit: 0.56,
+      handling: 1.72,        // #1 pure 50/50 go-kart agility
+      centrifugal: 0.058,    // effortless cornering without lifting
+      driftGrip: 0.98,
+      topKmh: 215,
+    },
+    audio: {
+      type: 'miatai4',
+      baseFreq: 80,
+      maxFreq: 295,
+      harmonicRatio: 1.5,
+      osc1Wave: 'triangle',
+      osc2Wave: 'sawtooth',
+      osc2Gain: 0.36,
+      subGain: 0.22,
+      filterQ: 2.7,
+      detune: 2,
+      turbo: false,
+    },
+  },
   {
     id: 'ferrari',
     brand: 'FERRARI',
@@ -369,52 +415,6 @@ export const CARS = [
       detune: 5,
       turbo: true,
       turboPitch: 3650,
-    },
-  },
-  {
-    id: 'miata',
-    brand: 'MAZDA',
-    shortModel: 'MIATA NA',
-    name: 'MAZDA MX-5 MIATA (NA)',
-    year: 1990,
-    engineSpec: '1.6L DOHC Inline-4 • 116 HP • Front-Engine RWD',
-    blurb: 'Pure open-top roadster joy. Featherweight 50/50 balance, iconic oval taillights, and effortless momentum through every coastal bend.',
-    colors: [
-      { name: 'Classic Red', primary: '#e01b24', shade: '#920c14', highlight: '#ff686e', trim: '#171920' },
-      { name: 'Mariner Blue', primary: '#1467cc', shade: '#093b7d', highlight: '#5fa7ff', trim: '#151924' },
-      { name: 'Crystal White', primary: '#f2f4f8', shade: '#aab3c4', highlight: '#ffffff', trim: '#171920' },
-    ],
-    stats: {
-      topSpeedDisplay: 215,
-      speedBar: 66,
-      accelBar: 82,
-      handlingBar: 100,
-      offroadBar: 84,
-    },
-    physics: {
-      maxSpeed: 11250,       // maps to ~215 km/h (nimble momentum car!)
-      accel: 4680,           // snappy featherweight gearing
-      braking: 10900,        // ultra-light stopping power
-      decel: 2350,
-      offRoadDecel: 3000,
-      offRoadLimit: 0.56,
-      handling: 1.72,        // #1 pure 50/50 go-kart agility
-      centrifugal: 0.058,    // effortless cornering without lifting
-      driftGrip: 0.98,
-      topKmh: 215,
-    },
-    audio: {
-      type: 'miatai4',
-      baseFreq: 80,
-      maxFreq: 295,
-      harmonicRatio: 1.5,
-      osc1Wave: 'triangle',
-      osc2Wave: 'sawtooth',
-      osc2Gain: 0.36,
-      subGain: 0.22,
-      filterQ: 2.7,
-      detune: 2,
-      turbo: false,
     },
   },
 ];

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   COAST RUN '86 — Sega Genesis-Inspired Arcade + Modern Responsive Mobile Styles
+   MIATA RUN — Sega Genesis-Inspired Arcade + Modern Responsive Mobile Styles
    ========================================================================== */
 
 :root {
@@ -600,21 +600,36 @@ body {
   color: #fff;
 }
 
-/* Floating Toast */
+/* Floating Toast (kept high in the sky above the road horizon) */
 .hud-toast {
   position: absolute;
-  top: 40%;
+  top: clamp(calc(env(safe-area-inset-top) + 106px), 16%, 148px);
   left: 50%;
   transform: translateX(-50%);
   padding: 5px 14px;
   border-radius: 999px;
   background: rgba(12, 20, 56, 0.86);
   border: 2px solid var(--mint);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
   color: var(--mint);
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.1em;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: toast-pop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes toast-pop {
+  from { opacity: 0; transform: translate(-50%, 6px) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-toast {
+    animation: none;
+  }
 }
 
 /* ==========================================================================
@@ -1927,6 +1942,12 @@ body {
     font-size: 12px;
   }
 
+  .hud-toast {
+    top: max(16%, calc(env(safe-area-inset-top) + 94px));
+    font-size: 12px;
+    padding: 4px 12px;
+  }
+
   .genesis-speed-num {
     font-size: 26px;
   }
@@ -2087,7 +2108,7 @@ body {
   }
 
   .hud-banner {
-    top: 42%;
+    top: 34%;
   }
 
   .hud-banner.banner-countdown .banner-title,
@@ -2096,7 +2117,7 @@ body {
   }
 
   .hud-toast {
-    top: 56%;
+    top: max(21%, calc(env(safe-area-inset-top) + 80px));
     font-size: 11px;
     padding: 4px 12px;
   }

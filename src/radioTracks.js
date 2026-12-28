@@ -1,5 +1,5 @@
 /**
- * COAST RUN '86 — GTA V-Style 6-Station Radio Catalog (Original '86 FM + CC0-1.0 MP3s)
+ * MIATA RUN — GTA V-Style 6-Station Radio Catalog (Original '86 FM + CC0-1.0 MP3s)
  *
  * 6 genre-distinct FM radio stations (+ OFF), led by our flagship 1986 Sega-inspired
  * original FM-fusion soundtrack (86.0 FM ARCADE '86), advancing continuously on a
@@ -19,14 +19,14 @@ export const RADIO_STATIONS = [
     tracks: [
       {
         title: 'Sunny Coast Shower',
-        artist: 'Coast Run Sound Team',
+        artist: 'Miata Run Sound Team',
         src: './audio/radio/arcade86-sunny-coast-shower.m4a',
         durationSec: 93.20,
         gain: 0.94,
       },
       {
         title: 'Ocean Spray Drive',
-        artist: 'Coast Run Sound Team',
+        artist: 'Miata Run Sound Team',
         src: './audio/radio/arcade86-ocean-spray-drive.m4a',
         durationSec: 80.85,
         gain: 0.92,

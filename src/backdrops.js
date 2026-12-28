@@ -1,5 +1,5 @@
 /**
- * COAST RUN '86 — Seamless Pre-rendered City & Coastal Parallax Panoramas
+ * MIATA RUN — Seamless Pre-rendered City & Coastal Parallax Panoramas
  *
  * Pre-renders authentic 1986 Sega OutRun-style panoramic horizons for each
  * destination so scrolling is 100% pixel-smooth (zero jitter/snapping) and

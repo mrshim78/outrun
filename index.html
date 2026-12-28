@@ -6,9 +6,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="COAST RUN '86">
+  <meta name="apple-mobile-web-app-title" content="MIATA RUN">
   <meta name="theme-color" content="#0d061c">
-  <title>COAST RUN '86 — Arcade Coastal Racer</title>
+  <title>MIATA RUN — Arcade Coastal Racer</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -18,7 +18,7 @@
 <body>
   <main id="game-shell" class="game-shell">
     <!-- Full-bleed Pseudo-3D Game Canvas -->
-    <canvas id="game-canvas" aria-label="Coast Run 86 Arcade Racing Canvas"></canvas>
+    <canvas id="game-canvas" aria-label="Miata Run Arcade Racing Canvas"></canvas>
 
     <!-- Subtle CRT scanline overlay -->
     <div class="crt-overlay" aria-hidden="true"></div>
@@ -199,7 +199,7 @@
       <div class="title-open-stack">
         <!-- Iconic Tilted Genesis-Inspired Oval Coastal Beach Emblem -->
         <div class="genesis-emblem-wrap">
-          <svg class="genesis-emblem-svg" viewBox="0 0 420 196" role="img" aria-label="COAST RUN '86 Coastal Emblem">
+          <svg class="genesis-emblem-svg" viewBox="0 0 420 196" role="img" aria-label="MIATA RUN Coastal Emblem">
             <defs>
               <linearGradient id="embSky" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#0f5fd6"/>
@@ -243,8 +243,8 @@
                 <path d="M 106 68 Q 134 72 150 96 Q 126 82 106 68 Z" fill="#14632b"/>
               </g>
               <!-- Mint-Yellow-Pink Italic Arcade Logo -->
-              <text x="210" y="114" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-style="italic" font-weight="900" font-size="50" letter-spacing="0.5" fill="url(#embLogo)" stroke="#0d1333" stroke-width="9.5" paint-order="stroke">COAST RUN '86</text>
-              <text x="212" y="144" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="900" font-size="13" letter-spacing="3.2" fill="#ffffff" stroke="#0d1333" stroke-width="4" paint-order="stroke">COASTAL SUPERCAR GRAND PRIX</text>
+              <text x="210" y="114" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-style="italic" font-weight="900" font-size="56" letter-spacing="1.2" fill="url(#embLogo)" stroke="#0d1333" stroke-width="9.5" paint-order="stroke">MIATA RUN</text>
+              <text x="212" y="144" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="900" font-size="13" letter-spacing="3.0" fill="#ffffff" stroke="#0d1333" stroke-width="4" paint-order="stroke">COASTAL ROADSTER GRAND PRIX</text>
             </g>
           </svg>
         </div>
@@ -254,7 +254,7 @@
         </button>
 
         <div class="title-open-meta">
-          <span class="title-lineup">FERRARI • PORSCHE • LAMBORGHINI • BMW • LOTUS • MAZDA</span>
+          <span class="title-lineup">MAZDA • FERRARI • PORSCHE • LAMBORGHINI • BMW • LOTUS</span>
           <span id="title-highscore" class="hs-chip-open">BEST SCORE: 00000000</span>
         </div>
       </div>
@@ -266,7 +266,7 @@
         <header class="select-header">
           <button id="btn-select-back" class="mini-btn" type="button" aria-label="Back to Title">◀ BACK</button>
           <div class="select-title-wrap">
-            <h2 class="select-title">CHOOSE YOUR SUPERCAR</h2>
+            <h2 class="select-title">CHOOSE YOUR RIDE</h2>
             <span class="select-sub">1986–1990 ARCADE ICONS</span>
           </div>
           <div class="select-header-spacer"></div>
@@ -291,38 +291,38 @@
             <canvas id="car-preview-canvas" width="360" height="190" aria-label="Selected car preview"></canvas>
             <div class="swatch-wrap">
               <div class="swatch-row" id="color-swatches" role="radiogroup" aria-label="Paint Color"></div>
-              <span id="color-name-label" class="color-name-label">Rosso Corsa</span>
+              <span id="color-name-label" class="color-name-label">Classic Red</span>
             </div>
           </div>
 
           <div class="car-info">
             <div class="car-name-row">
-              <span id="car-year-badge" class="car-year-badge">1986</span>
-              <h3 id="car-name" class="car-name">CLASSIC OUTRUN FERRARI</h3>
+              <span id="car-year-badge" class="car-year-badge">1990</span>
+              <h3 id="car-name" class="car-name">MAZDA MX-5 MIATA (NA)</h3>
             </div>
-            <p id="car-engine-spec" class="car-engine-spec">4.9L Flat-12 • 390 HP • Mid-Engine RWD</p>
-            <p id="car-blurb" class="car-blurb">The poster car of the 80s. Balanced grip, open-top coastal style, and screaming flat-12 power.</p>
+            <p id="car-engine-spec" class="car-engine-spec">1.6L DOHC Inline-4 • 116 HP • Front-Engine RWD</p>
+            <p id="car-blurb" class="car-blurb">Pure open-top roadster joy. Featherweight 50/50 balance, iconic oval taillights, and effortless momentum through every coastal bend.</p>
 
             <div class="stat-bars">
               <div class="stat-row">
                 <span class="stat-lbl">TOP SPEED</span>
                 <div class="stat-track"><div id="stat-speed" class="stat-fill"></div></div>
-                <span id="stat-speed-val" class="stat-num">295</span>
+                <span id="stat-speed-val" class="stat-num">215</span>
               </div>
               <div class="stat-row">
                 <span class="stat-lbl">ACCEL</span>
                 <div class="stat-track"><div id="stat-accel" class="stat-fill"></div></div>
-                <span id="stat-accel-val" class="stat-num">84</span>
+                <span id="stat-accel-val" class="stat-num">82</span>
               </div>
               <div class="stat-row">
                 <span class="stat-lbl">HANDLING</span>
                 <div class="stat-track"><div id="stat-handling" class="stat-fill"></div></div>
-                <span id="stat-handling-val" class="stat-num">86</span>
+                <span id="stat-handling-val" class="stat-num">100</span>
               </div>
               <div class="stat-row">
                 <span class="stat-lbl">OFF-ROAD</span>
                 <div class="stat-track"><div id="stat-grip" class="stat-fill"></div></div>
-                <span id="stat-grip-val" class="stat-num">75</span>
+                <span id="stat-grip-val" class="stat-num">84</span>
               </div>
             </div>
           </div>
@@ -332,7 +332,7 @@
           <div class="radio-tuner-head">
             <span class="radio-icon" aria-hidden="true">📻</span>
             <span class="radio-title">CAR RADIO — 6 GENRE STATIONS</span>
-            <span id="garage-now-playing" class="radio-tuner-np">♫ Sunny Coast Shower — Coast Run Sound Team</span>
+            <span id="garage-now-playing" class="radio-tuner-np">♫ Sunny Coast Shower — Miata Run Sound Team</span>
           </div>
           <div id="radio-options" class="radio-options" role="radiogroup" aria-label="Radio Station"></div>
         </div>
@@ -429,7 +429,7 @@
             <h2 id="finish-title" class="modal-title finish-title-gold">CONGRATULATIONS!</h2>
           </div>
         </div>
-        <p id="finish-subtitle" class="finish-subtitle">You crossed San Francisco in the 1986 Classic Outrun Ferrari!</p>
+        <p id="finish-subtitle" class="finish-subtitle">You crossed San Francisco in the 1990 Mazda MX-5 Miata (NA)!</p>
 
         <!-- Isometric Genesis-Inspired Branching COURSE MAP -->
         <div class="course-map-wrap">

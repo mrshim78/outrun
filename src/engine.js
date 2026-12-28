@@ -1,5 +1,5 @@
 /**
- * COAST RUN '86 — Pseudo-3D "Super Scaler" Arcade Racing Engine
+ * MIATA RUN — Pseudo-3D "Super Scaler" Arcade Racing Engine
  *
  * Handles:
  * - True pseudo-3D road projection with curves, rolling hills, horizon clipping,
@@ -45,7 +45,7 @@ export class OutRunEngine {
 
     // Mode: 'attract' | 'countdown' | 'racing' | 'paused' | 'finished' | 'timeout'
     this.mode = 'attract';
-    this.car = getCarById('ferrari');
+    this.car = getCarById('miata');
     this.colorIndex = 0;
 
     // Route & stage state

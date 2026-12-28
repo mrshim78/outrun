@@ -1,5 +1,5 @@
 /**
- * COAST RUN '86 — Pre-rendered Offscreen Sprite Library
+ * MIATA RUN — Pre-rendered Offscreen Sprite Library
  *
  * Pre-renders crisp roadside scenery, retro 80s billboards, road arches,
  * curve warning chevrons, and period-correct 80s traffic vehicles to offscreen
@@ -724,10 +724,10 @@ export function createSpriteLibrary() {
 
   // Retro 80s Billboards
   lib.billboard_outrun = makeCanvas(210, 165, (ctx, w, h) =>
-    drawBillboard(ctx, w, h, "COAST RUN '86", 'COASTAL GRAND PRIX', '#191240', '#701a66', '#ffd447')
+    drawBillboard(ctx, w, h, 'MIATA RUN', 'COASTAL GRAND PRIX', '#191240', '#701a66', '#ffd447')
   );
   lib.billboard_synth = makeCanvas(210, 165, (ctx, w, h) =>
-    drawBillboard(ctx, w, h, 'SYNTH FM', '88.6 • 94.2 • 101.8', '#0a1f44', '#087f8c', '#3bf0ff')
+    drawBillboard(ctx, w, h, 'SYNTH FM', '86.0 • 94.2 • 101.8', '#0a1f44', '#087f8c', '#3bf0ff')
   );
   lib.billboard_testa = makeCanvas(210, 165, (ctx, w, h) =>
     drawBillboard(ctx, w, h, 'ROSSO OIL', 'HIGH OCTANE V12', '#7a0c16', '#cf2027', '#ffe047')
@@ -971,7 +971,7 @@ export function createSpriteLibrary() {
       ctx.fillStyle = '#ffd447';
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText("COAST RUN '86  •  GRAND PRIX  •  FINISH", w * 0.5, h - 11);
+      ctx.fillText('MIATA RUN  •  GRAND PRIX  •  FINISH', w * 0.5, h - 11);
 
       // Tiered stadium bleachers
       const rows = [
