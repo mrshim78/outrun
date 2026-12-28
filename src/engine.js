@@ -759,7 +759,7 @@ export class OutRunEngine {
     const camX = this.playerX * ROAD_WIDTH;
     const camY = playerY + CAMERA_HEIGHT;
 
-    const visibleSegments = [];
+    const spriteSegments = [];
 
     for (let n = 0; n < DRAW_DISTANCE; n++) {
       const idx = baseIndex + n;
@@ -774,8 +774,15 @@ export class OutRunEngine {
       x += dx;
       dx += seg.curve;
 
+      if (seg.p1.camera.z <= camDepth) {
+        continue;
+      }
+
+      // Always retain segment for sprite/traffic rendering (clipped by seg.clip = maxy)
+      // so tall palm trees rise smoothly over hills and NEVER flicker when a road slice is < 1px!
+      spriteSegments.push(seg);
+
       if (
-        seg.p1.camera.z <= camDepth ||
         seg.p2.screen.y >= seg.p1.screen.y ||
         seg.p2.screen.y >= maxy
       ) {
@@ -783,16 +790,15 @@ export class OutRunEngine {
       }
 
       this._drawRoadSegment(ctx, W, seg, theme);
-      visibleSegments.push(seg);
       maxy = seg.p2.screen.y;
     }
 
-    // 3. Back-to-front Sprites & Traffic Cars (smooth distance fade-in prevents horizon flicker!)
-    for (let i = visibleSegments.length - 1; i >= 0; i--) {
-      const seg = visibleSegments[i];
-      const distFromCamera = seg.index - baseIndex;
-      // Smoothly fade distant scenery/cars in over the outer 36 segments so nothing pops or flickers
-      const horizonFade = Math.max(0, Math.min(1, (DRAW_DISTANCE - distFromCamera) / 36));
+    // 3. Back-to-front Sprites & Traffic Cars (continuous distance fade-in, zero flicker!)
+    for (let i = spriteSegments.length - 1; i >= 0; i--) {
+      const seg = spriteSegments[i];
+      const distSegs = (seg.p1.world.z - safePos) / SEGMENT_LENGTH;
+      // Smooth continuous fade-in over outer 45 segments so objects glide in gently from horizon
+      const horizonFade = Math.max(0, Math.min(1, (DRAW_DISTANCE - distSegs) / 45));
       if (horizonFade <= 0.02) continue;
 
       const sx = seg.p1.screen.x;
@@ -825,8 +831,6 @@ export class OutRunEngine {
         } else {
           const destW = sw * (spriteObj.w / 220) * sp.scale;
           const destH = destW * (spriteObj.h / spriteObj.w);
-          // Skip sub-10px horizon specks so distant trees don't strobe on hill crests
-          if (destH < 10) continue;
           const destX = sx + sp.offset * sw - destW * 0.5;
           const destY = sy - destH;
           this._drawClippedSprite(ctx, spriteObj.canvas, destX, destY, destW, destH, seg.clip, horizonFade);
@@ -844,7 +848,6 @@ export class OutRunEngine {
 
         const destW = cW * (spriteObj.w / 285);
         const destH = destW * (spriteObj.h / spriteObj.w);
-        if (destH < 8) continue;
         const drawX = cX + car.offset * cW - destW * 0.5;
         const drawY = cY - destH;
         this._drawClippedSprite(ctx, spriteObj.canvas, drawX, drawY, destW, destH, seg.clip, horizonFade);
@@ -936,27 +939,30 @@ export class OutRunEngine {
     p.camera.z = (p.world.z || 0) - camZ;
     const z = Math.max(1, p.camera.z);
     p.screen.scale = camDepth / z;
-    p.screen.x = Math.round(width * 0.5 + p.screen.scale * p.camera.x * width * 0.5);
-    p.screen.y = Math.round(horizonY - p.screen.scale * p.camera.y * height * 0.5);
-    p.screen.w = Math.round(p.screen.scale * ROAD_WIDTH * width * 0.5);
+    // Keep floating-point precision so distant segments never quantize to 0px height and flicker sprites
+    p.screen.x = width * 0.5 + p.screen.scale * p.camera.x * width * 0.5;
+    p.screen.y = horizonY - p.screen.scale * p.camera.y * height * 0.5;
+    p.screen.w = p.screen.scale * ROAD_WIDTH * width * 0.5;
   }
 
   _drawRoadSegment(ctx, width, seg, theme) {
     const x1 = seg.p1.screen.x;
-    const y1 = seg.p1.screen.y;
+    const y1 = Math.min(seg.p1.screen.y, seg.clip);
     const w1 = seg.p1.screen.w * (seg.forkWidth || 1);
     const x2 = seg.p2.screen.x;
     const y2 = seg.p2.screen.y;
     const w2 = seg.p2.screen.w * (seg.forkWidth || 1);
+
+    if (y1 <= y2) return;
 
     const r1 = w1 * 0.14;
     const r2 = w2 * 0.14;
     const l1 = Math.max(1, w1 * 0.028);
     const l2 = Math.max(1, w2 * 0.028);
 
-    // Grass / Sand strip (strict height so distant sand never paints over closer asphalt)
+    // Grass / Sand strip strictly bounded by [y2, y1] so it never bleeds over closer asphalt
     ctx.fillStyle = seg.isDark ? theme.grassDark : theme.grassLight;
-    ctx.fillRect(0, y2, width, Math.max(1, y1 - y2));
+    ctx.fillRect(0, y2, width, y1 - y2);
 
     // Optional Synthwave Neon Horizon Grid lines on roadside terrain
     if (theme.neonGrid && !seg.isDark) {
