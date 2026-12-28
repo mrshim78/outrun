@@ -20,6 +20,7 @@ const FIELD_OF_VIEW = 100;
 const CAMERA_DEPTH = 1 / Math.tan((FIELD_OF_VIEW / 2) * (Math.PI / 180));
 const DRAW_DISTANCE = 175;
 const LANES = 3;
+const PARTICLE_POOL_SIZE = 180;
 
 function parseHexColor(hex) {
   if (!hex || hex[0] !== '#' || (hex.length !== 7 && hex.length !== 4)) return null;
@@ -128,9 +129,43 @@ export class OutRunEngine {
     this.forkPromptActive = false;
     this.forkChoice = 'left';
 
-    // Traffic & visual effects
+    // Traffic & visual effects (pre-allocated particle pool for zero per-frame GC!)
     this.traffic = [];
-    this.particles = [];
+    this.particles = Array.from({ length: PARTICLE_POOL_SIZE }, () => ({
+      active: false,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      size: 3,
+      color: '#ffffff',
+      life: 0,
+      maxLife: 1,
+      gravity: 0,
+      isConfetti: false,
+      spin: 0,
+    }));
+    this._particleCursor = 0;
+    this._skyGradKey = '';
+    this._skyGrad = null;
+    this._blendedTheme = {};
+    this._hudSnap = {
+      timeLeft: 65,
+      score: 0,
+      lapTimeSec: 0,
+      kmh: 0,
+      gear: 1,
+      transmission: 'auto',
+      shiftCue: '',
+      draftCharge: 0,
+      draftActive: false,
+      isDrafting: false,
+      rpm: 0.2,
+      progress: 0,
+      stageName: '',
+      stageIndex: 0,
+      routeIds: this.routeIds,
+    };
     this.skyOffset = 0;
     this.hillOffset = 0;
     this.elapsed = 0;
@@ -206,7 +241,7 @@ export class OutRunEngine {
     this.position = 0;
     this.playerX = 0;
     this.speed = 6800;
-    this.particles = [];
+    this._clearParticles();
     this.forkPromptActive = false;
   }
 
@@ -251,7 +286,7 @@ export class OutRunEngine {
     this.totalDistance = 0;
     this.topSpeedKmh = 0;
     this.nearMisses = 0;
-    this.particles = [];
+    this._clearParticles();
     this.forkPromptActive = false;
 
     this.mode = 'countdown';
@@ -316,37 +351,8 @@ export class OutRunEngine {
         hitBoostTimer: 0,
       });
     }
-    if (!passive) {
-      const wasDrafting = this.isDrafting;
-      this.isDrafting = draftingNow;
-      if (draftingNow) {
-        this.draftCharge = Math.min(1, this.draftCharge + dt * 1.05);
-        if (this.draftCharge >= 1) {
-          this._triggerSlipstreamBoost();
-        }
-      } else {
-        // Pulling out to overtake when draft is mostly charged immediately triggers boost!
-        if (wasDrafting && this.draftCharge >= 0.72 && this.draftBoostTimer <= 0 && this.draftCooldown <= 0) {
-          this._triggerSlipstreamBoost();
-        } else {
-          this.draftCharge = Math.max(0, this.draftCharge - dt * 0.85);
-        }
-      }
-    }
 
     this._rebuildSegmentCars();
-  }
-
-  _triggerSlipstreamBoost() {
-    this.draftCharge = 0;
-    this.isDrafting = false;
-    this.draftBoostTimer = 2.2;
-    this.draftCooldown = 1.2;
-    this.score += 300;
-    this.backfireTimer = 0.24;
-    this.audio.playDraftBoost();
-    this.callbacks.onNearMiss?.();
-    this.callbacks.onToast?.('SLIPSTREAM BOOST! +300');
   }
 
   _rebuildSegmentCars() {
@@ -354,8 +360,6 @@ export class OutRunEngine {
     for (let i = 0; i < segs.length; i++) {
       if (segs[i].cars.length > 0) segs[i].cars.length = 0;
     }
-    let draftingNow = false;
-    const isGasPressed = (this.input.gas || this.input.autoGas) && !this.input.brake;
 
     for (const car of this.traffic) {
       const idx = Math.floor(car.z / SEGMENT_LENGTH);
@@ -853,21 +857,21 @@ export class OutRunEngine {
     const sparkCount = isHeavy ? 26 : 14;
     for (let i = 0; i < sparkCount; i++) {
       const isDebris = isHeavy && i % 4 === 0;
-      this.particles.push({
-        x: this.width * 0.5 + (Math.random() - 0.5) * 95,
-        y: baseY - 12 + (Math.random() - 0.5) * 32,
-        vx: (Math.random() - 0.5) * (isHeavy ? 460 : 320) + lateralKick * 280,
-        vy: -130 - Math.random() * (isHeavy ? 290 : 180),
-        size: isDebris ? (4 + Math.random() * 4) : (2.5 + Math.random() * 3.5),
-        color: isDebris
+      this._emitParticle(
+        this.width * 0.5 + (Math.random() - 0.5) * 95,
+        baseY - 12 + (Math.random() - 0.5) * 32,
+        (Math.random() - 0.5) * (isHeavy ? 460 : 320) + lateralKick * 280,
+        -130 - Math.random() * (isHeavy ? 290 : 180),
+        isDebris ? (4 + Math.random() * 4) : (2.5 + Math.random() * 3.5),
+        isDebris
           ? (debrisColor || '#262936')
           : (i % 2 === 0 ? '#ffe047' : '#ff5529'),
-        life: (isHeavy ? 0.52 : 0.34) + Math.random() * 0.24,
-        maxLife: isHeavy ? 0.76 : 0.58,
-        gravity: 620,
-        isConfetti: isDebris,
-        spin: Math.random() * Math.PI * 2,
-      });
+        (isHeavy ? 0.52 : 0.34) + Math.random() * 0.24,
+        isHeavy ? 0.76 : 0.58,
+        620,
+        isDebris,
+        Math.random() * Math.PI * 2
+      );
     }
 
     if (isHeavy) {
@@ -939,22 +943,61 @@ export class OutRunEngine {
     }
   }
 
+  _clearParticles() {
+    for (let i = 0; i < this.particles.length; i++) {
+      this.particles[i].active = false;
+    }
+    this._particleCursor = 0;
+  }
+
+  _emitParticle(x, y, vx, vy, size, color, life, maxLife, gravity, isConfetti = false, spin = 0) {
+    const pool = this.particles;
+    const len = pool.length;
+    let p = null;
+    for (let attempt = 0; attempt < len; attempt++) {
+      const idx = (this._particleCursor + attempt) % len;
+      if (!pool[idx].active) {
+        p = pool[idx];
+        this._particleCursor = (idx + 1) % len;
+        break;
+      }
+    }
+    if (!p) {
+      p = pool[this._particleCursor];
+      this._particleCursor = (this._particleCursor + 1) % len;
+    }
+    p.active = true;
+    p.x = x;
+    p.y = y;
+    p.vx = vx;
+    p.vy = vy;
+    p.size = size;
+    p.color = color;
+    p.life = life;
+    p.maxLife = maxLife;
+    p.gravity = gravity;
+    p.isConfetti = isConfetti;
+    p.spin = spin;
+  }
+
   _spawnWheelParticle(color, count) {
     const baseY = this.height * (this.height > this.width ? 0.80 : 0.87);
     const carScale = this._getPlayerCarScale();
     for (let i = 0; i < count; i++) {
       const side = Math.random() > 0.5 ? 1 : -1;
-      this.particles.push({
-        x: this.width * 0.5 + side * 66 * carScale + (Math.random() - 0.5) * 16,
-        y: baseY - 6 + (Math.random() - 0.5) * 6,
-        vx: side * (24 + Math.random() * 48) - this.steerVisual * 65,
-        vy: -20 - Math.random() * 42,
-        size: 5 + Math.random() * 7,
+      this._emitParticle(
+        this.width * 0.5 + side * 66 * carScale + (Math.random() - 0.5) * 16,
+        baseY - 6 + (Math.random() - 0.5) * 6,
+        side * (24 + Math.random() * 48) - this.steerVisual * 65,
+        -20 - Math.random() * 42,
+        5 + Math.random() * 7,
         color,
-        life: 0.28 + Math.random() * 0.16,
-        maxLife: 0.44,
-        gravity: 35,
-      });
+        0.28 + Math.random() * 0.16,
+        0.44,
+        35,
+        false,
+        0
+      );
     }
   }
 
@@ -966,17 +1009,19 @@ export class OutRunEngine {
     for (let i = 0; i < 24; i++) {
       const ang = (i / 24) * Math.PI * 2;
       const spd = 70 + Math.random() * 140;
-      this.particles.push({
-        x: fx,
-        y: fy,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd,
-        size: 3 + Math.random() * 3,
-        color: c,
-        life: 0.8 + Math.random() * 0.4,
-        maxLife: 1.2,
-        gravity: 120,
-      });
+      this._emitParticle(
+        fx,
+        fy,
+        Math.cos(ang) * spd,
+        Math.sin(ang) * spd,
+        3 + Math.random() * 3,
+        c,
+        0.8 + Math.random() * 0.4,
+        1.2,
+        120,
+        false,
+        0
+      );
     }
   }
 
@@ -986,27 +1031,29 @@ export class OutRunEngine {
     const x = fromSide
       ? (Math.random() > 0.5 ? this.width * (0.04 + Math.random() * 0.22) : this.width * (0.74 + Math.random() * 0.22))
       : this.width * Math.random();
-    this.particles.push({
+    this._emitParticle(
       x,
-      y: fromSide ? this.height * (0.45 + Math.random() * 0.18) : -10,
-      vx: (Math.random() - 0.5) * 140,
-      vy: fromSide ? (-180 - Math.random() * 140) : (60 + Math.random() * 75),
-      size: 4 + Math.random() * 4,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      life: 1.4 + Math.random() * 0.8,
-      maxLife: 2.2,
-      gravity: 165,
-      isConfetti: true,
-      spin: Math.random() * Math.PI * 2,
-    });
+      fromSide ? this.height * (0.45 + Math.random() * 0.18) : -10,
+      (Math.random() - 0.5) * 140,
+      fromSide ? (-180 - Math.random() * 140) : (60 + Math.random() * 75),
+      4 + Math.random() * 4,
+      colors[Math.floor(Math.random() * colors.length)],
+      1.4 + Math.random() * 0.8,
+      2.2,
+      165,
+      true,
+      Math.random() * Math.PI * 2
+    );
   }
 
   _updateParticles(dt) {
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
+    const pool = this.particles;
+    for (let i = 0; i < pool.length; i++) {
+      const p = pool[i];
+      if (!p.active) continue;
       p.life -= dt;
       if (p.life <= 0) {
-        this.particles.splice(i, 1);
+        p.active = false;
         continue;
       }
       p.x += p.vx * dt;
@@ -1017,27 +1064,25 @@ export class OutRunEngine {
 
   getHudSnapshot() {
     const phys = this.car.physics;
-    const kmh = Math.round((this.speed / phys.maxSpeed) * phys.topKmh);
-    const progress = this.stageData
+    const snap = this._hudSnap;
+    snap.timeLeft = Math.ceil(this.timeLeft);
+    snap.score = Math.floor(this.score);
+    snap.lapTimeSec = this.stageLapTime;
+    snap.kmh = Math.round((this.speed / phys.maxSpeed) * phys.topKmh);
+    snap.gear = this.gear;
+    snap.transmission = this.transmission;
+    snap.shiftCue = this.shiftCue;
+    snap.draftCharge = this.draftBoostTimer > 0 ? this.draftBoostTimer / 2.2 : this.draftCharge;
+    snap.draftActive = this.draftBoostTimer > 0;
+    snap.isDrafting = this.isDrafting;
+    snap.rpm = this.rpm;
+    snap.progress = this.stageData
       ? Math.max(0, Math.min(1, this.position / this.stageData.trackLength))
       : 0;
-    return {
-      timeLeft: Math.ceil(this.timeLeft),
-      score: Math.floor(this.score),
-      lapTimeSec: this.stageLapTime,
-      kmh,
-      gear: this.gear,
-      transmission: this.transmission,
-      shiftCue: this.shiftCue,
-      draftCharge: this.draftBoostTimer > 0 ? this.draftBoostTimer / 2.2 : this.draftCharge,
-      draftActive: this.draftBoostTimer > 0,
-      isDrafting: this.isDrafting,
-      rpm: this.rpm,
-      progress,
-      stageName: this.stageData ? this.stageData.stage.name : '',
-      stageIndex: this.stageIndex,
-      routeIds: [...this.routeIds],
-    };
+    snap.stageName = this.stageData ? this.stageData.stage.name : '';
+    snap.stageIndex = this.stageIndex;
+    snap.routeIds = this.routeIds;
+    return snap;
   }
 
   _getPlayerCarScale() {
@@ -1129,6 +1174,12 @@ export class OutRunEngine {
     }
 
     // 3. Back-to-front Sprites & Traffic Cars (continuous distance fade-in, zero flicker!)
+    const planeMetrics = this._getPlayerPlaneMetrics(W, H);
+    const animToggle = Math.floor(this.elapsed * 5.5) % 2 === 0;
+    const signalPhase = this.mode === 'countdown'
+      ? (this.countdownTimer > 1.7 ? 0 : this.countdownTimer > 0.85 ? 1 : 2)
+      : 3;
+
     for (let i = spriteSegments.length - 1; i >= 0; i--) {
       const seg = spriteSegments[i];
       const distSegs = (seg.p1.world.z - safePos) / SEGMENT_LENGTH;
@@ -1141,10 +1192,6 @@ export class OutRunEngine {
       const sw = seg.p1.screen.w;
 
       // Roadside scenery & arches (with live cheering crowd, flag marshal & 3-light start signal!)
-      const animToggle = Math.floor(this.elapsed * 5.5) % 2 === 0;
-      const signalPhase = this.mode === 'countdown'
-        ? (this.countdownTimer > 1.7 ? 0 : this.countdownTimer > 0.85 ? 1 : 2)
-        : 3;
       for (const sp of seg.sprites) {
         let spriteKey = sp.type;
         if (spriteKey === 'grandstand') {
@@ -1173,7 +1220,6 @@ export class OutRunEngine {
       }
 
       // Traffic vehicles in this segment (normalized proportionally against hero car width!)
-      const planeMetrics = this._getPlayerPlaneMetrics(W, H);
       for (const car of seg.cars) {
         const spriteObj = this.sprites[car.sprite];
         if (!spriteObj) continue;
@@ -1442,16 +1488,16 @@ export class OutRunEngine {
     if (!this.prevTheme || this.themeBlend >= 0.995) return theme;
     const t = this.themeBlend;
     const prev = this.prevTheme;
-    return {
-      ...theme,
-      skyTop: lerpHex(prev.skyTop, theme.skyTop, t),
-      skyMid: lerpHex(prev.skyMid, theme.skyMid, t),
-      skyHorizon: lerpHex(prev.skyHorizon, theme.skyHorizon, t),
-      roadLight: lerpHex(prev.roadLight, theme.roadLight, t),
-      roadDark: lerpHex(prev.roadDark, theme.roadDark, t),
-      grassLight: lerpHex(prev.grassLight, theme.grassLight, t),
-      grassDark: lerpHex(prev.grassDark, theme.grassDark, t),
-    };
+    const out = this._blendedTheme;
+    Object.assign(out, theme);
+    out.skyTop = lerpHex(prev.skyTop, theme.skyTop, t);
+    out.skyMid = lerpHex(prev.skyMid, theme.skyMid, t);
+    out.skyHorizon = lerpHex(prev.skyHorizon, theme.skyHorizon, t);
+    out.roadLight = lerpHex(prev.roadLight, theme.roadLight, t);
+    out.roadDark = lerpHex(prev.roadDark, theme.roadDark, t);
+    out.grassLight = lerpHex(prev.grassLight, theme.grassLight, t);
+    out.grassDark = lerpHex(prev.grassDark, theme.grassDark, t);
+    return out;
   }
 
   _drawTunnelSegment(ctx, W, seg, theme, alpha) {
@@ -1569,12 +1615,17 @@ export class OutRunEngine {
   }
 
   _renderBackdrop(ctx, W, H, horizonY, theme) {
-    // Sky vertical gradient
-    const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 8);
-    sky.addColorStop(0, theme.skyTop);
-    sky.addColorStop(0.6, theme.skyMid);
-    sky.addColorStop(1, theme.skyHorizon);
-    ctx.fillStyle = sky;
+    // Cached sky vertical gradient (only rebuilt when horizonY or sky palette changes!)
+    const skyKey = `${theme.skyTop}|${theme.skyMid}|${theme.skyHorizon}|${horizonY}`;
+    if (this._skyGradKey !== skyKey || !this._skyGrad) {
+      const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 8);
+      sky.addColorStop(0, theme.skyTop);
+      sky.addColorStop(0.6, theme.skyMid);
+      sky.addColorStop(1, theme.skyHorizon);
+      this._skyGrad = sky;
+      this._skyGradKey = skyKey;
+    }
+    ctx.fillStyle = this._skyGrad;
     ctx.fillRect(0, 0, W, horizonY + 8);
 
     // Night / Dusk twinkling stars
@@ -1669,7 +1720,10 @@ export class OutRunEngine {
   }
 
   _renderParticles(ctx) {
-    for (const p of this.particles) {
+    const pool = this.particles;
+    for (let i = 0; i < pool.length; i++) {
+      const p = pool[i];
+      if (!p.active) continue;
       const alpha = Math.max(0, p.life / p.maxLife);
       ctx.save();
       ctx.globalAlpha = alpha;

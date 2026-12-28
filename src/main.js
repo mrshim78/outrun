@@ -1120,6 +1120,7 @@ function launchRace() {
   const colorIdx = selectedColorIndices[selectedCarIndex];
   hudForkPrompt.classList.add('hidden');
   hudToast.classList.add('hidden');
+  resetHudCache();
   setScreen('racing');
   syncAutoGasUI();
   syncSpeedUnitUI();
@@ -1453,64 +1454,150 @@ function syncInputs() {
   });
 }
 
+// Dirty-checked HUD cache so we only touch DOM nodes when rendered values actually change
+const hudCache = {};
+function resetHudCache() {
+  for (const k of Object.keys(hudCache)) delete hudCache[k];
+}
+
 function updateHud() {
   if (uiState !== 'racing') return;
   const snap = engine.getHudSnapshot();
 
-  hudTime.textContent = String(snap.timeLeft).padStart(2, '0');
-  hudTime.classList.toggle('low-time', snap.timeLeft <= 10);
-  hudScore.textContent = String(snap.score).padStart(8, '0');
-  hudLap.textContent = formatLapTime(snap.lapTimeSec);
-  hudSpeed.textContent = String(formatSpeed(snap.kmh)).padStart(3, '0');
-  hudGear.textContent = snap.transmission === 'manual' ? (snap.gear === 'HI' ? 'H' : 'L') : String(snap.gear);
-  if (snap.transmission === 'manual') {
-    const isHi = snap.gear === 'HI';
-    btnHudGear.classList.toggle('manual-hi', isHi);
-    btnHudGear.classList.toggle('manual-lo', !isHi);
-    touchShifterGear.textContent = isHi ? 'HI' : 'LO';
-    touchShifter.classList.toggle('gear-hi', isHi);
-    touchShifter.classList.toggle('shift-prompt', Boolean(snap.shiftCue));
-    touchShifterSub.textContent = snap.shiftCue === 'up' ? 'SHIFT ▲' : snap.shiftCue === 'down' ? 'SHIFT ▼' : 'SHIFT';
-    if (snap.shiftCue) {
-      hudShiftCue.textContent = snap.shiftCue === 'up' ? 'SHIFT HI ▲' : 'SHIFT LO ▼';
-      hudShiftCue.classList.toggle('shift-down', snap.shiftCue === 'down');
-      hudShiftCue.classList.remove('hidden');
+  const timeStr = String(snap.timeLeft).padStart(2, '0');
+  if (hudCache.timeStr !== timeStr) {
+    hudCache.timeStr = timeStr;
+    hudTime.textContent = timeStr;
+  }
+  const lowTime = snap.timeLeft <= 10;
+  if (hudCache.lowTime !== lowTime) {
+    hudCache.lowTime = lowTime;
+    hudTime.classList.toggle('low-time', lowTime);
+  }
+
+  const scoreStr = String(snap.score).padStart(8, '0');
+  if (hudCache.scoreStr !== scoreStr) {
+    hudCache.scoreStr = scoreStr;
+    hudScore.textContent = scoreStr;
+  }
+
+  const lapStr = formatLapTime(snap.lapTimeSec);
+  if (hudCache.lapStr !== lapStr) {
+    hudCache.lapStr = lapStr;
+    hudLap.textContent = lapStr;
+  }
+
+  const speedStr = String(formatSpeed(snap.kmh)).padStart(3, '0');
+  if (hudCache.speedStr !== speedStr) {
+    hudCache.speedStr = speedStr;
+    hudSpeed.textContent = speedStr;
+  }
+
+  const isManual = snap.transmission === 'manual';
+  const gearStr = isManual ? (snap.gear === 'HI' ? 'H' : 'L') : String(snap.gear);
+  if (hudCache.gearStr !== gearStr) {
+    hudCache.gearStr = gearStr;
+    hudGear.textContent = gearStr;
+  }
+
+  const gearModeKey = `${isManual}|${snap.gear}|${snap.shiftCue}`;
+  if (hudCache.gearModeKey !== gearModeKey) {
+    hudCache.gearModeKey = gearModeKey;
+    if (isManual) {
+      const isHi = snap.gear === 'HI';
+      btnHudGear.classList.toggle('manual-hi', isHi);
+      btnHudGear.classList.toggle('manual-lo', !isHi);
+      touchShifterGear.textContent = isHi ? 'HI' : 'LO';
+      touchShifter.classList.toggle('gear-hi', isHi);
+      touchShifter.classList.toggle('shift-prompt', Boolean(snap.shiftCue));
+      touchShifterSub.textContent = snap.shiftCue === 'up' ? 'SHIFT ▲' : snap.shiftCue === 'down' ? 'SHIFT ▼' : 'SHIFT';
+      if (snap.shiftCue) {
+        hudShiftCue.textContent = snap.shiftCue === 'up' ? 'SHIFT HI ▲' : 'SHIFT LO ▼';
+        hudShiftCue.classList.toggle('shift-down', snap.shiftCue === 'down');
+        hudShiftCue.classList.remove('hidden');
+      } else {
+        hudShiftCue.classList.add('hidden');
+      }
     } else {
+      btnHudGear.classList.remove('manual-hi', 'manual-lo');
       hudShiftCue.classList.add('hidden');
     }
-  } else {
-    btnHudGear.classList.remove('manual-hi', 'manual-lo');
-    hudShiftCue.classList.add('hidden');
   }
 
-  // Slipstream / Draft meter on HUD
+  // Slipstream / Draft meter on HUD (dirty-checked)
   const showDraft = snap.draftActive || snap.isDrafting || snap.draftCharge > 0.04;
-  hudDraftWrap.classList.toggle('hidden', !showDraft);
-  if (showDraft) {
-    hudDraftWrap.classList.toggle('boost-active', snap.draftActive);
-    hudDraftLbl.textContent = snap.draftActive ? 'BOOST!' : 'DRAFT';
-    hudDraftFill.style.width = `${Math.round(snap.draftCharge * 100)}%`;
+  if (hudCache.showDraft !== showDraft) {
+    hudCache.showDraft = showDraft;
+    hudDraftWrap.classList.toggle('hidden', !showDraft);
   }
-  hudProgressFill.style.width = `${(snap.progress * 100).toFixed(1)}%`;
-
-  // Classic Genesis 15-segment RPM bar: Blue (0..7) -> Green (8..11) -> Red/Orange (12..14)
-  const litCount = Math.round(snap.rpm * hudRpmSegments.length);
-  hudRpmSegments.forEach((seg, idx) => {
-    seg.className = '';
-    if (idx < litCount) {
-      if (idx >= 12) seg.classList.add('lit-red');
-      else if (idx >= 8) seg.classList.add('lit-green');
-      else seg.classList.add('lit-blue');
+  if (showDraft) {
+    if (hudCache.draftActive !== snap.draftActive) {
+      hudCache.draftActive = snap.draftActive;
+      hudDraftWrap.classList.toggle('boost-active', snap.draftActive);
+      hudDraftLbl.textContent = snap.draftActive ? 'BOOST!' : 'DRAFT';
     }
-  });
+    const draftPct = Math.round(snap.draftCharge * 100);
+    if (hudCache.draftPct !== draftPct) {
+      hudCache.draftPct = draftPct;
+      hudDraftFill.style.width = `${draftPct}%`;
+    }
+  }
+
+  const progPct = (snap.progress * 100).toFixed(1);
+  if (hudCache.progPct !== progPct) {
+    hudCache.progPct = progPct;
+    hudProgressFill.style.width = `${progPct}%`;
+  }
+
+  // Classic Genesis 15-segment RPM bar: only update DOM when lit segment count changes!
+  const litCount = Math.round(snap.rpm * hudRpmSegments.length);
+  if (hudCache.litCount !== litCount) {
+    hudCache.litCount = litCount;
+    for (let idx = 0; idx < hudRpmSegments.length; idx++) {
+      const cls = idx < litCount
+        ? (idx >= 12 ? 'lit-red' : idx >= 8 ? 'lit-green' : 'lit-blue')
+        : '';
+      if (hudRpmSegments[idx].className !== cls) {
+        hudRpmSegments[idx].className = cls;
+      }
+    }
+  }
 }
+
+// Lightweight FPS / frame-time telemetry (exposed on window.__miataRunPerf; visual badge via ?fps=1)
+const showPerfBadge = new URLSearchParams(window.location.search).get('fps') === '1';
+let perfBadgeEl = null;
+if (showPerfBadge) {
+  perfBadgeEl = document.createElement('div');
+  perfBadgeEl.id = 'perf-badge';
+  perfBadgeEl.style.cssText =
+    'position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:9999;padding:3px 7px;border-radius:5px;' +
+    'background:rgba(10,14,28,0.82);border:1px solid rgba(59,240,255,0.45);color:#7df9ff;' +
+    'font:700 11px/1.2 monospace;pointer-events:none;letter-spacing:0.04em;';
+  perfBadgeEl.textContent = '-- FPS';
+  document.body.appendChild(perfBadgeEl);
+}
+
+const perfTracker = {
+  sampleStart: 0,
+  sampleFrames: 0,
+  maxFrameMs: 0,
+  fps: 60,
+  avgFrameMs: 16.7,
+  frames: 0,
+};
+window.__miataRunPerf = perfTracker;
 
 let lastTime = null;
 
 function frame(now) {
   requestAnimationFrame(frame);
-  if (lastTime === null) lastTime = now;
-  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  if (lastTime === null) {
+    lastTime = now;
+    perfTracker.sampleStart = now;
+  }
+  const rawMs = now - lastTime;
+  const dt = Math.max(0, Math.min(0.05, rawMs / 1000));
   lastTime = now;
 
   syncInputs();
@@ -1523,6 +1610,21 @@ function frame(now) {
     const car = CARS[selectedCarIndex];
     const colorIdx = selectedColorIndices[selectedCarIndex];
     drawGaragePreview(previewCtx, previewCanvas.width, previewCanvas.height, car, colorIdx, now / 1000);
+  }
+
+  perfTracker.frames += 1;
+  perfTracker.sampleFrames += 1;
+  if (rawMs > perfTracker.maxFrameMs) perfTracker.maxFrameMs = rawMs;
+  const sampleElapsed = now - perfTracker.sampleStart;
+  if (sampleElapsed >= 250) {
+    perfTracker.fps = Math.round((perfTracker.sampleFrames * 1000) / sampleElapsed);
+    perfTracker.avgFrameMs = Number((sampleElapsed / perfTracker.sampleFrames).toFixed(1));
+    if (perfBadgeEl) {
+      perfBadgeEl.textContent = `${perfTracker.fps} FPS • ${perfTracker.avgFrameMs}ms`;
+    }
+    perfTracker.sampleStart = now;
+    perfTracker.sampleFrames = 0;
+    perfTracker.maxFrameMs = 0;
   }
 }
 
