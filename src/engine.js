@@ -147,6 +147,8 @@ export class OutRunEngine {
     this._skyGradKey = '';
     this._skyGrad = null;
     this._blendedTheme = {};
+    this._visibleRoadSegs = [];
+    this._beamSpine = [];
     this._hudSnap = {
       timeLeft: 65,
       score: 0,
@@ -1150,6 +1152,8 @@ export class OutRunEngine {
     const camY = playerY + CAMERA_HEIGHT;
 
     const spriteSegments = [];
+    const visibleRoadSegs = this._visibleRoadSegs;
+    visibleRoadSegs.length = 0;
 
     for (let n = 0; n < DRAW_DISTANCE; n++) {
       const idx = baseIndex + n;
@@ -1180,11 +1184,19 @@ export class OutRunEngine {
       }
 
       this._drawRoadSegment(ctx, W, seg, theme);
+      visibleRoadSegs.push(seg);
       maxy = seg.p2.screen.y;
     }
 
-    // 3. Back-to-front Sprites & Traffic Cars (continuous distance fade-in, zero flicker!)
+    // 2b. Perspective-projected player headlight beams flat on the road surface (under traffic & tunnel walls!)
     const planeMetrics = this._getPlayerPlaneMetrics(W, H);
+    const isNightStage = rawTheme.backdropKey === 'tokyo';
+    const headlightStrength = Math.max(this.tunnelDarkness, isNightStage ? 0.50 : 0);
+    if (headlightStrength > 0.04) {
+      this._renderHeadlightBeams(ctx, visibleRoadSegs, planeMetrics, baseHorizonY, headlightStrength, 1.0);
+    }
+
+    // 3. Back-to-front Sprites & Traffic Cars (continuous distance fade-in, zero flicker!)
     const animToggle = Math.floor(this.elapsed * 5.5) % 2 === 0;
     const signalPhase = this.mode === 'countdown'
       ? (this.countdownTimer > 1.7 ? 0 : this.countdownTimer > 0.85 ? 1 : 2)
@@ -1245,8 +1257,8 @@ export class OutRunEngine {
         const drawY = cY - destH;
         this._drawClippedSprite(ctx, spriteObj.canvas, drawX, drawY, destW, destH, seg.clip, horizonFade);
 
-        // Bumped traffic vehicle flashing brake & hazard lights reaction (or glowing taillights in tunnels!)
-        if ((car.hitTimer > 0 || seg.isTunnel || this.tunnelDarkness > 0.35) && destW > 14 && drawY + destH * 0.65 < seg.clip) {
+        // Bumped traffic vehicle flashing brake & hazard lights reaction (or glowing taillights in tunnels/night!)
+        if ((car.hitTimer > 0 || seg.isTunnel || this.tunnelDarkness > 0.35 || isNightStage) && destW > 14 && drawY + destH * 0.65 < seg.clip) {
           const isHit = car.hitTimer > 0;
           const pulse = Math.floor(this.elapsed * 14) % 2 === 0;
           ctx.save();
@@ -1270,31 +1282,14 @@ export class OutRunEngine {
       }
     }
 
-    // 3b. Tunnel ambient lighting + twin player headlight cones projected onto the road!
+    // 3b. Tunnel ambient darkening + subtle road-projected headlight punch cutting through tunnel gloom
     if (this.tunnelDarkness > 0.04) {
       const td = this.tunnelDarkness;
       ctx.save();
-      ctx.fillStyle = `rgba(6, 10, 26, ${(0.36 * td).toFixed(3)})`;
+      ctx.fillStyle = `rgba(6, 10, 26, ${(0.32 * td).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
-
-      // Twin warm headlight cones projecting ahead of the player car
-      const carY = H * (H > W ? 0.80 : 0.88);
-      const beamTopY = Math.max(baseHorizonY + 12, carY - H * 0.36);
-      const beamGrad = ctx.createLinearGradient(0, carY - 30, 0, beamTopY);
-      beamGrad.addColorStop(0, `rgba(255, 248, 210, ${(0.34 * td).toFixed(3)})`);
-      beamGrad.addColorStop(1, 'rgba(255, 248, 210, 0)');
-      ctx.fillStyle = beamGrad;
-      for (const side of [-1, 1]) {
-        const bx = W * 0.5 + side * 48 * this._getPlayerCarScale();
-        ctx.beginPath();
-        ctx.moveTo(bx - 12, carY - 34);
-        ctx.lineTo(bx + 12, carY - 34);
-        ctx.lineTo(bx + side * 95 + 56, beamTopY);
-        ctx.lineTo(bx + side * 95 - 56, beamTopY);
-        ctx.closePath();
-        ctx.fill();
-      }
       ctx.restore();
+      this._renderHeadlightBeams(ctx, visibleRoadSegs, planeMetrics, baseHorizonY, td, 0.32);
     }
 
     // 4. Particles (tire smoke, beach sand, sparks, fireworks)
@@ -1508,6 +1503,175 @@ export class OutRunEngine {
     out.grassLight = lerpHex(prev.grassLight, theme.grassLight, t);
     out.grassDark = lerpHex(prev.grassDark, theme.grassDark, t);
     return out;
+  }
+
+  _renderHeadlightBeams(ctx, roadSegs, planeMetrics, baseHorizonY, strength, alphaScale = 1) {
+    if (strength <= 0.04 || roadSegs.length < 2) return;
+
+    const carScale = this._getPlayerCarScale();
+    const carY = planeMetrics.carY;
+    // Anchor behind the upper car body / front-bumper plane so beams emerge cleanly ahead of the hood with zero rear-bumper overhang
+    const beamStartY = carY - 44 * carScale;
+    const beamMaxZLen = SEGMENT_LENGTH * 34;
+
+    const spine = this._beamSpine;
+    let count = 0;
+    let startZ = -1;
+    let prevSegIndex = -1;
+
+    for (let i = 0; i < roadSegs.length; i++) {
+      const seg = roadSegs[i];
+      const y1 = Math.min(seg.p1.screen.y, seg.clip);
+      const y2 = seg.p2.screen.y;
+      if (y2 >= y1) continue;
+
+      const fw = seg.forkWidth || 1;
+      const w1 = seg.p1.screen.w;
+      const w2 = seg.p2.screen.w;
+      const z1 = seg.p1.camera.z;
+      const z2 = seg.p2.camera.z;
+      const boundScale = seg.isTunnel ? 1.02 : 1.45;
+
+      // Skip segments completely below the front bumper plane
+      if (y2 > beamStartY) continue;
+
+      if (count === 0) {
+        if (y1 >= beamStartY) {
+          const frac = (y1 - beamStartY) / Math.max(0.001, y1 - y2);
+          startZ = z1 + (z2 - z1) * frac;
+          const pt0 = spine[count] || (spine[count] = { x: 0, y: 0, w: 0, t: 0, limit: 1.02 });
+          pt0.x = seg.p1.screen.x + (seg.p2.screen.x - seg.p1.screen.x) * frac;
+          pt0.y = beamStartY;
+          pt0.w = w1 + (w2 - w1) * frac;
+          pt0.t = 0;
+          pt0.limit = fw * boundScale;
+          count++;
+        } else {
+          startZ = z1;
+          const pt0 = spine[count] || (spine[count] = { x: 0, y: 0, w: 0, t: 0, limit: 1.02 });
+          pt0.x = seg.p1.screen.x;
+          pt0.y = y1;
+          pt0.w = w1;
+          pt0.t = 0;
+          pt0.limit = fw * boundScale;
+          count++;
+        }
+        prevSegIndex = seg.index;
+      } else {
+        // Stop cleanly at the first hill crest (non-contiguous segment index means the road dropped behind a crest)
+        if (seg.index > prevSegIndex + 1) break;
+        prevSegIndex = seg.index;
+      }
+
+      const dz = z2 - startZ;
+      if (dz >= beamMaxZLen) {
+        const segDz = Math.max(0.001, z2 - z1);
+        const frac = Math.max(0, Math.min(1, (startZ + beamMaxZLen - z1) / segDz));
+        const farY = Math.max(baseHorizonY + 2, y1 + (y2 - y1) * frac);
+        const ptEnd = spine[count] || (spine[count] = { x: 0, y: 0, w: 0, t: 1, limit: 1.02 });
+        ptEnd.x = seg.p1.screen.x + (seg.p2.screen.x - seg.p1.screen.x) * frac;
+        ptEnd.y = farY;
+        ptEnd.w = w1 + (w2 - w1) * frac;
+        ptEnd.t = 1;
+        ptEnd.limit = fw * boundScale;
+        count++;
+        break;
+      }
+
+      const clampedY = Math.max(baseHorizonY + 2, y2);
+      const pt = spine[count] || (spine[count] = { x: 0, y: 0, w: 0, t: 0, limit: 1.02 });
+      pt.x = seg.p2.screen.x;
+      pt.y = clampedY;
+      pt.w = w2;
+      pt.t = Math.max(0, Math.min(1, dz / beamMaxZLen));
+      pt.limit = fw * boundScale;
+      count++;
+
+      if (clampedY <= baseHorizonY + 2) break;
+    }
+
+    if (count < 2) return;
+
+    const nearPt = spine[0];
+    const farPt = spine[count - 1];
+    if (nearPt.y - farPt.y < 6) return;
+
+    // Derive lamp spacing in road-width units from actual hero car width so proportions hold across all aspect ratios
+    const lampOffsetRoad = Math.max(0.05, Math.min(0.22, (0.24 * planeMetrics.heroW) / Math.max(40, nearPt.w)));
+    const steerAim = this.steerVisual * 0.16;
+    const effStrength = strength * alphaScale;
+
+    // Tier 1: Soft wide golden-amber ambient road spill
+    const haloGrad = ctx.createLinearGradient(0, nearPt.y, 0, farPt.y);
+    haloGrad.addColorStop(0, 'rgba(255, 232, 168, 0)');
+    haloGrad.addColorStop(0.07, `rgba(255, 232, 168, ${(0.14 * effStrength).toFixed(3)})`);
+    haloGrad.addColorStop(0.45, `rgba(255, 224, 152, ${(0.085 * effStrength).toFixed(3)})`);
+    haloGrad.addColorStop(0.80, `rgba(255, 218, 140, ${(0.025 * effStrength).toFixed(3)})`);
+    haloGrad.addColorStop(1, 'rgba(255, 214, 130, 0)');
+
+    // Tier 2: Main twin warm halogen beams projected along the asphalt
+    let mainLastIdx = 1;
+    for (let i = 1; i < count; i++) {
+      mainLastIdx = i;
+      if (spine[i].t >= 0.92) break;
+    }
+    const mainFarY = spine[mainLastIdx].y;
+    const mainGrad = ctx.createLinearGradient(0, nearPt.y, 0, Math.min(nearPt.y - 4, mainFarY));
+    mainGrad.addColorStop(0, `rgba(255, 242, 195, ${(0.24 * effStrength).toFixed(3)})`);
+    mainGrad.addColorStop(0.38, `rgba(255, 236, 176, ${(0.14 * effStrength).toFixed(3)})`);
+    mainGrad.addColorStop(0.75, `rgba(255, 228, 158, ${(0.045 * effStrength).toFixed(3)})`);
+    mainGrad.addColorStop(1, 'rgba(255, 224, 150, 0)');
+
+    // Tier 3: Focused warm-white inner core close to the front bumper
+    let coreLastIdx = 1;
+    for (let i = 1; i < count; i++) {
+      coreLastIdx = i;
+      if (spine[i].t >= 0.62) break;
+    }
+    const coreFarY = spine[coreLastIdx].y;
+    const coreGrad = ctx.createLinearGradient(0, nearPt.y, 0, Math.min(nearPt.y - 4, coreFarY));
+    coreGrad.addColorStop(0, `rgba(255, 252, 232, ${(0.24 * effStrength).toFixed(3)})`);
+    coreGrad.addColorStop(0.45, `rgba(255, 246, 208, ${(0.10 * effStrength).toFixed(3)})`);
+    coreGrad.addColorStop(1, 'rgba(255, 240, 190, 0)');
+
+    const drawBeamPoly = (side, spreadFactor, nearHalfW, farGrowW, lastIdx, maxT, grad) => {
+      if (lastIdx < 1) return;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+
+      for (let i = 0; i <= lastIdx; i++) {
+        const p = spine[i];
+        const lt = Math.min(1, p.t / maxT);
+        const centerRoad = this.playerX + side * (lampOffsetRoad + spreadFactor * lt) + steerAim * lt;
+        const halfW = nearHalfW + farGrowW * lt;
+        const leftRoad = Math.max(-p.limit, Math.min(p.limit, centerRoad - halfW));
+        const px = p.x + leftRoad * p.w;
+        if (i === 0) ctx.moveTo(px, p.y);
+        else ctx.lineTo(px, p.y);
+      }
+
+      for (let i = lastIdx; i >= 0; i--) {
+        const p = spine[i];
+        const lt = Math.min(1, p.t / maxT);
+        const centerRoad = this.playerX + side * (lampOffsetRoad + spreadFactor * lt) + steerAim * lt;
+        const halfW = nearHalfW + farGrowW * lt;
+        const rightRoad = Math.max(-p.limit, Math.min(p.limit, centerRoad + halfW));
+        const px = p.x + rightRoad * p.w;
+        ctx.lineTo(px, p.y);
+      }
+
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const side of [-1, 1]) {
+      drawBeamPoly(side, 0.08, lampOffsetRoad * 0.62, 0.34, count - 1, 1.0, haloGrad);
+      drawBeamPoly(side, 0.045, lampOffsetRoad * 0.42, 0.21, mainLastIdx, 0.92, mainGrad);
+      drawBeamPoly(side, 0.018, lampOffsetRoad * 0.22, 0.08, coreLastIdx, 0.62, coreGrad);
+    }
+    ctx.restore();
   }
 
   _drawTunnelSegment(ctx, W, seg, theme, alpha) {
