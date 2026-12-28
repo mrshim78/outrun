@@ -57,5 +57,5 @@ Then open **http://localhost:8080** in your browser.
 3. Open `http://<your-mac-ip>:8080` in Safari or Chrome on your phone (works in both portrait and landscape!).
 
 ## Controls
-- **Mobile / Touch:** Slide or tap the left steering pad; hold **GAS** or enable **AUTO-GAS** (enabled by default on mobile), and tap **BRAKE / DRIFT** for sharp corners.
+- **Mobile / Touch:** Choose between **Touch Pad** (slide or tap the left steering pad) or **Tilt Steering** (gyroscope tilt with sensitivity slider & tap-to-recenter, toggleable in Garage and Pause). Hold **GAS** or enable **AUTO-GAS** (on by default on mobile), tap **BRAKE / DRIFT** for sharp corners, and enjoy optional haptic feedback on shifts, close calls, checkpoints, and collisions.
 - **Desktop:** `←`/`→` or `A`/`D` to steer, `↑`/`W` for gas, `↓`/`S`/`Space` to brake/drift, `M` to switch radio station, `P`/`Esc` to pause.
