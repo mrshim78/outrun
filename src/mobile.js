@@ -64,8 +64,12 @@ export class HapticsController {
     this.pulse([22, 36, 42], 300);
   }
 
-  collision() {
-    this.pulse([55, 24, 34], 250);
+  collision(severity = 'heavy') {
+    if (severity === 'scrape') {
+      this.pulse([22, 20, 18], 180);
+    } else {
+      this.pulse([65, 24, 44], 250);
+    }
   }
 
   victory() {

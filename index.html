@@ -75,10 +75,18 @@
               <div class="genesis-gear-box" title="Current Gear">
                 <span id="hud-gear" class="genesis-gear-val">1</span>
               </div>
-              <div class="genesis-rpm-bar" id="hud-rpm-bar" aria-hidden="true">
-                <span></span><span></span><span></span><span></span><span></span>
-                <span></span><span></span><span></span><span></span><span></span>
-                <span></span><span></span><span></span><span></span><span></span>
+              <div class="genesis-rpm-stack">
+                <div class="genesis-rpm-bar" id="hud-rpm-bar" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="hud-sub-meters">
+                  <div id="hud-draft-wrap" class="hud-draft-wrap hidden" aria-label="Slipstream Draft Meter">
+                    <span id="hud-draft-lbl" class="hud-draft-lbl">DRAFT</span>
+                    <div class="hud-draft-track"><div id="hud-draft-fill" class="hud-draft-fill"></div></div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -391,7 +399,7 @@
         </div>
         <div class="modal-mobile-controls">
           <div class="modal-setting-row">
-            <span class="modal-setting-lbl">STEERING</span>
+            <span class="modal-setting-lbl">STEER</span>
             <div class="unit-switch" role="group" aria-label="Steering Mode">
               <button id="btn-pause-steer-pad" class="unit-pill active" type="button" aria-pressed="true">PAD</button>
               <button id="btn-pause-steer-tilt" class="unit-pill" type="button" aria-pressed="false">TILT</button>

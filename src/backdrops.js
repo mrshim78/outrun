@@ -689,13 +689,304 @@ function buildTokyoBackdrop() {
   return { far, near };
 }
 
+/* ==========================================================================
+   7. AMALFI COAST (Turquoise Sea Cliffs, Pastel Positano Villas & Sailboats)
+   ========================================================================== */
+function buildAmalfiBackdrop() {
+  const far = makeLayer((ctx, w, h) => {
+    drawCloudBank(ctx, w, h, h - 54, '#fffdf7', '#cde4ff', 14);
+
+    // Sunlit limestone Mediterranean headland ridge
+    ctx.fillStyle = '#4e79a6';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 28) {
+      const y = h - 56 - Math.abs(Math.sin(x * 0.0045)) * 78 - Math.cos(x * 0.011) * 18;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Closer terraced terracotta cliff face with pastel Positano villas
+    ctx.fillStyle = '#80766c';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 24) {
+      const y = h - 38 - Math.max(0, Math.sin(x * 0.006 + 1.1)) * 68;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    const villaPalette = ['#ffd9b3', '#ffbfb8', '#fff0c2', '#f7c9d4', '#fff8eb'];
+    for (let i = 0; i < 36; i++) {
+      const vx = (i * 44 + 20) % w;
+      const hillH = Math.max(0, Math.sin(vx * 0.006 + 1.1)) * 56;
+      if (hillH < 12) continue;
+      const vy = h - 42 - hillH * (0.35 + (i % 3) * 0.22);
+      ctx.fillStyle = villaPalette[i % villaPalette.length];
+      ctx.fillRect(vx, vy, 16, 12);
+      ctx.fillStyle = '#c4513b';
+      ctx.fillRect(vx - 1, vy - 3, 18, 3);
+    }
+  });
+
+  const near = makeLayer((ctx, w, h) => {
+    const sea = ctx.createLinearGradient(0, h - 34, 0, h);
+    sea.addColorStop(0, '#0a8ac9');
+    sea.addColorStop(1, '#1cc5db');
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, h - 34, w, 34);
+
+    // Sunlit white sea foam sparkles
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    for (let i = 0; i < 42; i++) {
+      ctx.fillRect((i * 39) % w, h - 28 + (i % 4) * 6, 14, 1.8);
+    }
+
+    for (let i = 0; i < 7; i++) {
+      drawSailboat(ctx, (i * 230 + 90) % w, h - 18, 0.9);
+    }
+  });
+
+  return { far, near };
+}
+
+/* ==========================================================================
+   8. SWISS ALPS (Snow-Capped Matterhorn Peaks, Glaciers & Evergreen Valley)
+   ========================================================================== */
+function buildSwissBackdrop() {
+  const far = makeLayer((ctx, w, h) => {
+    drawCloudBank(ctx, w, h, h - 68, '#ffffff', '#c9dcf5', 12);
+
+    // Jagged snow-capped Alpine peaks (including iconic Matterhorn pyramid!)
+    const peaks = [
+      { x: 140, w: 220, h: 150 },
+      { x: 390, w: 190, h: 125 },
+      { x: 640, w: 250, h: 175 }, // Matterhorn hero peak
+      { x: 920, w: 210, h: 140 },
+      { x: 1180, w: 240, h: 162 },
+      { x: 1450, w: 210, h: 132 },
+    ];
+    for (const p of peaks) {
+      drawWrapped(ctx, p.x, (px) => {
+        // Sunlit left face
+        ctx.fillStyle = '#6f87ad';
+        ctx.beginPath();
+        ctx.moveTo(px - p.w * 0.5, h);
+        ctx.lineTo(px, h - p.h);
+        ctx.lineTo(px + p.w * 0.08, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Shaded right face
+        ctx.fillStyle = '#475c82';
+        ctx.beginPath();
+        ctx.moveTo(px, h - p.h);
+        ctx.lineTo(px + p.w * 0.5, h);
+        ctx.lineTo(px + p.w * 0.08, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp white glacier snowcap
+        ctx.fillStyle = '#f5f9ff';
+        ctx.beginPath();
+        ctx.moveTo(px, h - p.h);
+        ctx.lineTo(px - p.w * 0.19, h - p.h * 0.58);
+        ctx.lineTo(px - p.w * 0.04, h - p.h * 0.65);
+        ctx.lineTo(px + p.w * 0.06, h - p.h * 0.54);
+        ctx.lineTo(px + p.w * 0.18, h - p.h * 0.60);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+  });
+
+  const near = makeLayer((ctx, w, h) => {
+    // Deep Alpine pine forest ridge & glacial lake shimmer
+    const lake = ctx.createLinearGradient(0, h - 22, 0, h);
+    lake.addColorStop(0, '#2a6c9e');
+    lake.addColorStop(1, '#3f8bc2');
+    ctx.fillStyle = lake;
+    ctx.fillRect(0, h - 22, w, 22);
+
+    ctx.fillStyle = '#1f4d3a';
+    ctx.beginPath();
+    ctx.moveTo(0, h - 14);
+    for (let x = 0; x <= w; x += 18) {
+      const tip = h - 32 - Math.abs(Math.sin(x * 0.04)) * 18 - (x % 36 === 0 ? 10 : 0);
+      ctx.lineTo(x, tip);
+    }
+    ctx.lineTo(w, h - 14);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  return { far, near };
+}
+
+/* ==========================================================================
+   9. ROUTE 66 (Monument Valley Red-Rock Buttes & Painted Desert Sunset)
+   ========================================================================== */
+function buildRoute66Backdrop() {
+  const far = makeLayer((ctx, w, h) => {
+    // Distant mauve/crimson desert mesas
+    const mesas = [
+      { x: 160, w: 170, h: 92 },
+      { x: 460, w: 130, h: 128 }, // Mitten Butte
+      { x: 780, w: 220, h: 86 },
+      { x: 1120, w: 145, h: 122 },
+      { x: 1410, w: 190, h: 98 },
+    ];
+    for (const m of mesas) {
+      drawWrapped(ctx, m.x, (mx) => {
+        ctx.fillStyle = '#993b36';
+        ctx.beginPath();
+        ctx.moveTo(mx - m.w * 0.55, h);
+        ctx.lineTo(mx - m.w * 0.34, h - m.h);
+        ctx.lineTo(mx + m.w * 0.30, h - m.h);
+        ctx.lineTo(mx + m.w * 0.55, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Warm sunset highlight edge on left mesa cliff
+        ctx.fillStyle = '#cf5d42';
+        ctx.beginPath();
+        ctx.moveTo(mx - m.w * 0.55, h);
+        ctx.lineTo(mx - m.w * 0.34, h - m.h);
+        ctx.lineTo(mx - m.w * 0.14, h - m.h);
+        ctx.lineTo(mx - m.w * 0.25, h);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+  });
+
+  const near = makeLayer((ctx, w, h) => {
+    // Warm ochre desert canyon ridge & telegraph poles
+    ctx.fillStyle = '#b55635';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 32) {
+      const y = h - 24 - Math.sin(x * 0.008) * 14 - Math.cos(x * 0.02) * 6;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Distant Route 66 wooden powerline silhouettes
+    ctx.strokeStyle = 'rgba(42, 18, 22, 0.55)';
+    ctx.lineWidth = 2;
+    for (let x = 60; x < w; x += 140) {
+      ctx.beginPath();
+      ctx.moveTo(x, h - 18);
+      ctx.lineTo(x, h - 52);
+      ctx.moveTo(x - 10, h - 46);
+      ctx.lineTo(x + 10, h - 46);
+      ctx.stroke();
+    }
+  });
+
+  return { far, near };
+}
+
+/* ==========================================================================
+   10. RIO BEACH (Sugarloaf Mountain, Corcovado Peak & Copacabana Sunset)
+   ========================================================================== */
+function buildRioBackdrop() {
+  const far = makeLayer((ctx, w, h) => {
+    drawCloudBank(ctx, w, h, h - 60, '#fff2c2', '#f08a7e', 14);
+
+    // Iconic rounded Sugarloaf Mountain dome & Corcovado peak
+    drawWrapped(ctx, 540, (sx) => {
+      ctx.fillStyle = '#3b4a7a';
+      ctx.beginPath();
+      ctx.moveTo(sx - 130, h);
+      ctx.quadraticCurveTo(sx - 55, h - 155, sx, h - 160);
+      ctx.quadraticCurveTo(sx + 65, h - 148, sx + 125, h);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    drawWrapped(ctx, 1140, (cx) => {
+      ctx.fillStyle = '#2d3b68';
+      ctx.beginPath();
+      ctx.moveTo(cx - 170, h);
+      ctx.quadraticCurveTo(cx - 40, h - 130, cx, h - 148);
+      ctx.quadraticCurveTo(cx + 60, h - 125, cx + 165, h);
+      ctx.closePath();
+      ctx.fill();
+      // Tiny glowing Corcovado statue silhouette on summit
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillRect(cx - 2, h - 166, 4, 18);
+      ctx.fillRect(cx - 9, h - 162, 18, 3);
+    });
+  });
+
+  const near = makeLayer((ctx, w, h) => {
+    // Copacabana golden bay water
+    const bay = ctx.createLinearGradient(0, h - 30, 0, h);
+    bay.addColorStop(0, '#1c6ba8');
+    bay.addColorStop(1, '#31a8c4');
+    ctx.fillStyle = bay;
+    ctx.fillRect(0, h - 30, w, 30);
+
+    // Warm golden beachfront apartment skyline along Copacabana
+    for (let x = 20; x < w; x += 48) {
+      if ((x > 460 && x < 640) || (x > 1060 && x < 1220)) continue;
+      const bh = 28 + ((x * 13) % 42);
+      ctx.fillStyle = '#f2dec2';
+      ctx.fillRect(x, h - 24 - bh, 34, bh);
+      ctx.fillStyle = '#c49d76';
+      ctx.fillRect(x + 26, h - 24 - bh, 8, bh);
+      ctx.fillStyle = '#ffdf78';
+      for (let wy = h - 20 - bh; wy < h - 28; wy += 8) {
+        ctx.fillRect(x + 4, wy, 5, 4);
+        ctx.fillRect(x + 14, wy, 5, 4);
+      }
+    }
+
+    for (let i = 0; i < 5; i++) {
+      drawSailboat(ctx, (i * 310 + 120) % w, h - 16, 0.95);
+    }
+  });
+
+  return { far, near };
+}
+
+const BACKDROP_BUILDERS = {
+  miami: buildMiamiBackdrop,
+  santamonica: buildSantaMonicaBackdrop,
+  vegas: buildLasVegasBackdrop,
+  amalfi: buildAmalfiBackdrop,
+  swiss: buildSwissBackdrop,
+  route66: buildRoute66Backdrop,
+  sanfrancisco: buildSanFranciscoBackdrop,
+  monaco: buildMonacoBackdrop,
+  rio: buildRioBackdrop,
+  tokyo: buildTokyoBackdrop,
+};
+
 export function createBackdropLibrary() {
-  return {
-    miami: buildMiamiBackdrop(),
-    santamonica: buildSantaMonicaBackdrop(),
-    vegas: buildLasVegasBackdrop(),
-    sanfrancisco: buildSanFranciscoBackdrop(),
-    monaco: buildMonacoBackdrop(),
-    tokyo: buildTokyoBackdrop(),
+  const cache = {};
+  const ensure = (key) => {
+    const k = BACKDROP_BUILDERS[key] ? key : 'miami';
+    if (!cache[k]) {
+      cache[k] = BACKDROP_BUILDERS[k]();
+    }
+    return cache[k];
   };
+  // Pre-build only Miami Beach at startup (lazy-load all other panoramas on stage entry!)
+  ensure('miami');
+  return new Proxy(cache, {
+    get(target, prop) {
+      if (typeof prop === 'string' && BACKDROP_BUILDERS[prop]) {
+        return ensure(prop);
+      }
+      return target[prop];
+    },
+  });
 }

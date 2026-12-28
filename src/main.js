@@ -40,6 +40,9 @@ const hudStageNum = document.getElementById('hud-stage-num');
 const hudStage = document.getElementById('hud-stage');
 const hudProgressFill = document.getElementById('hud-progress-fill');
 const hudGear = document.getElementById('hud-gear');
+const hudDraftWrap = document.getElementById('hud-draft-wrap');
+const hudDraftLbl = document.getElementById('hud-draft-lbl');
+const hudDraftFill = document.getElementById('hud-draft-fill');
 const hudSpeed = document.getElementById('hud-speed');
 const btnHudUnit = document.getElementById('btn-hud-unit');
 const hudRpmSegments = Array.from(document.querySelectorAll('#hud-rpm-bar span'));
@@ -209,8 +212,8 @@ const engine = new OutRunEngine(canvas, audio, {
   onCheckpoint() {
     haptics.checkpoint();
   },
-  onCollision() {
-    haptics.collision();
+  onCollision(severity) {
+    haptics.collision(severity);
   },
   onForkPrompt(visible, leftLabel = '', rightLabel = '', selected = 'left') {
     if (!visible) {
@@ -423,21 +426,31 @@ function showToast(text) {
    ========================================================================== */
 
 const PYRAMID_NODES = {
-  beach:   { x: 0.17, y: 0.50, label: 'MIAMI', goal: null },
-  valley:  { x: 0.49, y: 0.28, label: 'SANTA MONICA', goal: null },
-  canyon:  { x: 0.49, y: 0.72, label: 'LAS VEGAS', goal: null },
-  pier:    { x: 0.81, y: 0.18, label: 'SAN FRANCISCO', goal: 'A' },
-  riviera: { x: 0.81, y: 0.50, label: 'MONACO', goal: 'B' },
-  alpine:  { x: 0.81, y: 0.82, label: 'TOKYO BAY', goal: 'C' },
+  beach:   { x: 0.12, y: 0.50, label: 'MIAMI', goal: null },
+  valley:  { x: 0.35, y: 0.34, label: 'SANTA MONICA', goal: null },
+  canyon:  { x: 0.35, y: 0.68, label: 'LAS VEGAS', goal: null },
+  amalfi:  { x: 0.59, y: 0.22, label: 'AMALFI', goal: null },
+  swiss:   { x: 0.59, y: 0.50, label: 'SWISS ALPS', goal: null },
+  route66: { x: 0.59, y: 0.78, label: 'ROUTE 66', goal: null },
+  pier:    { x: 0.84, y: 0.14, label: 'SAN FRAN', goal: 'A' },
+  riviera: { x: 0.84, y: 0.38, label: 'MONACO', goal: 'B' },
+  rio:     { x: 0.84, y: 0.62, label: 'RIO BEACH', goal: 'C' },
+  alpine:  { x: 0.84, y: 0.86, label: 'TOKYO BAY', goal: 'D' },
 };
 
 const PYRAMID_EDGES = [
   ['beach', 'valley'],
   ['beach', 'canyon'],
-  ['valley', 'pier'],
-  ['valley', 'riviera'],
-  ['canyon', 'riviera'],
-  ['canyon', 'alpine'],
+  ['valley', 'amalfi'],
+  ['valley', 'swiss'],
+  ['canyon', 'swiss'],
+  ['canyon', 'route66'],
+  ['amalfi', 'pier'],
+  ['amalfi', 'riviera'],
+  ['swiss', 'riviera'],
+  ['swiss', 'rio'],
+  ['route66', 'rio'],
+  ['route66', 'alpine'],
 ];
 
 function drawHudMiniPyramid(routeIds) {
@@ -1030,6 +1043,7 @@ function launchRace() {
   const colorIdx = selectedColorIndices[selectedCarIndex];
   hudForkPrompt.classList.add('hidden');
   hudToast.classList.add('hidden');
+  resetHudCache();
   setScreen('racing');
   syncAutoGasUI();
   syncSpeedUnitUI();
@@ -1353,36 +1367,125 @@ function syncInputs() {
   });
 }
 
+// Dirty-checked HUD cache so we only touch DOM nodes when rendered values actually change
+const hudCache = {};
+function resetHudCache() {
+  for (const k of Object.keys(hudCache)) delete hudCache[k];
+}
+
 function updateHud() {
   if (uiState !== 'racing') return;
   const snap = engine.getHudSnapshot();
 
-  hudTime.textContent = String(snap.timeLeft).padStart(2, '0');
-  hudTime.classList.toggle('low-time', snap.timeLeft <= 10);
-  hudScore.textContent = String(snap.score).padStart(8, '0');
-  hudLap.textContent = formatLapTime(snap.lapTimeSec);
-  hudSpeed.textContent = String(formatSpeed(snap.kmh)).padStart(3, '0');
-  hudGear.textContent = String(snap.gear);
-  hudProgressFill.style.width = `${(snap.progress * 100).toFixed(1)}%`;
+  const timeStr = String(snap.timeLeft).padStart(2, '0');
+  if (hudCache.timeStr !== timeStr) {
+    hudCache.timeStr = timeStr;
+    hudTime.textContent = timeStr;
+  }
+  const lowTime = snap.timeLeft <= 10;
+  if (hudCache.lowTime !== lowTime) {
+    hudCache.lowTime = lowTime;
+    hudTime.classList.toggle('low-time', lowTime);
+  }
 
-  // Classic Genesis 15-segment RPM bar: Blue (0..7) -> Green (8..11) -> Red/Orange (12..14)
-  const litCount = Math.round(snap.rpm * hudRpmSegments.length);
-  hudRpmSegments.forEach((seg, idx) => {
-    seg.className = '';
-    if (idx < litCount) {
-      if (idx >= 12) seg.classList.add('lit-red');
-      else if (idx >= 8) seg.classList.add('lit-green');
-      else seg.classList.add('lit-blue');
+  const scoreStr = String(snap.score).padStart(8, '0');
+  if (hudCache.scoreStr !== scoreStr) {
+    hudCache.scoreStr = scoreStr;
+    hudScore.textContent = scoreStr;
+  }
+
+  const lapStr = formatLapTime(snap.lapTimeSec);
+  if (hudCache.lapStr !== lapStr) {
+    hudCache.lapStr = lapStr;
+    hudLap.textContent = lapStr;
+  }
+
+  const speedStr = String(formatSpeed(snap.kmh)).padStart(3, '0');
+  if (hudCache.speedStr !== speedStr) {
+    hudCache.speedStr = speedStr;
+    hudSpeed.textContent = speedStr;
+  }
+
+  const gearStr = String(snap.gear);
+  if (hudCache.gearStr !== gearStr) {
+    hudCache.gearStr = gearStr;
+    hudGear.textContent = gearStr;
+  }
+
+  // Slipstream / Draft meter on HUD (dirty-checked)
+  const showDraft = snap.draftActive || snap.isDrafting || snap.draftCharge > 0.04;
+  if (hudCache.showDraft !== showDraft) {
+    hudCache.showDraft = showDraft;
+    hudDraftWrap.classList.toggle('hidden', !showDraft);
+  }
+  if (showDraft) {
+    if (hudCache.draftActive !== snap.draftActive) {
+      hudCache.draftActive = snap.draftActive;
+      hudDraftWrap.classList.toggle('boost-active', snap.draftActive);
+      hudDraftLbl.textContent = snap.draftActive ? 'BOOST!' : 'DRAFT';
     }
-  });
+    const draftPct = Math.round(snap.draftCharge * 100);
+    if (hudCache.draftPct !== draftPct) {
+      hudCache.draftPct = draftPct;
+      hudDraftFill.style.width = `${draftPct}%`;
+    }
+  }
+
+  const progPct = (snap.progress * 100).toFixed(1);
+  if (hudCache.progPct !== progPct) {
+    hudCache.progPct = progPct;
+    hudProgressFill.style.width = `${progPct}%`;
+  }
+
+  // Classic Genesis 15-segment RPM bar: only update DOM when lit segment count changes!
+  const litCount = Math.round(snap.rpm * hudRpmSegments.length);
+  if (hudCache.litCount !== litCount) {
+    hudCache.litCount = litCount;
+    for (let idx = 0; idx < hudRpmSegments.length; idx++) {
+      const cls = idx < litCount
+        ? (idx >= 12 ? 'lit-red' : idx >= 8 ? 'lit-green' : 'lit-blue')
+        : '';
+      if (hudRpmSegments[idx].className !== cls) {
+        hudRpmSegments[idx].className = cls;
+      }
+    }
+  }
 }
+
+// Lightweight FPS / frame-time telemetry (exposed on window.__miataRunPerf; visual badge via ?fps=1)
+const showPerfBadge = new URLSearchParams(window.location.search).get('fps') === '1';
+let perfBadgeEl = null;
+if (showPerfBadge) {
+  perfBadgeEl = document.createElement('div');
+  perfBadgeEl.id = 'perf-badge';
+  perfBadgeEl.style.cssText =
+    'position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:9999;padding:3px 7px;border-radius:5px;' +
+    'background:rgba(10,14,28,0.82);border:1px solid rgba(59,240,255,0.45);color:#7df9ff;' +
+    'font:700 11px/1.2 monospace;pointer-events:none;letter-spacing:0.04em;';
+  perfBadgeEl.textContent = '-- FPS';
+  document.body.appendChild(perfBadgeEl);
+}
+
+const perfTracker = {
+  sampleStart: 0,
+  sampleFrames: 0,
+  maxFrameMs: 0,
+  fps: 60,
+  avgFrameMs: 16.7,
+  frames: 0,
+};
+window.__miataRunPerf = perfTracker;
 
 let lastTime = null;
 
 function frame(now) {
   requestAnimationFrame(frame);
-  if (lastTime === null) lastTime = now;
-  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  if (lastTime === null) {
+    lastTime = now;
+    perfTracker.sampleStart = now;
+  }
+  const rawMs = now - lastTime;
+  const dt = Math.max(0, Math.min(0.05, rawMs / 1000));
   lastTime = now;
 
   syncInputs();
@@ -1395,6 +1498,21 @@ function frame(now) {
     const car = CARS[selectedCarIndex];
     const colorIdx = selectedColorIndices[selectedCarIndex];
     drawGaragePreview(previewCtx, previewCanvas.width, previewCanvas.height, car, colorIdx, now / 1000);
+  }
+
+  perfTracker.frames += 1;
+  perfTracker.sampleFrames += 1;
+  if (rawMs > perfTracker.maxFrameMs) perfTracker.maxFrameMs = rawMs;
+  const sampleElapsed = now - perfTracker.sampleStart;
+  if (sampleElapsed >= 250) {
+    perfTracker.fps = Math.round((perfTracker.sampleFrames * 1000) / sampleElapsed);
+    perfTracker.avgFrameMs = Number((sampleElapsed / perfTracker.sampleFrames).toFixed(1));
+    if (perfBadgeEl) {
+      perfBadgeEl.textContent = `${perfTracker.fps} FPS • ${perfTracker.avgFrameMs}ms`;
+    }
+    perfTracker.sampleStart = now;
+    perfTracker.sampleFrames = 0;
+    perfTracker.maxFrameMs = 0;
   }
 }
 
