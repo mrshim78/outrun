@@ -1,7 +1,7 @@
 {
-  "name": "COAST RUN '86 — Arcade Coastal Racer",
-  "short_name": "COAST RUN '86",
-  "description": "Retro 1986 arcade-inspired mobile-friendly pseudo-3D coastal supercar racer.",
+  "name": "MIATA RUN — Arcade Coastal Racer",
+  "short_name": "MIATA RUN",
+  "description": "Retro arcade-inspired mobile-friendly pseudo-3D coastal racer starring the 1990 Mazda MX-5 Miata and 1980s supercar icons.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

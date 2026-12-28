@@ -1,5 +1,5 @@
 /**
- * COAST RUN '86 — Mobile Tilt Steering (DeviceOrientation) & Haptic Feedback
+ * MIATA RUN — Mobile Tilt Steering (DeviceOrientation) & Haptic Feedback
  *
  * - Handles iOS 13+ DeviceOrientationEvent.requestPermission() gracefully
  * - Supports portrait & landscape orientations (0°, 90°, -90°/270°, 180°)
