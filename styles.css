@@ -317,17 +317,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-}
-
-.genesis-gear-box.manual-lo {
-  border-color: var(--gold);
-  background: rgba(58, 38, 10, 0.9);
-}
-
-.genesis-gear-box.manual-hi {
-  border-color: var(--cyan);
-  background: rgba(10, 42, 66, 0.9);
 }
 
 .genesis-gear-val {
@@ -336,10 +325,6 @@ body {
   font-weight: 900;
   color: var(--gold);
   line-height: 1;
-}
-
-.genesis-gear-box.manual-hi .genesis-gear-val {
-  color: var(--cyan);
 }
 
 .genesis-rpm-stack {
@@ -353,25 +338,6 @@ body {
   align-items: center;
   gap: 6px;
   min-height: 14px;
-}
-
-.hud-shift-cue {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  background: rgba(255, 59, 79, 0.92);
-  color: #fff;
-  border: 1px solid #fff;
-  animation: pulse-urgent 0.36s infinite alternate;
-}
-
-.hud-shift-cue.shift-down {
-  background: rgba(255, 196, 36, 0.94);
-  color: #0c1438;
 }
 
 .hud-draft-wrap {
@@ -916,23 +882,6 @@ body {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   transition: transform 0.06s ease, filter 0.08s ease;
-}
-
-.pedal-shifter {
-  width: 58px;
-  height: 66px;
-  background: rgba(255, 196, 36, 0.34);
-  border-color: rgba(255, 224, 71, 0.85);
-}
-
-.pedal-shifter.gear-hi {
-  background: rgba(59, 240, 255, 0.34);
-  border-color: rgba(59, 240, 255, 0.85);
-}
-
-.pedal-shifter.shift-prompt {
-  box-shadow: 0 0 18px rgba(255, 224, 71, 0.85);
-  animation: pulse-urgent 0.35s infinite alternate;
 }
 
 .pedal-brake {
@@ -2251,24 +2200,7 @@ body {
     padding: 6px 10px;
   }
 
-  .pedal-shifter {
-  width: 58px;
-  height: 66px;
-  background: rgba(255, 196, 36, 0.34);
-  border-color: rgba(255, 224, 71, 0.85);
-}
-
-.pedal-shifter.gear-hi {
-  background: rgba(59, 240, 255, 0.34);
-  border-color: rgba(59, 240, 255, 0.85);
-}
-
-.pedal-shifter.shift-prompt {
-  box-shadow: 0 0 18px rgba(255, 224, 71, 0.85);
-  animation: pulse-urgent 0.35s infinite alternate;
-}
-
-.pedal-brake {
+  .pedal-brake {
     height: 58px;
     width: 64px;
   }

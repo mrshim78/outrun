@@ -72,9 +72,9 @@
               <button id="btn-hud-unit" class="genesis-speed-unit" type="button" title="Switch KM/H or MPH">KM/H</button>
             </div>
             <div class="genesis-gear-rpm">
-              <button id="btn-hud-gear" class="genesis-gear-box" type="button" title="Current Gear (Shift / X in Manual HI/LO)">
+              <div class="genesis-gear-box" title="Current Gear">
                 <span id="hud-gear" class="genesis-gear-val">1</span>
-              </button>
+              </div>
               <div class="genesis-rpm-stack">
                 <div class="genesis-rpm-bar" id="hud-rpm-bar" aria-hidden="true">
                   <span></span><span></span><span></span><span></span><span></span>
@@ -82,7 +82,6 @@
                   <span></span><span></span><span></span><span></span><span></span>
                 </div>
                 <div class="hud-sub-meters">
-                  <span id="hud-shift-cue" class="hud-shift-cue hidden" aria-live="polite">SHIFT HI ▲</span>
                   <div id="hud-draft-wrap" class="hud-draft-wrap hidden" aria-label="Slipstream Draft Meter">
                     <span id="hud-draft-lbl" class="hud-draft-lbl">DRAFT</span>
                     <div class="hud-draft-track"><div id="hud-draft-fill" class="hud-draft-fill"></div></div>
@@ -192,10 +191,6 @@
       </button>
 
       <div class="touch-pedals">
-        <button id="touch-shifter" class="pedal-btn pedal-shifter hidden" type="button" aria-label="Shift HI or LO Gear">
-          <span class="pedal-title" id="touch-shifter-gear">LO</span>
-          <span class="pedal-sub" id="touch-shifter-sub">SHIFT</span>
-        </button>
         <button id="touch-brake" class="pedal-btn pedal-brake" type="button" aria-label="Brake and Drift">
           <span class="pedal-title">BRAKE</span>
           <span class="pedal-sub">DRIFT</span>
@@ -378,10 +373,6 @@
               <input type="checkbox" id="chk-haptics" switch>
               <span>HAPTICS</span>
             </label>
-            <div class="unit-switch" role="group" aria-label="Transmission Mode">
-              <button id="btn-trans-auto" class="unit-pill active" type="button" aria-pressed="true">AUTO</button>
-              <button id="btn-trans-manual" class="unit-pill" type="button" aria-pressed="false">HI/LO</button>
-            </div>
             <div class="unit-switch" role="group" aria-label="Speed Units">
               <button id="btn-unit-kmh" class="unit-pill active" type="button">KM/H</button>
               <button id="btn-unit-mph" class="unit-pill" type="button">MPH</button>
@@ -408,11 +399,6 @@
         </div>
         <div class="modal-mobile-controls">
           <div class="modal-setting-row">
-            <span class="modal-setting-lbl">GEARS</span>
-            <div class="unit-switch" role="group" aria-label="Transmission Mode">
-              <button id="btn-pause-trans-auto" class="unit-pill active" type="button" aria-pressed="true">AUTO</button>
-              <button id="btn-pause-trans-manual" class="unit-pill" type="button" aria-pressed="false">HI/LO</button>
-            </div>
             <span class="modal-setting-lbl">STEER</span>
             <div class="unit-switch" role="group" aria-label="Steering Mode">
               <button id="btn-pause-steer-pad" class="unit-pill active" type="button" aria-pressed="true">PAD</button>

@@ -11,7 +11,6 @@ const STORAGE_KEY_BEST = 'outrun86_best_score_v1';
 const STORAGE_KEY_UNIT = 'outrun86_speed_unit_v1';
 const STORAGE_KEY_MUSIC_VOL = 'outrun86_music_vol_v1';
 const STORAGE_KEY_ENGINE = 'outrun86_engine_audio_v1';
-const STORAGE_KEY_TRANSMISSION = 'miatarun_transmission_v1';
 
 const isCoarsePointer = () =>
   window.matchMedia('(pointer: coarse)').matches ||
@@ -40,9 +39,7 @@ const hudLap = document.getElementById('hud-lap');
 const hudStageNum = document.getElementById('hud-stage-num');
 const hudStage = document.getElementById('hud-stage');
 const hudProgressFill = document.getElementById('hud-progress-fill');
-const btnHudGear = document.getElementById('btn-hud-gear');
 const hudGear = document.getElementById('hud-gear');
-const hudShiftCue = document.getElementById('hud-shift-cue');
 const hudDraftWrap = document.getElementById('hud-draft-wrap');
 const hudDraftLbl = document.getElementById('hud-draft-lbl');
 const hudDraftFill = document.getElementById('hud-draft-fill');
@@ -91,9 +88,6 @@ const tiltIndicatorDot = document.getElementById('tilt-indicator-dot');
 const steerKnob = document.getElementById('steer-knob');
 const steerIndLeft = document.getElementById('steer-ind-left');
 const steerIndRight = document.getElementById('steer-ind-right');
-const touchShifter = document.getElementById('touch-shifter');
-const touchShifterGear = document.getElementById('touch-shifter-gear');
-const touchShifterSub = document.getElementById('touch-shifter-sub');
 const touchBrake = document.getElementById('touch-brake');
 const touchGas = document.getElementById('touch-gas');
 const touchGasSub = document.getElementById('touch-gas-sub');
@@ -130,8 +124,6 @@ const selectTiltSens = document.getElementById('select-tilt-sens');
 const selectTiltSensVal = document.getElementById('select-tilt-sens-val');
 const btnSelectRecenter = document.getElementById('btn-select-recenter');
 const selectTiltNotice = document.getElementById('select-tilt-notice');
-const btnTransAuto = document.getElementById('btn-trans-auto');
-const btnTransManual = document.getElementById('btn-trans-manual');
 const btnUnitKmh = document.getElementById('btn-unit-kmh');
 const btnUnitMph = document.getElementById('btn-unit-mph');
 const titleHighscoreEl = document.getElementById('title-highscore');
@@ -139,8 +131,6 @@ const titleHighscoreEl = document.getElementById('title-highscore');
 // Pause & Finish elements
 const btnPauseRadio = document.getElementById('btn-pause-radio');
 const btnPauseEngine = document.getElementById('btn-pause-engine');
-const btnPauseTransAuto = document.getElementById('btn-pause-trans-auto');
-const btnPauseTransManual = document.getElementById('btn-pause-trans-manual');
 const btnPauseSteerPad = document.getElementById('btn-pause-steer-pad');
 const btnPauseSteerTilt = document.getElementById('btn-pause-steer-tilt');
 const chkPauseHaptics = document.getElementById('chk-pause-haptics');
@@ -177,7 +167,6 @@ let selectedCarIndex = 0;
 let selectedColorIndices = CARS.map(() => 0);
 let autoGasEnabled = isCoarsePointer();
 let useMph = loadSpeedUnit() === 'mph';
-let transmissionMode = loadTransmissionMode();
 let bestScore = loadBestScore();
 
 let bannerTimeout = null;
@@ -278,20 +267,6 @@ function loadSpeedUnit() {
 function saveSpeedUnit(unit) {
   try {
     localStorage.setItem(STORAGE_KEY_UNIT, unit);
-  } catch (_) {}
-}
-
-function loadTransmissionMode() {
-  try {
-    return localStorage.getItem(STORAGE_KEY_TRANSMISSION) === 'manual' ? 'manual' : 'auto';
-  } catch (_) {
-    return 'auto';
-  }
-}
-
-function saveTransmissionMode(mode) {
-  try {
-    localStorage.setItem(STORAGE_KEY_TRANSMISSION, mode);
   } catch (_) {}
 }
 
@@ -840,27 +815,6 @@ function buildSelectUI() {
   chkHaptics.addEventListener('change', onHapticsChange);
   chkPauseHaptics.addEventListener('change', onHapticsChange);
 
-  btnTransAuto.addEventListener('click', () => setTransmissionMode('auto'));
-  btnTransManual.addEventListener('click', () => setTransmissionMode('manual'));
-  btnPauseTransAuto.addEventListener('click', () => setTransmissionMode('auto'));
-  btnPauseTransManual.addEventListener('click', () => setTransmissionMode('manual'));
-
-  btnHudGear.addEventListener('click', () => {
-    if (uiState === 'racing' && transmissionMode === 'manual') {
-      engine.toggleManualGear();
-    }
-  });
-  touchShifter.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    touchShifter.classList.add('pressed');
-    if (uiState === 'racing' && transmissionMode === 'manual') {
-      engine.toggleManualGear();
-    }
-  });
-  const releaseShifter = () => touchShifter.classList.remove('pressed');
-  touchShifter.addEventListener('pointerup', releaseShifter);
-  touchShifter.addEventListener('pointercancel', releaseShifter);
-
   btnUnitKmh.addEventListener('click', () => setSpeedUnit(false));
   btnUnitMph.addEventListener('click', () => setSpeedUnit(true));
   btnHudUnit.addEventListener('click', () => {
@@ -873,38 +827,7 @@ function buildSelectUI() {
   syncEngineAudioUI();
   syncAutoGasUI();
   syncSpeedUnitUI();
-  syncTransmissionUI();
   syncMobileControlUI();
-}
-
-function setTransmissionMode(mode) {
-  audio.playClick();
-  haptics.tap();
-  transmissionMode = mode === 'manual' ? 'manual' : 'auto';
-  saveTransmissionMode(transmissionMode);
-  engine.setTransmission(transmissionMode);
-  syncTransmissionUI();
-  if (uiState === 'racing' || uiState === 'paused') {
-    showToast(transmissionMode === 'manual' ? 'MANUAL HI/LO GEARS (SHIFT / X)' : 'AUTO TRANSMISSION');
-  }
-}
-
-function syncTransmissionUI() {
-  const isManual = transmissionMode === 'manual';
-  engine.setTransmission(transmissionMode);
-  for (const btn of [btnTransAuto, btnPauseTransAuto]) {
-    btn.classList.toggle('active', !isManual);
-    btn.setAttribute('aria-pressed', String(!isManual));
-  }
-  for (const btn of [btnTransManual, btnPauseTransManual]) {
-    btn.classList.toggle('active', isManual);
-    btn.setAttribute('aria-pressed', String(isManual));
-  }
-  touchShifter.classList.toggle('hidden', !isManual);
-  if (!isManual) {
-    hudShiftCue.classList.add('hidden');
-    btnHudGear.classList.remove('manual-lo', 'manual-hi');
-  }
 }
 
 function showTiltNotice(message, tone = 'warn') {
@@ -1296,16 +1219,6 @@ window.addEventListener('keydown', (e) => {
     setEngineAudioEnabled(!engineAudioEnabled, { toast: true });
   }
 
-  if (
-    (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX' || e.code === 'KeyZ') &&
-    !e.repeat &&
-    uiState === 'racing' &&
-    transmissionMode === 'manual'
-  ) {
-    e.preventDefault();
-    engine.toggleManualGear();
-  }
-
   if ((e.code === 'KeyP' || e.code === 'Escape') && (uiState === 'racing' || uiState === 'paused')) {
     if (radioWheelOpen) {
       closeRadioWheel();
@@ -1493,35 +1406,10 @@ function updateHud() {
     hudSpeed.textContent = speedStr;
   }
 
-  const isManual = snap.transmission === 'manual';
-  const gearStr = isManual ? (snap.gear === 'HI' ? 'H' : 'L') : String(snap.gear);
+  const gearStr = String(snap.gear);
   if (hudCache.gearStr !== gearStr) {
     hudCache.gearStr = gearStr;
     hudGear.textContent = gearStr;
-  }
-
-  const gearModeKey = `${isManual}|${snap.gear}|${snap.shiftCue}`;
-  if (hudCache.gearModeKey !== gearModeKey) {
-    hudCache.gearModeKey = gearModeKey;
-    if (isManual) {
-      const isHi = snap.gear === 'HI';
-      btnHudGear.classList.toggle('manual-hi', isHi);
-      btnHudGear.classList.toggle('manual-lo', !isHi);
-      touchShifterGear.textContent = isHi ? 'HI' : 'LO';
-      touchShifter.classList.toggle('gear-hi', isHi);
-      touchShifter.classList.toggle('shift-prompt', Boolean(snap.shiftCue));
-      touchShifterSub.textContent = snap.shiftCue === 'up' ? 'SHIFT ▲' : snap.shiftCue === 'down' ? 'SHIFT ▼' : 'SHIFT';
-      if (snap.shiftCue) {
-        hudShiftCue.textContent = snap.shiftCue === 'up' ? 'SHIFT HI ▲' : 'SHIFT LO ▼';
-        hudShiftCue.classList.toggle('shift-down', snap.shiftCue === 'down');
-        hudShiftCue.classList.remove('hidden');
-      } else {
-        hudShiftCue.classList.add('hidden');
-      }
-    } else {
-      btnHudGear.classList.remove('manual-hi', 'manual-lo');
-      hudShiftCue.classList.add('hidden');
-    }
   }
 
   // Slipstream / Draft meter on HUD (dirty-checked)

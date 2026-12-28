@@ -92,9 +92,6 @@ export class OutRunEngine {
     this.steerVisual = 0;   // smoothed -1..1
     this.gear = 1;
     this.prevGear = 1;
-    this.transmission = 'auto'; // 'auto' | 'manual'
-    this.manualGear = 'LO';     // 'LO' | 'HI' (classic OutRun 2-range manual)
-    this.shiftCue = '';         // '' | 'up' | 'down'
     this.rpm = 0.2;
     this.draftCharge = 0;       // 0..1 slipstream build-up
     this.draftBoostTimer = 0;   // >0 active +20 km/h slipstream boost
@@ -102,6 +99,7 @@ export class OutRunEngine {
     this.isDrafting = false;
     this.backfireTimer = 0;
     this.invulnTimer = 0;
+    this.crashPauseTimer = 0;
     this.shakeTimer = 0;
     this.shakeAmp = 0;
     this.impactFlashTimer = 0;
@@ -155,8 +153,6 @@ export class OutRunEngine {
       lapTimeSec: 0,
       kmh: 0,
       gear: 1,
-      transmission: 'auto',
-      shiftCue: '',
       draftCharge: 0,
       draftActive: false,
       isDrafting: false,
@@ -179,8 +175,8 @@ export class OutRunEngine {
       autoGas: false,
     };
 
-    // Load Coconut Beach for live attract-mode background
-    this._loadStage('beach', false);
+    // Load Coconut Beach for live attract-mode background (no traffic on start screen)
+    this._loadStage('beach', false, { spawnTraffic: false });
     this.speed = 6400;
   }
 
@@ -202,45 +198,15 @@ export class OutRunEngine {
     Object.assign(this.input, patch);
   }
 
-  setTransmission(mode) {
-    this.transmission = mode === 'manual' ? 'manual' : 'auto';
-    if (this.transmission === 'manual') {
-      const speedNorm = this.car ? this.speed / this.car.physics.maxSpeed : 0;
-      this.manualGear = speedNorm > 0.56 ? 'HI' : 'LO';
-    } else {
-      this.shiftCue = '';
-    }
-  }
-
-  toggleManualGear() {
-    if (this.transmission !== 'manual') return this.manualGear;
-    if (this.mode !== 'racing' && this.mode !== 'countdown') return this.manualGear;
-
-    const phys = this.car.physics;
-    const speedNorm = this.speed / phys.maxSpeed;
-    const nextGear = this.manualGear === 'LO' ? 'HI' : 'LO';
-    this.manualGear = nextGear;
-    this.backfireTimer = 0.22;
-    this.audio.playGearShift(Boolean(this.car.audio.turbo));
-    this.callbacks.onGearShift?.(nextGear);
-
-    // Reward clean OutRun redline upshift from LO -> HI with a crisp arcade torque kick!
-    if (nextGear === 'HI' && this.mode === 'racing' && speedNorm >= 0.48 && speedNorm <= 0.68) {
-      this.speed = Math.min(phys.maxSpeed * 1.03, this.speed + 480);
-      this.score += 200;
-      this.callbacks.onToast?.('PERFECT SHIFT! +200');
-    }
-    return this.manualGear;
-  }
-
   enterAttractMode() {
     this.mode = 'attract';
     this.audio.stopEngine();
     this.audio.stopMusic();
-    this._loadStage('beach', false);
+    this._loadStage('beach', false, { spawnTraffic: false });
     this.position = 0;
     this.playerX = 0;
     this.speed = 6800;
+    this.crashPauseTimer = 0;
     this._clearParticles();
     this.forkPromptActive = false;
   }
@@ -266,8 +232,6 @@ export class OutRunEngine {
     this.steerVisual = 0;
     this.gear = 1;
     this.prevGear = 1;
-    this.manualGear = 'LO';
-    this.shiftCue = '';
     this.rpm = 0.25;
     this.draftCharge = 0;
     this.draftBoostTimer = 0;
@@ -275,6 +239,7 @@ export class OutRunEngine {
     this.isDrafting = false;
     this.backfireTimer = 0;
     this.invulnTimer = 0;
+    this.crashPauseTimer = 0;
     this.shakeTimer = 0;
     this.impactFlashTimer = 0;
     this.wobbleTimer = 0;
@@ -312,11 +277,16 @@ export class OutRunEngine {
     }
   }
 
-  _loadStage(stageId, isFinal) {
+  _loadStage(stageId, isFinal, { spawnTraffic = true } = {}) {
     this.stageData = buildStageRoad(stageId, isFinal);
     this.position = 0;
     this.forkPromptActive = false;
-    this._spawnTraffic(this.stageData.stage.trafficDensity);
+    if (spawnTraffic) {
+      this._spawnTraffic(this.stageData.stage.trafficDensity);
+    } else {
+      this.traffic = [];
+      this._rebuildSegmentCars();
+    }
   }
 
   _spawnTraffic(density) {
@@ -467,52 +437,49 @@ export class OutRunEngine {
       return;
     }
 
-    // Smooth, planted steering with progressive ramp (no twitchy snapping or excessive drift)
-    const steerInput = Math.max(-1, Math.min(1, this.input.steer));
+    // 1-second recovery pause after a heavy crash (car holds at 0 KM/H before relaunching)
+    const isCrashPaused = this.crashPauseTimer > 0;
+    if (isCrashPaused) {
+      this.crashPauseTimer = Math.max(0, this.crashPauseTimer - clampedDt);
+    }
+
+    // Smooth, planted steering with progressive ramp (locked while stopped in crash recovery)
+    const steerInput = isCrashPaused ? 0 : Math.max(-1, Math.min(1, this.input.steer));
     const steerEase = steerInput === 0 ? 14 : 9.5;
     this.steerVisual += (steerInput - this.steerVisual) * Math.min(1, clampedDt * steerEase);
 
-    const dx = clampedDt * phys.handling * (0.30 + 0.70 * speedRatio);
-    this.playerX += this.steerVisual * dx;
+    if (!isCrashPaused) {
+      const dx = clampedDt * phys.handling * (0.30 + 0.70 * speedRatio);
+      this.playerX += this.steerVisual * dx;
 
-    // Gentle, controllable centrifugal corner pull (capped so it never overpowers steering)
-    const rawCentrifugal = clampedDt * phys.handling * speedRatio * speedRatio * playerSeg.curve * phys.centrifugal;
-    const maxCentrifugal = clampedDt * phys.handling * 0.42;
-    const centrifugalPush = Math.max(-maxCentrifugal, Math.min(maxCentrifugal, rawCentrifugal));
-    this.playerX -= centrifugalPush;
+      // Gentle, controllable centrifugal corner pull (capped so it never overpowers steering)
+      const rawCentrifugal = clampedDt * phys.handling * speedRatio * speedRatio * playerSeg.curve * phys.centrifugal;
+      const maxCentrifugal = clampedDt * phys.handling * 0.42;
+      const centrifugalPush = Math.max(-maxCentrifugal, Math.min(maxCentrifugal, rawCentrifugal));
+      this.playerX -= centrifugalPush;
+    }
 
     // Allow wider lateral travel during fork zone!
     const roadLimit = (playerSeg.forkWidth || 1);
     const maxLateral = roadLimit + 1.05;
     this.playerX = Math.max(-maxLateral, Math.min(maxLateral, this.playerX));
 
-    // Gas / Brake / Coasting / Off-road deceleration + Manual HI/LO & Slipstream Boost!
-    const isGas = (this.input.gas || this.input.autoGas) && !this.input.brake;
-    const isBrake = this.input.brake;
-    const isManual = this.transmission === 'manual';
+    // Gas / Brake / Coasting / Off-road deceleration + Slipstream Boost!
+    const isGas = !isCrashPaused && (this.input.gas || this.input.autoGas) && !this.input.brake;
+    const isBrake = !isCrashPaused && this.input.brake;
 
     if (this.draftBoostTimer > 0) this.draftBoostTimer = Math.max(0, this.draftBoostTimer - clampedDt);
     if (this.draftCooldown > 0) this.draftCooldown = Math.max(0, this.draftCooldown - clampedDt);
 
     const draftBonusSpeed = this.draftBoostTimer > 0 ? phys.maxSpeed * (20 / Math.max(180, phys.topKmh)) : 0;
-    let effectiveMaxSpeed = phys.maxSpeed * (isManual && this.manualGear === 'HI' ? 1.02 : 1.0) + draftBonusSpeed;
-    let gearAccelMult = 1.0;
+    const effectiveMaxSpeed = phys.maxSpeed + draftBonusSpeed;
+    const boostAccelMult = this.draftBoostTimer > 0 ? 1.28 : 1.0;
 
-    if (isManual) {
-      if (this.manualGear === 'LO') {
-        effectiveMaxSpeed = phys.maxSpeed * 0.64 + draftBonusSpeed * 0.45;
-        gearAccelMult = speedRatio < 0.56 ? 1.26 : 0.72;
-      } else {
-        gearAccelMult = speedRatio < 0.38 ? 0.56 : 1.06;
-      }
-    }
-    if (this.draftBoostTimer > 0) {
-      gearAccelMult *= 1.28;
-    }
-
-    if (isGas) {
+    if (isCrashPaused) {
+      this.speed = 0;
+    } else if (isGas) {
       const torqueCurve = 1.25 - 0.52 * speedRatio;
-      this.speed += phys.accel * torqueCurve * gearAccelMult * clampedDt;
+      this.speed += phys.accel * torqueCurve * boostAccelMult * clampedDt;
     } else if (isBrake) {
       this.speed -= phys.braking * clampedDt;
     } else {
@@ -525,7 +492,7 @@ export class OutRunEngine {
       this.speed -= phys.offRoadDecel * clampedDt;
     }
     if (this.speed > effectiveMaxSpeed) {
-      // Soft glide back down when boost ends or LO rev-limiter engages
+      // Soft glide back down when slipstream boost ends
       this.speed = Math.max(effectiveMaxSpeed, this.speed - 2400 * clampedDt);
     }
     this.speed = Math.max(0, this.speed);
@@ -540,39 +507,25 @@ export class OutRunEngine {
     if (currentKmh > this.topSpeedKmh) this.topSpeedKmh = currentKmh;
     this.score += (dz * 0.028) * (1 + speedRatio * 0.65);
 
-    // Gear & RPM calculation (Auto 5-speed OR Classic OutRun Manual HI/LO)
+    // Automatic 5-speed Gear & RPM calculation
     const speedNorm = this.speed / phys.maxSpeed;
-    if (isManual) {
-      this.gear = this.manualGear;
-      if (this.manualGear === 'LO') {
-        const loRatio = Math.min(1.04, speedNorm / 0.62);
-        this.rpm = 0.22 + loRatio * 0.78;
-        this.shiftCue = speedNorm >= 0.52 ? 'up' : '';
-      } else {
-        const hiRatio = Math.max(0, Math.min(1.04, (speedNorm - 0.30) / 0.72));
-        this.rpm = 0.20 + hiRatio * 0.78;
-        this.shiftCue = speedNorm > 0.08 && speedNorm < 0.36 ? 'down' : '';
-      }
-    } else {
-      this.shiftCue = '';
-      const gearThresholds = [0, 0.22, 0.42, 0.62, 0.82, 1.05];
-      let g = 1;
-      for (let i = 1; i <= 5; i++) {
-        if (speedNorm >= gearThresholds[i - 1]) g = i;
-      }
-      if (g > this.prevGear && speedNorm > 0.18) {
-        this.backfireTimer = 0.22;
-        this.audio.playGearShift(Boolean(this.car.audio.turbo));
-        this.callbacks.onGearShift?.(g);
-      }
-      this.prevGear = g;
-      this.gear = g;
-
-      const gMin = gearThresholds[g - 1];
-      const gMax = gearThresholds[g];
-      const gearLocal = Math.max(0, Math.min(1, (speedNorm - gMin) / (gMax - gMin)));
-      this.rpm = 0.22 + gearLocal * 0.76;
+    const gearThresholds = [0, 0.22, 0.42, 0.62, 0.82, 1.05];
+    let g = 1;
+    for (let i = 1; i <= 5; i++) {
+      if (speedNorm >= gearThresholds[i - 1]) g = i;
     }
+    if (g > this.prevGear && speedNorm > 0.18) {
+      this.backfireTimer = 0.22;
+      this.audio.playGearShift(Boolean(this.car.audio.turbo));
+      this.callbacks.onGearShift?.(g);
+    }
+    this.prevGear = g;
+    this.gear = g;
+
+    const gMin = gearThresholds[g - 1];
+    const gMax = gearThresholds[g];
+    const gearLocal = Math.max(0, Math.min(1, (speedNorm - gMin) / (gMax - gMin)));
+    this.rpm = 0.22 + gearLocal * 0.76;
 
     // Drift detection (subtle tire squeal only on genuinely sharp corners or hard braking turns)
     const lateralStress = Math.abs(this.steerVisual) * speedRatio * (0.22 + Math.abs(playerSeg.curve) * 0.16 + (isBrake ? 0.48 : 0));
@@ -621,11 +574,11 @@ export class OutRunEngine {
       for (const sp of playerSeg.sprites) {
         if (sp.type.endsWith('_arch') || sp.type === 'fork_post') continue;
         if (Math.abs(this.playerX - sp.offset) < 0.24) {
-          const kickDir = sp.offset > this.playerX ? -1 : 1;
+          const kickTowardRoad = this.playerX >= 0 ? -1 : 1;
           this._triggerCrash({
             severity: 'heavy',
-            speedKeepRatio: 0.56,
-            lateralKick: kickDir * 0.34,
+            speedKeepRatio: 0,
+            lateralKick: kickTowardRoad * 0.42,
             label: 'CRASH!',
             debrisColor: this.stageData.stage.theme.grassLight,
           });
@@ -677,7 +630,6 @@ export class OutRunEngine {
     this.skyOffset += seg.curve * 0.5 * dt * 18;
     const slope = (seg.p2.world.y - seg.p1.world.y) / SEGMENT_LENGTH;
     this.hillOffset += (slope - this.hillOffset) * dt * 4;
-    this._updateTraffic(dt, idx, 0.5, true);
   }
 
   _getPlayerPlaneMetrics(W = this.width, H = this.height) {
@@ -736,7 +688,7 @@ export class OutRunEngine {
       // Exact visual-aligned horizontal hit threshold based on normalized traffic scale
       const visualHitDx = (metrics.heroW * (1 + car.visualScale) * 0.43) / metrics.cWAtCar;
       const hitDx = Math.max(0.18, Math.min(0.56, visualHitDx));
-      const directDx = hitDx * 0.56;
+      const directDx = hitDx * 0.70;
 
       // Slipstream / Draft zone behind a traffic car ahead
       if (
@@ -753,21 +705,21 @@ export class OutRunEngine {
       if (dz > -95 && dz < 145 && dx < hitDx) {
         if (this.invulnTimer <= 0) {
           const closingSpeed = Math.max(0, this.speed - car.speed);
-          const isDirectRearEnd = dx < directDx && closingSpeed > 2200;
+          const isDirectRearEnd = dx < directDx && closingSpeed > 1200;
           const severity = isDirectRearEnd ? 'heavy' : 'scrape';
           const awayFromCar = this.playerX <= car.offset ? -1 : 1;
 
           // Visible reaction on the bumped traffic car (swerves away + flashes brake/hazard lights + lurches cleanly ahead)
-          car.hitTimer = isDirectRearEnd ? 1.25 : 0.85;
-          car.hitSwerveVel = -awayFromCar * (isDirectRearEnd ? 1.45 : 0.95);
-          car.hitBoostTimer = isDirectRearEnd ? 0.45 : 0.25;
-          car.z += isDirectRearEnd ? 115 : 65;
+          car.hitTimer = isDirectRearEnd ? 1.35 : 0.85;
+          car.hitSwerveVel = -awayFromCar * (isDirectRearEnd ? 1.55 : 0.95);
+          car.hitBoostTimer = isDirectRearEnd ? 0.55 : 0.25;
+          car.z += isDirectRearEnd ? 155 : 65;
 
           this.audio.playTrafficHorn(car.vehicleClass);
           this._triggerCrash({
             severity,
-            speedKeepRatio: isDirectRearEnd ? 0.52 : 0.80,
-            lateralKick: awayFromCar * (isDirectRearEnd ? 0.28 : 0.22),
+            speedKeepRatio: isDirectRearEnd ? 0 : 0.72,
+            lateralKick: awayFromCar * (isDirectRearEnd ? 0.30 : 0.22),
             label: isDirectRearEnd ? 'CRASH!' : 'SCRAPE!',
           });
         }
@@ -822,7 +774,7 @@ export class OutRunEngine {
   _triggerCrash(opts) {
     const {
       severity = 'heavy',
-      speedKeepRatio = 0.56,
+      speedKeepRatio = 0,
       lateralKick = 0.26,
       label = 'CRASH!',
       debrisColor = null,
@@ -830,21 +782,29 @@ export class OutRunEngine {
     const isHeavy = severity === 'heavy';
 
     this.speed *= speedKeepRatio;
+    if (this.speed <= 1) {
+      this.speed = 0;
+      this.gear = 1;
+      this.prevGear = 1;
+      this.rpm = 0.18;
+      this.audio.updateEngine(0.18, false, 0, false, 0);
+    }
     this.playerX += lateralKick;
     this.draftCharge = 0;
     this.draftBoostTimer = 0;
     this.isDrafting = false;
-    this.invulnTimer = isHeavy ? 1.15 : 0.78;
-    this.shakeTimer = isHeavy ? 0.34 : 0.18;
-    this.shakeAmp = isHeavy ? 12 : 6;
-    this.impactFlashTimer = isHeavy ? 0.32 : 0.20;
+    this.crashPauseTimer = isHeavy ? 1.0 : 0;
+    this.invulnTimer = isHeavy ? 2.0 : 0.78;
+    this.shakeTimer = isHeavy ? 0.42 : 0.18;
+    this.shakeAmp = isHeavy ? 15 : 6;
+    this.impactFlashTimer = isHeavy ? 0.36 : 0.20;
     this.impactFlashMax = this.impactFlashTimer;
     this.impactFlashSeverity = severity;
 
     // Damped skid/spin-out sway animation on the player car (always visible, never blinks!)
-    this.wobbleDuration = isHeavy ? 0.72 : 0.36;
+    this.wobbleDuration = isHeavy ? 0.85 : 0.36;
     this.wobbleTimer = this.wobbleDuration;
-    this.wobbleAmp = isHeavy ? 0.82 : 0.38;
+    this.wobbleAmp = isHeavy ? 0.92 : 0.38;
     this.wobbleDir = lateralKick >= 0 ? 1 : -1;
 
     this.audio.playCrash(severity);
@@ -1070,8 +1030,6 @@ export class OutRunEngine {
     snap.lapTimeSec = this.stageLapTime;
     snap.kmh = Math.round((this.speed / phys.maxSpeed) * phys.topKmh);
     snap.gear = this.gear;
-    snap.transmission = this.transmission;
-    snap.shiftCue = this.shiftCue;
     snap.draftCharge = this.draftBoostTimer > 0 ? this.draftBoostTimer / 2.2 : this.draftCharge;
     snap.draftActive = this.draftBoostTimer > 0;
     snap.isDrafting = this.isDrafting;

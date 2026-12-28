@@ -34,7 +34,7 @@ export const CARS = [
     },
     physics: {
       maxSpeed: 11250,       // maps to ~215 km/h (nimble momentum car!)
-      accel: 4680,           // snappy featherweight gearing
+      accel: 2340,           // smooth featherweight gearing
       braking: 10900,        // ultra-light stopping power
       decel: 2350,
       offRoadDecel: 3000,
@@ -113,7 +113,7 @@ export const CARS = [
     },
     physics: {
       maxSpeed: 13000,       // internal units/sec -> maps to ~295 km/h
-      accel: 4650,
+      accel: 2325,
       braking: 9600,
       decel: 2500,
       offRoadDecel: 4000,
@@ -159,7 +159,7 @@ export const CARS = [
     },
     physics: {
       maxSpeed: 13850,       // maps to ~317 km/h
-      accel: 5400,
+      accel: 2700,
       braking: 10600,
       decel: 2600,
       offRoadDecel: 2400,    // AWD shines if you dip onto shoulder!
@@ -206,7 +206,7 @@ export const CARS = [
     },
     physics: {
       maxSpeed: 14350,       // maps to ~325 km/h
-      accel: 4950,
+      accel: 2475,
       braking: 9200,
       decel: 2400,
       offRoadDecel: 4400,
@@ -252,7 +252,7 @@ export const CARS = [
     },
     physics: {
       maxSpeed: 14280,       // maps to ~324 km/h
-      accel: 5550,           // blistering twin-turbo thrust
+      accel: 2775,           // strong twin-turbo build-up
       braking: 10800,
       decel: 2550,
       offRoadDecel: 4800,    // track-focused aero hates sand/dirt
@@ -299,7 +299,7 @@ export const CARS = [
     },
     physics: {
       maxSpeed: 11550,       // maps to ~242 km/h
-      accel: 4520,
+      accel: 2260,
       braking: 10200,
       decel: 2450,
       offRoadDecel: 3100,    // rally-tarmac poise on shoulders
@@ -345,7 +345,7 @@ export const CARS = [
     },
     physics: {
       maxSpeed: 12550,       // maps to ~278 km/h
-      accel: 4900,           // strong single-turbo punch
+      accel: 2450,           // progressive single-turbo punch
       braking: 10100,
       decel: 2500,
       offRoadDecel: 3250,    // rear-engine traction digs in well
@@ -392,7 +392,7 @@ export const CARS = [
     },
     physics: {
       maxSpeed: 11850,       // maps to ~254 km/h
-      accel: 4600,           // zippy featherweight turbo spool
+      accel: 2300,           // progressive featherweight turbo spool
       braking: 10400,
       decel: 2550,
       offRoadDecel: 3900,
