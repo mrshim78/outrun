@@ -1,5 +1,5 @@
 /**
- * OUTRUN '86 — Pseudo-3D "Super Scaler" Arcade Racing Engine
+ * COAST RUN '86 — Pseudo-3D "Super Scaler" Arcade Racing Engine
  *
  * Handles:
  * - True pseudo-3D road projection with curves, rolling hills, horizon clipping,

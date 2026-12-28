@@ -1,5 +1,5 @@
 /**
- * OUTRUN '86 — Procedural Web Audio Synthesizer
+ * COAST RUN '86 — Procedural Web Audio Synthesizer
  *
  * - 3 upbeat 1986 arcade FM/synthwave radio stations (zero external assets!)
  * - Distinct per-car engine harmonics (Flat-12, Twin-Turbo Flat-6, V12)

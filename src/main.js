@@ -1,5 +1,5 @@
 /**
- * OUTRUN '86 — Main Controller, Genesis Arcade HUD, Course Map, Garage & Controls
+ * COAST RUN '86 — Main Controller, Genesis Arcade HUD, Course Map, Garage & Controls
  */
 
 import { CARS, drawGaragePreview } from './cars.js';
