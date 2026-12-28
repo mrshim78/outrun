@@ -21,6 +21,11 @@ const CAMERA_DEPTH = 1 / Math.tan((FIELD_OF_VIEW / 2) * (Math.PI / 180));
 const DRAW_DISTANCE = 175;
 const LANES = 3;
 const PARTICLE_POOL_SIZE = 180;
+const START_TIME_BY_DIFFICULTY = {
+  easy: 50,
+  medium: 42,
+  hard: 36,
+};
 
 function parseHexColor(hex) {
   if (!hex || hex[0] !== '#' || (hex.length !== 7 && hex.length !== 4)) return null;
@@ -112,7 +117,9 @@ export class OutRunEngine {
     this.driftIntensity = 0;
 
     // Race scoring & timer
-    this.timeLeft = 65;
+    this.difficulty = 'medium'; // 'easy' | 'medium' | 'hard'
+    this.timeLeft = START_TIME_BY_DIFFICULTY.medium;
+    this.lastLowTimeBeepSec = 11;
     this.score = 0;
     this.stageLapTime = 0;
     this.lapSplits = [];
@@ -198,6 +205,10 @@ export class OutRunEngine {
     Object.assign(this.input, patch);
   }
 
+  setDifficulty(level) {
+    this.difficulty = (level === 'easy' || level === 'hard') ? level : 'medium';
+  }
+
   enterAttractMode() {
     this.mode = 'attract';
     this.audio.stopEngine();
@@ -246,7 +257,8 @@ export class OutRunEngine {
     this.wobbleAmp = 0;
     this.driftIntensity = 0;
 
-    this.timeLeft = 65;
+    this.timeLeft = START_TIME_BY_DIFFICULTY[this.difficulty] || START_TIME_BY_DIFFICULTY.medium;
+    this.lastLowTimeBeepSec = 11;
     this.score = 0;
     this.totalDistance = 0;
     this.topSpeedKmh = 0;
@@ -413,13 +425,21 @@ export class OutRunEngine {
     const playerSeg = segs[playerSegIdx] || segs[0];
     const speedRatio = Math.min(1, this.speed / phys.maxSpeed);
 
-    // Timer & live stage LAP stopwatch
+    // Timer & live stage LAP stopwatch (with classic OutRun 10-second center countdown & warning beep)
     this.timeLeft -= clampedDt;
     this.stageLapTime += clampedDt;
+    const secCeil = Math.ceil(this.timeLeft);
+    if (secCeil >= 1 && secCeil <= 10 && secCeil < this.lastLowTimeBeepSec) {
+      this.lastLowTimeBeepSec = secCeil;
+      this.audio.playLowTimeBeep?.(secCeil);
+      const kind = secCeil <= 3 ? 'lowtime banner-lowtime-urgent' : 'lowtime';
+      this.callbacks.onBanner?.(String(secCeil), '', 0.78, kind);
+    }
     if (this.timeLeft <= 0) {
       this.timeLeft = 0;
       this.mode = 'timeout';
       this.audio.updateEngine(0.1, false, 0, false);
+      this.callbacks.onBanner?.('TIME OVER', this.stageData.stage.name, 1.8, 'lowtime banner-lowtime-urgent');
       const splits = [...this.lapSplits, { stage: this.stageData.stage.name, time: this.stageLapTime }];
       this.callbacks.onRaceEnd?.({
         finished: false,
@@ -911,8 +931,9 @@ export class OutRunEngine {
       this.stageHistory.push(nextStage.name);
       this.routeIds.push(nextId);
 
-      const bonus = stage.timeBonus || 28;
+      const bonus = stage.timeBonusByDifficulty?.[this.difficulty] || stage.timeBonus || 22;
       this.timeLeft = Math.min(99, this.timeLeft + bonus);
+      this.lastLowTimeBeepSec = Math.min(11, Math.ceil(this.timeLeft) + 1);
       this.score += 2500;
       this.audio.playCheckpoint();
       this.callbacks.onCheckpoint?.(nextStage, bonus);
