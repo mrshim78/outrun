@@ -9,7 +9,7 @@ Choose from eight 1986–1990 icons, led by the **1990 Mazda MX-5 Miata (NA)** a
   1.6L DOHC Inline-4 (116 HP). Open-top roadster with tombstone bucket seats, iconic oval triple-zone taillights, single right-side exhaust, and #1 featherweight 50/50 cornering precision.
 - **1986 Classic Outrun Ferrari** — *Rosso Corsa, Giallo Modena, Bianco Miami*  
   4.9L Flat-12 (390 HP). Classic 16-bit OutRun pixel-art styling with body-colored windshield & side mirrors, full-width black tail fascia, sculpted Cavallino emblem, tri-zone taillights, and balanced handling.
-- **1987 Porsche 959 Komfort** — *Polar Silver, Guards Red, Prussian Blue*  
+- **1987 Porsche 959 Sport** — *Polar Silver, Guards Red, Prussian Blue*  
   2.85L Twin-Turbo Flat-6 AWD (450 HP). Integrated arched hoop wing, full-width taillight bar, turbo blow-off on upshifts, and unmatched cornering & off-road grip.
 - **1988 Lamborghini Countach 5000 QV** — *Giallo Fly, Bianco Polo, Nero Tenebre*  
   5.2L V12 (455 HP). Sharp Gandini wedge, flat rear wing with triangular endplates, boxy shoulder intakes, massive 345mm rear Pirelli tires, highest top speed, and playful tail-out drifts.

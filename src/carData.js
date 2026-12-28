@@ -3,13 +3,15 @@
  *
  * 1. 1990 Mazda MX-5 Miata NA (Classic Red / Mariner Blue / Crystal White) — Default Hero Car
  * 2. 1986 Classic Outrun Ferrari (Rosso Corsa / Giallo Modena / Bianco Miami)
- * 3. 1987 Porsche 959 Komfort (Polar Silver / Guards Red / Prussian Blue)
+ * 3. 1987 Porsche 959 Sport (Polar Silver / Guards Red / Prussian Blue)
  * 4. 1988 Lamborghini Countach 5000 QV (Giallo Fly / Bianco Polo / Nero Tenebre)
  * 5. 1987 Ferrari F40 (Rosso Corsa / Giallo Fly / Nero Daytona)
  * 6. 1986 BMW M3 E30 (Henna Red / Alpinweiss / Diamond Black)
  * 7. 1986 Porsche 911 Turbo 930 (Guards Red / Black Metallic / Grand Prix White)
  * 8. 1988 Lotus Esprit Turbo (Pearl White / Calypso Red / British Racing Green)
  */
+
+export const UNITS_PER_KMH = 46;
 
 export const CARS = [
   {
@@ -27,21 +29,22 @@ export const CARS = [
     ],
     stats: {
       topSpeedDisplay: 215,
-      speedBar: 66,
-      accelBar: 82,
+      speedBar: 63,
+      accelBar: 72,
       handlingBar: 100,
       offroadBar: 84,
     },
     physics: {
-      maxSpeed: 11250,       // maps to ~215 km/h (nimble momentum car!)
-      accel: 2340,           // smooth featherweight gearing
-      braking: 10900,        // ultra-light stopping power
-      decel: 2350,
-      offRoadDecel: 3000,
-      offRoadLimit: 0.56,
-      handling: 1.72,        // #1 pure 50/50 go-kart agility
-      centrifugal: 0.058,    // effortless cornering without lifting
-      driftGrip: 0.98,
+      maxSpeed: 215 * UNITS_PER_KMH, // strict 215 km/h (134 mph)
+      accel: 1950,                   // peppy NA low-end gearing
+      powerband: 'na_linear',
+      braking: 11200,                // featherweight stopping power
+      decel: 2250,
+      offRoadDecel: 2900,
+      offRoadLimit: 0.58,
+      handling: 1.94,                // #1 pure 50/50 go-kart agility
+      centrifugal: 0.052,            // rock-solid through every bend
+      driftGrip: 0.99,               // carries almost 100% speed through curves
       topKmh: 215,
     },
     audio: {
@@ -105,23 +108,24 @@ export const CARS = [
       },
     ],
     stats: {
-      topSpeedDisplay: 295,
+      topSpeedDisplay: 290,
       speedBar: 86,
-      accelBar: 84,
-      handlingBar: 88,
-      offroadBar: 76,
+      accelBar: 82,
+      handlingBar: 86,
+      offroadBar: 74,
     },
     physics: {
-      maxSpeed: 13000,       // internal units/sec -> maps to ~295 km/h
-      accel: 2325,
-      braking: 9600,
-      decel: 2500,
-      offRoadDecel: 4000,
-      offRoadLimit: 0.48,
-      handling: 1.46,        // planted, crisp OutRun steering
-      centrifugal: 0.095,    // gentle corner pull — never throws car off road
+      maxSpeed: 290 * UNITS_PER_KMH, // strict 290 km/h (180 mph)
+      accel: 2360,
+      powerband: 'v12_top',
+      braking: 9800,
+      decel: 2450,
+      offRoadDecel: 3900,
+      offRoadLimit: 0.50,
+      handling: 1.58,                // balanced, composed coastal GT steering
+      centrifugal: 0.100,            // steady corner stability
       driftGrip: 0.92,
-      topKmh: 295,
+      topKmh: 290,
     },
     audio: {
       type: 'flat12',
@@ -140,34 +144,35 @@ export const CARS = [
   {
     id: 'porsche',
     brand: 'PORSCHE',
-    shortModel: '959',
-    name: 'PORSCHE 959 KOMFORT',
+    shortModel: '959 SPORT',
+    name: 'PORSCHE 959 SPORT',
     year: 1987,
-    engineSpec: '2.85L Twin-Turbo Flat-6 • 450 HP • AWD',
-    blurb: 'Stuttgart’s Group B space-age hypercar. Twin-turbo launch, razor AWD cornering, and unmatched off-road grip.',
+    engineSpec: '2.85L Twin-Turbo Flat-6 • 450 PS • Lightweight AWD',
+    blurb: 'Ultra-rare lightweight Group B hypercar (29 built). Fastest car in the garage at 339 km/h with fierce AWD launch — thrilling and twitchy at top speed.',
     colors: [
       { name: 'Polar Silver', primary: '#cfd7e3', shade: '#7d899c', highlight: '#ffffff', trim: '#1c2029' },
       { name: 'Guards Red', primary: '#d92121', shade: '#8c0f0f', highlight: '#ff6b6b', trim: '#1c2029' },
       { name: 'Prussian Blue', primary: '#254a8a', shade: '#132852', highlight: '#6e9ae6', trim: '#161b26' },
     ],
     stats: {
-      topSpeedDisplay: 317,
-      speedBar: 93,
-      accelBar: 96,
-      handlingBar: 95,
-      offroadBar: 96,
+      topSpeedDisplay: 339,
+      speedBar: 100,
+      accelBar: 100,
+      handlingBar: 74,
+      offroadBar: 94,
     },
     physics: {
-      maxSpeed: 13850,       // maps to ~317 km/h
-      accel: 2700,
-      braking: 10600,
-      decel: 2600,
-      offRoadDecel: 2400,    // AWD shines if you dip onto shoulder!
-      offRoadLimit: 0.65,
-      handling: 1.58,        // sharpest AWD precision
-      centrifugal: 0.075,    // planted AWD rail-like grip
-      driftGrip: 0.96,
-      topKmh: 317,
+      maxSpeed: 339 * UNITS_PER_KMH, // strict 339 km/h (211 mph) — Fastest car!
+      accel: 3020,                   // rocket twin-turbo AWD launch & top pull
+      powerband: 'twin_turbo',
+      braking: 10500,
+      decel: 2550,
+      offRoadDecel: 2200,            // Group B AWD still saves you on shoulders
+      offRoadLimit: 0.68,
+      handling: 1.36,                // wild & demanding at 339 km/h
+      centrifugal: 0.145,            // pushes wide at hypercar velocity
+      driftGrip: 0.85,
+      topKmh: 339,
     },
     audio: {
       type: 'flat6turbo',
@@ -198,23 +203,24 @@ export const CARS = [
       { name: 'Nero Tenebre', primary: '#2d313d', shade: '#12141b', highlight: '#6c748a', trim: '#0d0e14' },
     ],
     stats: {
-      topSpeedDisplay: 325,
-      speedBar: 100,
-      accelBar: 90,
-      handlingBar: 78,
-      offroadBar: 70,
+      topSpeedDisplay: 324,
+      speedBar: 95,
+      accelBar: 92,
+      handlingBar: 62,
+      offroadBar: 60,
     },
     physics: {
-      maxSpeed: 14350,       // maps to ~325 km/h
-      accel: 2475,
-      braking: 9200,
-      decel: 2400,
-      offRoadDecel: 4400,
-      offRoadLimit: 0.45,
-      handling: 1.38,        // stable high-speed V12 cruiser
-      centrifugal: 0.115,    // slight sporty corner weight, totally controllable
-      driftGrip: 0.88,
-      topKmh: 325,
+      maxSpeed: 324 * UNITS_PER_KMH, // strict 324 km/h (201 mph) — matches Ferrari F40
+      accel: 2740,
+      powerband: 'v12_top',
+      braking: 8900,
+      decel: 2350,
+      offRoadDecel: 4950,
+      offRoadLimit: 0.41,
+      handling: 1.22,                // heaviest turn-in & wildest wide-body V12
+      centrifugal: 0.175,            // widest corner push — rewards braking & apex discipline
+      driftGrip: 0.80,               // big tail-out scrub if thrown into bends flat-out
+      topKmh: 324,
     },
     audio: {
       type: 'v12',
@@ -245,21 +251,22 @@ export const CARS = [
     ],
     stats: {
       topSpeedDisplay: 324,
-      speedBar: 99,
-      accelBar: 98,
-      handlingBar: 93,
-      offroadBar: 64,
+      speedBar: 95,
+      accelBar: 97,
+      handlingBar: 66,
+      offroadBar: 52,
     },
     physics: {
-      maxSpeed: 14280,       // maps to ~324 km/h
-      accel: 2775,           // strong twin-turbo build-up
-      braking: 10800,
+      maxSpeed: 324 * UNITS_PER_KMH, // strict 324 km/h (201 mph)
+      accel: 2880,                   // raw twin-turbo V8 thrust
+      powerband: 'twin_turbo',
+      braking: 10600,
       decel: 2550,
-      offRoadDecel: 4800,    // track-focused aero hates sand/dirt
-      offRoadLimit: 0.42,
-      handling: 1.54,        // razor track-car turn-in
-      centrifugal: 0.088,
-      driftGrip: 0.90,
+      offRoadDecel: 5600,            // low carbon-Kevlar splitter hates sand/dirt
+      offRoadLimit: 0.36,
+      handling: 1.26,                // raw, unassisted & unforgiving at 324 km/h
+      centrifugal: 0.165,            // heavy lateral G-force in high-speed bends
+      driftGrip: 0.82,
       topKmh: 324,
     },
     audio: {
@@ -292,21 +299,22 @@ export const CARS = [
     ],
     stats: {
       topSpeedDisplay: 242,
-      speedBar: 73,
-      accelBar: 80,
+      speedBar: 71,
+      accelBar: 76,
       handlingBar: 94,
-      offroadBar: 84,
+      offroadBar: 86,
     },
     physics: {
-      maxSpeed: 11550,       // maps to ~242 km/h
-      accel: 2260,
-      braking: 10200,
-      decel: 2450,
-      offRoadDecel: 3100,    // rally-tarmac poise on shoulders
-      offRoadLimit: 0.56,
-      handling: 1.57,        // telepathic E30 chassis balance
-      centrifugal: 0.078,
-      driftGrip: 0.95,
+      maxSpeed: 242 * UNITS_PER_KMH, // strict 242 km/h (150 mph)
+      accel: 2120,
+      powerband: 'na_linear',
+      braking: 10500,
+      decel: 2400,
+      offRoadDecel: 2850,            // rally-tarmac poise on shoulders
+      offRoadLimit: 0.59,
+      handling: 1.76,                // telepathic E30 DTM chassis balance
+      centrifugal: 0.075,
+      driftGrip: 0.96,               // minimal speed loss through sweeping bends
       topKmh: 242,
     },
     audio: {
@@ -337,23 +345,24 @@ export const CARS = [
       { name: 'Grand Prix White', primary: '#f1f2ee', shade: '#aeb2a9', highlight: '#ffffff', trim: '#16181f' },
     ],
     stats: {
-      topSpeedDisplay: 278,
-      speedBar: 82,
-      accelBar: 88,
+      topSpeedDisplay: 275,
+      speedBar: 81,
+      accelBar: 86,
       handlingBar: 82,
-      offroadBar: 82,
+      offroadBar: 78,
     },
     physics: {
-      maxSpeed: 12550,       // maps to ~278 km/h
-      accel: 2450,           // progressive single-turbo punch
-      braking: 10100,
-      decel: 2500,
-      offRoadDecel: 3250,    // rear-engine traction digs in well
-      offRoadLimit: 0.55,
-      handling: 1.43,
-      centrifugal: 0.112,    // playful rear-weight swing
-      driftGrip: 0.86,
-      topKmh: 278,
+      maxSpeed: 275 * UNITS_PER_KMH, // strict 275 km/h (171 mph)
+      accel: 2400,                   // classic single-turbo mid-RPM surge
+      powerband: 'turbo_surge',
+      braking: 10200,
+      decel: 2450,
+      offRoadDecel: 3300,            // rear-engine traction digs in well
+      offRoadLimit: 0.54,
+      handling: 1.52,                // playful yet controlled rear-engine poise
+      centrifugal: 0.115,
+      driftGrip: 0.89,
+      topKmh: 275,
     },
     audio: {
       type: 'flat6single',
@@ -386,20 +395,21 @@ export const CARS = [
     stats: {
       topSpeedDisplay: 254,
       speedBar: 75,
-      accelBar: 83,
-      handlingBar: 98,
-      offroadBar: 74,
+      accelBar: 80,
+      handlingBar: 96,
+      offroadBar: 72,
     },
     physics: {
-      maxSpeed: 11850,       // maps to ~254 km/h
-      accel: 2300,           // progressive featherweight turbo spool
-      braking: 10400,
-      decel: 2550,
-      offRoadDecel: 3900,
-      offRoadLimit: 0.49,
-      handling: 1.64,        // sharpest pure steering agility
-      centrifugal: 0.068,    // darts through hairpins on rails
-      driftGrip: 0.96,
+      maxSpeed: 254 * UNITS_PER_KMH, // strict 254 km/h (158 mph)
+      accel: 2220,                   // light turbo wedge with mid-range punch
+      powerband: 'turbo_surge',
+      braking: 10700,
+      decel: 2450,
+      offRoadDecel: 4000,
+      offRoadLimit: 0.48,
+      handling: 1.84,                // razor mid-engine corner carver
+      centrifugal: 0.068,            // darts through hairpins on rails
+      driftGrip: 0.97,               // holds corner speed like glue
       topKmh: 254,
     },
     audio: {

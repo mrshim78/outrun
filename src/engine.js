@@ -452,9 +452,9 @@ export class OutRunEngine {
       const dx = clampedDt * phys.handling * (0.30 + 0.70 * speedRatio);
       this.playerX += this.steerVisual * dx;
 
-      // Gentle, controllable centrifugal corner pull (capped so it never overpowers steering)
+      // Distinct per-car centrifugal corner pull (higher ceiling so heavy supercars genuinely push wider!)
       const rawCentrifugal = clampedDt * phys.handling * speedRatio * speedRatio * playerSeg.curve * phys.centrifugal;
-      const maxCentrifugal = clampedDt * phys.handling * 0.42;
+      const maxCentrifugal = clampedDt * phys.handling * 0.62;
       const centrifugalPush = Math.max(-maxCentrifugal, Math.min(maxCentrifugal, rawCentrifugal));
       this.playerX -= centrifugalPush;
     }
@@ -464,36 +464,64 @@ export class OutRunEngine {
     const maxLateral = roadLimit + 1.05;
     this.playerX = Math.max(-maxLateral, Math.min(maxLateral, this.playerX));
 
-    // Gas / Brake / Coasting / Off-road deceleration + Slipstream Boost!
+    // Gas / Brake / Coasting / Corner Scrub / Off-road deceleration + Slipstream Boost!
     const isGas = !isCrashPaused && (this.input.gas || this.input.autoGas) && !this.input.brake;
     const isBrake = !isCrashPaused && this.input.brake;
+    const offRoad = Math.abs(this.playerX) > roadLimit + 0.04;
 
     if (this.draftBoostTimer > 0) this.draftBoostTimer = Math.max(0, this.draftBoostTimer - clampedDt);
     if (this.draftCooldown > 0) this.draftCooldown = Math.max(0, this.draftCooldown - clampedDt);
 
-    const draftBonusSpeed = this.draftBoostTimer > 0 ? phys.maxSpeed * (20 / Math.max(180, phys.topKmh)) : 0;
+    const unitsPerKmh = phys.maxSpeed / phys.topKmh;
+    const draftBonusSpeed = this.draftBoostTimer > 0 ? Math.round(20 * unitsPerKmh) : 0;
     const effectiveMaxSpeed = phys.maxSpeed + draftBonusSpeed;
     const boostAccelMult = this.draftBoostTimer > 0 ? 1.28 : 1.0;
+
+    // Per-car cornering grip load (uses driftGrip!): high-grip momentum cars carry speed through curves,
+    // while heavier tail-happy supercars scrub real speed & lose traction when turning hard at high speed.
+    let cornerSpeedCap = effectiveMaxSpeed;
+    let cornerScrubRate = 0;
+    if (!isCrashPaused && speedRatio > 0.35) {
+      const steerMag = Math.abs(this.steerVisual);
+      const curveMag = Math.abs(playerSeg.curve);
+      if (steerMag > 0.10 || curveMag > 1.2) {
+        const gripDeficit = Math.max(0.01, 1.0 - (phys.driftGrip || 0.90));
+        const cornerIntensity = Math.min(1.5, steerMag * 0.70 + curveMag * 0.28);
+        // Corner speed ceiling drops meaningfully for lower-grip exotics, barely touches Miata/Lotus/M3!
+        const scrubFrac = Math.min(0.24, gripDeficit * cornerIntensity * 0.85);
+        cornerSpeedCap = effectiveMaxSpeed * (1 - scrubFrac);
+        cornerScrubRate = gripDeficit * cornerIntensity * 14500;
+      }
+    }
+
+    const offRoadSpeedCap = offRoad ? phys.maxSpeed * phys.offRoadLimit : effectiveMaxSpeed;
+    const activeCeiling = Math.min(effectiveMaxSpeed, cornerSpeedCap, offRoadSpeedCap);
 
     if (isCrashPaused) {
       this.speed = 0;
     } else if (isGas) {
-      const torqueCurve = 1.25 - 0.52 * speedRatio;
-      this.speed += phys.accel * torqueCurve * boostAccelMult * clampedDt;
+      // Strictly clamp normal acceleration at activeCeiling so cars NEVER creep past advertised topKmh
+      // and never overpower off-road or hard-cornering speed ceilings!
+      if (this.speed < activeCeiling) {
+        const torqueCurve = this._evalTorqueCurve(phys.powerband, speedRatio);
+        this.speed = Math.min(activeCeiling, this.speed + phys.accel * torqueCurve * boostAccelMult * clampedDt);
+      }
     } else if (isBrake) {
       this.speed -= phys.braking * clampedDt;
     } else {
       this.speed -= phys.decel * clampedDt;
     }
 
-    // Off-road slowdown & dust particles
-    const offRoad = Math.abs(this.playerX) > roadLimit + 0.04;
-    if (offRoad && this.speed > phys.maxSpeed * phys.offRoadLimit) {
-      this.speed -= phys.offRoadDecel * clampedDt;
-    }
-    if (this.speed > effectiveMaxSpeed) {
-      // Soft glide back down when slipstream boost ends
-      this.speed = Math.max(effectiveMaxSpeed, this.speed - 2400 * clampedDt);
+    // Apply off-road shoulder drag, cornering tire scrub, or post-boost glide-down when above activeCeiling
+    if (!isCrashPaused) {
+      if (offRoad && this.speed > offRoadSpeedCap) {
+        this.speed = Math.max(offRoadSpeedCap, this.speed - phys.offRoadDecel * clampedDt);
+      } else if (cornerScrubRate > 0 && this.speed > cornerSpeedCap) {
+        this.speed = Math.max(cornerSpeedCap, this.speed - cornerScrubRate * clampedDt);
+      } else if (this.speed > effectiveMaxSpeed) {
+        // Smooth glide back down ONLY after an explicit boost ends
+        this.speed = Math.max(effectiveMaxSpeed, this.speed - 2800 * clampedDt);
+      }
     }
     this.speed = Math.max(0, this.speed);
 
@@ -527,8 +555,9 @@ export class OutRunEngine {
     const gearLocal = Math.max(0, Math.min(1, (speedNorm - gMin) / (gMax - gMin)));
     this.rpm = 0.22 + gearLocal * 0.76;
 
-    // Drift detection (subtle tire squeal only on genuinely sharp corners or hard braking turns)
-    const lateralStress = Math.abs(this.steerVisual) * speedRatio * (0.22 + Math.abs(playerSeg.curve) * 0.16 + (isBrake ? 0.48 : 0));
+    // Drift detection scaled by per-car driftGrip (tail-happy supercars squeal & smoke earlier than rail-like cars)
+    const driftSlipFactor = 1.0 + (1.0 - (phys.driftGrip || 0.90)) * 3.2;
+    const lateralStress = Math.abs(this.steerVisual) * speedRatio * driftSlipFactor * (0.20 + Math.abs(playerSeg.curve) * 0.16 + (isBrake ? 0.48 : 0));
     this.driftIntensity = Math.min(1, lateralStress);
 
     // Emit tire smoke / off-road sand particles
@@ -611,6 +640,29 @@ export class OutRunEngine {
     }
 
     this._updateParticles(clampedDt);
+  }
+
+  _evalTorqueCurve(powerband, speedRatio) {
+    const r = Math.max(0, Math.min(1, speedRatio));
+    switch (powerband) {
+      case 'na_linear':
+        // Featherweight NA (Miata, E30 M3): snappy off-the-line response, smooth taper near top speed
+        return 1.28 - 0.60 * r;
+      case 'turbo_surge':
+        // Classic 80s single-turbo (911 Turbo 930, Lotus Esprit): brief low-end lag, fierce mid-RPM boost surge
+        if (r < 0.28) return 0.80 + (r / 0.28) * 0.30;
+        return 1.38 - 0.56 * ((r - 0.28) / 0.72);
+      case 'twin_turbo':
+        // Twin-turbo hypercars (Porsche 959, Ferrari F40): strong launch + relentless mid-to-top boost pull
+        if (r < 0.22) return 1.08 + (r / 0.22) * 0.26;
+        return 1.34 - 0.40 * ((r - 0.22) / 0.78);
+      case 'v12_top':
+        // 12-cylinder exotics (Countach, Classic Outrun Ferrari): muscular launch, huge upper-end legs
+        if (r < 0.35) return 0.96 + (r / 0.35) * 0.30;
+        return 1.26 - 0.28 * ((r - 0.35) / 0.65);
+      default:
+        return 1.20 - 0.48 * r;
+    }
   }
 
   _updateAttract(dt) {
