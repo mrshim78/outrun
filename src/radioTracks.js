@@ -1,12 +1,38 @@
 /**
- * COAST RUN '86 — GTA V-Style 5-Station Radio Catalog (CC0-1.0 Mastered MP3 Tracks)
+ * COAST RUN '86 — GTA V-Style 6-Station Radio Catalog (Original '86 FM + CC0-1.0 MP3s)
  *
- * 5 genre-distinct FM radio stations (+ OFF), each rotating through real
- * CC0-1.0 public-domain MP3 tracks on a shared live broadcast clock.
- * See audio/CREDITS.md for full CC0-1.0 provenance.
+ * 6 genre-distinct FM radio stations (+ OFF), led by our flagship 1986 Sega-inspired
+ * original FM-fusion soundtrack (86.0 FM ARCADE '86), advancing continuously on a
+ * shared live broadcast clock. See audio/CREDITS.md for full provenance.
  */
 
 export const RADIO_STATIONS = [
+  {
+    id: 'arcade86',
+    freq: '86.0 FM',
+    shortFreq: '86.0',
+    name: "ARCADE '86",
+    genre: '1986 SEGA FM • FUSION',
+    icon: '🏎️',
+    color: '#ff3b9a',
+    featured: true,
+    tracks: [
+      {
+        title: 'Sunny Coast Shower',
+        artist: 'Coast Run Sound Team',
+        src: './audio/radio/arcade86-sunny-coast-shower.m4a',
+        durationSec: 93.20,
+        gain: 0.94,
+      },
+      {
+        title: 'Ocean Spray Drive',
+        artist: 'Coast Run Sound Team',
+        src: './audio/radio/arcade86-ocean-spray-drive.m4a',
+        durationSec: 80.85,
+        gain: 0.92,
+      },
+    ],
+  },
   {
     id: 'coastal',
     freq: '88.6 FM',

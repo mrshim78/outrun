@@ -28,8 +28,9 @@ Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** 
 - **Stage 2:** Santa Monica *(Easy — Hollywood Hills & Pier)* or Las Vegas Strip *(Hard — Mojave Sunset)*
 - **Stage 3 Goals:** San Francisco *(Goal A — Golden Gate Bay)*, Monaco Riviera *(Goal B — Monte Carlo)*, or Tokyo Bay *(Goal C — Tokyo Tower & Shuto Night)*
 
-## Car Radio (5 GTA-Style Genre Stations + Interactive Radio Wheel)
-Curated **CC0-1.0 public-domain MP3 tracks** on a live continuous broadcast clock (see [audio/CREDITS.md](./audio/CREDITS.md) for full provenance):
+## Car Radio (6 GTA-Style Genre Stations + Interactive Radio Wheel)
+Original 1986 Sega FM-fusion soundtracks plus curated **CC0-1.0 public-domain MP3 tracks** on a live continuous broadcast clock (see [audio/CREDITS.md](./audio/CREDITS.md) for full provenance):
+- **86.0 FM** — *Arcade '86* *(Original 1986 YM2151/DX7 FM Latin Jazz-Fusion & Arcade Synth-Rock)*
 - **88.6 FM** — *Coastal Breeze* *(Tropical & Coastal Groove)*
 - **94.2 FM** — *Nightdrive FM* *(80s Synthwave)*
 - **98.5 FM** — *Boulevard Funk* *(Synth Electro & Groove)*

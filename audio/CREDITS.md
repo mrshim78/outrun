@@ -6,6 +6,8 @@ All radio soundtrack files in `audio/radio/` are released under **CC0 1.0 Univer
 
 | Station | Track | Artist | License | Source |
 |---|---|---|---|---|
+| 86.0 FM Arcade '86 | *Sunny Coast Shower* | Coast Run Sound Team | Original (Project MIT) | Original 1986 YM2151/DX7 FM-fusion composition mastered for COAST RUN '86 |
+| 86.0 FM Arcade '86 | *Ocean Spray Drive* | Coast Run Sound Team | Original (Project MIT) | Original 1986 YM2151/DX7 FM-fusion composition mastered for COAST RUN '86 |
 | 88.6 FM Coastal Breeze | *Breezy Afternoon Terrace* | Open Lo-Fi (btahir / FocusMix CDN) | CC0-1.0 | https://github.com/btahir/open-lofi |
 | 88.6 FM Coastal Breeze | *Café da Tarde* | Open Lo-Fi (btahir / FocusMix Pack 2) | CC0-1.0 | https://github.com/btahir/open-lofi |
 | 94.2 FM Nightdrive FM | *Rain Off the Neon Signs* | Open Lo-Fi (btahir / FocusMix CDN) | CC0-1.0 | https://github.com/btahir/open-lofi |

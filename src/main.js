@@ -298,7 +298,7 @@ function showNowPlaying(station, track) {
 function positionRadioWheelNodes() {
   const nodes = Array.from(radioWheelRing.children);
   const rect = radioWheelRing.getBoundingClientRect();
-  const radius = Math.max(96, Math.min(148, (rect.width || 360) * 0.37));
+  const radius = Math.max(108, Math.min(162, (rect.width || 380) * 0.39));
   nodes.forEach((node, idx) => {
     const angle = (-Math.PI / 2) + (idx / nodes.length) * Math.PI * 2;
     node.style.setProperty('--wx', `${Math.round(Math.cos(angle) * radius)}px`);
@@ -652,7 +652,7 @@ function buildSelectUI() {
   RADIO_STATIONS.forEach((st, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'radio-btn';
+    btn.className = 'radio-btn' + (st.featured ? ' featured' : '');
     btn.style.setProperty('--station-color', st.color);
     btn.setAttribute('role', 'radio');
     btn.innerHTML = `

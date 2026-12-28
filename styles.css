@@ -1235,6 +1235,18 @@ body {
 .radio-btn .freq { font-size: 10px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 4px; }
 .radio-btn .track { font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em; text-align: center; color: #e2e8f0; }
 .radio-btn .genre { font-size: 8px; letter-spacing: 0.05em; opacity: 0.78; text-align: center; }
+.radio-btn.featured {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 12px;
+  background: linear-gradient(90deg, rgba(255, 59, 154, 0.16), rgba(59, 240, 255, 0.12));
+  border-color: rgba(255, 59, 154, 0.48);
+}
+.radio-btn.featured .freq { font-size: 11px; color: var(--gold); }
+.radio-btn.featured .track { font-size: 11px; color: #fff; }
+.radio-btn.featured .genre { font-size: 9px; color: var(--cyan); opacity: 0.95; }
 .radio-btn.selected {
   border-color: var(--station-color, var(--cyan));
   background: rgba(59, 240, 255, 0.14);
@@ -1326,10 +1338,10 @@ body {
 
 .radio-wheel-stage {
   position: relative;
-  width: min(400px, 92vw);
-  height: min(400px, 92vw);
-  max-height: calc(100dvh - 36px);
-  max-width: calc(100dvh - 36px);
+  width: min(424px, 94vw);
+  height: min(424px, 94vw);
+  max-height: calc(100dvh - 32px);
+  max-width: calc(100dvh - 32px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1348,8 +1360,8 @@ body {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 96px;
-  padding: 7px 6px;
+  width: 88px;
+  padding: 6px 5px;
   border-radius: 12px;
   border: 2px solid rgba(255, 255, 255, 0.22);
   background: rgba(14, 18, 46, 0.92);
@@ -1717,9 +1729,10 @@ body {
   .select-header-spacer { display: none; }
   .radio-options { grid-template-columns: repeat(2, 1fr); }
   .radio-tuner-np { display: none; }
-  .wheel-node { width: 82px; padding: 5px 4px; }
-  .wheel-node-name { font-size: 7.5px; }
-  .radio-wheel-hub { width: 158px; min-height: 158px; padding: 8px; }
+  .wheel-node { width: 74px; padding: 5px 4px; }
+  .wheel-node-icon { font-size: 16px; }
+  .wheel-node-name { font-size: 7px; }
+  .radio-wheel-hub { width: 152px; min-height: 152px; padding: 8px; }
   .wheel-vol-row input[type="range"] { width: 64px; }
   .wheel-engine-btn, .wheel-close-btn { padding: 3px 7px; font-size: 8px; }
   .select-footer { justify-content: center; gap: 8px; }
