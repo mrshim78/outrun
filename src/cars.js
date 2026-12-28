@@ -1,9 +1,13 @@
 /**
  * COAST RUN '86 — Period-Correct 1986–1988 Supercars
  *
- * 1. 1986 Ferrari Testarossa Spider (Rosso Corsa / Giallo Modena / Bianco)
- * 2. 1987 Porsche 959 (Polar Silver / Guards Red / Midnight Blue)
- * 3. 1988 Lamborghini Countach 5000 QV (Giallo Fly / Bianco Polo / Nero)
+ * 1. 1986 Ferrari Testarossa Spider (Rosso Corsa / Giallo Modena / Bianco Miami)
+ * 2. 1987 Porsche 959 Komfort (Polar Silver / Guards Red / Prussian Blue)
+ * 3. 1988 Lamborghini Countach 5000 QV (Giallo Fly / Bianco Polo / Nero Tenebre)
+ * 4. 1987 Ferrari F40 (Rosso Corsa / Giallo Fly / Nero Daytona)
+ * 5. 1986 BMW M3 E30 (Henna Red / Alpinweiss / Diamond Black)
+ * 6. 1986 Porsche 911 Turbo 930 (Guards Red / Black Metallic / Grand Prix White)
+ * 7. 1988 Lotus Esprit Turbo (Pearl White / Calypso Red / British Racing Green)
  */
 
 export const CARS = [
@@ -44,6 +48,12 @@ export const CARS = [
       baseFreq: 68,
       maxFreq: 255,
       harmonicRatio: 1.5,
+      osc1Wave: 'sawtooth',
+      osc2Wave: 'triangle',
+      osc2Gain: 0.45,
+      subGain: 0.38,
+      filterQ: 3.2,
+      detune: 0,
       turbo: false,
     },
   },
@@ -84,7 +94,14 @@ export const CARS = [
       baseFreq: 54,
       maxFreq: 215,
       harmonicRatio: 2.0,
+      osc1Wave: 'sawtooth',
+      osc2Wave: 'sawtooth',
+      osc2Gain: 0.42,
+      subGain: 0.45,
+      filterQ: 3.4,
+      detune: 4,
       turbo: true,
+      turboPitch: 3400,
     },
   },
   {
@@ -124,7 +141,200 @@ export const CARS = [
       baseFreq: 58,
       maxFreq: 240,
       harmonicRatio: 1.333,
+      osc1Wave: 'sawtooth',
+      osc2Wave: 'sawtooth',
+      osc2Gain: 0.5,
+      subGain: 0.42,
+      filterQ: 3.6,
+      detune: -3,
       turbo: false,
+    },
+  },
+  {
+    id: 'f40',
+    brand: 'FERRARI',
+    shortModel: 'F40',
+    name: 'FERRARI F40',
+    year: 1987,
+    engineSpec: '2.9L Twin-Turbo V8 • 471 HP • Mid-Engine RWD',
+    blurb: "Enzo's raw carbon-Kevlar masterpiece. Featherweight twin-turbo launch, huge rear wing grip, and a snarling flat-plane V8.",
+    colors: [
+      { name: 'Rosso Corsa', primary: '#e11922', shade: '#940a11', highlight: '#ff666b', trim: '#171920' },
+      { name: 'Giallo Fly', primary: '#f4c518', shade: '#b08304', highlight: '#ffef85', trim: '#171920' },
+      { name: 'Nero Daytona', primary: '#2a2e39', shade: '#101218', highlight: '#687188', trim: '#0c0d12' },
+    ],
+    stats: {
+      topSpeedDisplay: 324,
+      speedBar: 99,
+      accelBar: 98,
+      handlingBar: 93,
+      offroadBar: 64,
+    },
+    physics: {
+      maxSpeed: 14280,       // maps to ~324 km/h
+      accel: 5550,           // blistering twin-turbo thrust
+      braking: 10800,
+      decel: 2550,
+      offRoadDecel: 4800,    // track-focused aero hates sand/dirt
+      offRoadLimit: 0.42,
+      handling: 1.54,        // razor track-car turn-in
+      centrifugal: 0.088,
+      driftGrip: 0.90,
+      topKmh: 324,
+    },
+    audio: {
+      type: 'v8twin',
+      baseFreq: 62,
+      maxFreq: 248,
+      harmonicRatio: 1.25,
+      osc1Wave: 'sawtooth',
+      osc2Wave: 'square',
+      osc2Gain: 0.36,
+      subGain: 0.52,
+      filterQ: 4.1,
+      detune: 8,
+      turbo: true,
+      turboPitch: 3900,
+    },
+  },
+  {
+    id: 'bmwm3',
+    brand: 'BMW',
+    shortModel: 'M3 E30',
+    name: 'BMW M3 (E30)',
+    year: 1986,
+    engineSpec: '2.3L S14 Inline-4 • 200 HP • Front-Engine RWD',
+    blurb: 'DTM homologation legend with boxed flared fenders, high rear wing, and a razor-sharp, high-revving Motorsport four-cylinder.',
+    colors: [
+      { name: 'Henna Red', primary: '#db281c', shade: '#8e130b', highlight: '#ff7062', trim: '#171920' },
+      { name: 'Alpinweiss', primary: '#f1f4f8', shade: '#a7b1c2', highlight: '#ffffff', trim: '#171920' },
+      { name: 'Diamond Black', primary: '#2b2f3a', shade: '#11131a', highlight: '#6a738a', trim: '#0d0f14' },
+    ],
+    stats: {
+      topSpeedDisplay: 242,
+      speedBar: 73,
+      accelBar: 80,
+      handlingBar: 94,
+      offroadBar: 84,
+    },
+    physics: {
+      maxSpeed: 11550,       // maps to ~242 km/h
+      accel: 4520,
+      braking: 10200,
+      decel: 2450,
+      offRoadDecel: 3100,    // rally-tarmac poise on shoulders
+      offRoadLimit: 0.56,
+      handling: 1.57,        // telepathic E30 chassis balance
+      centrifugal: 0.078,
+      driftGrip: 0.95,
+      topKmh: 242,
+    },
+    audio: {
+      type: 's14i4',
+      baseFreq: 74,
+      maxFreq: 285,
+      harmonicRatio: 1.5,
+      osc1Wave: 'sawtooth',
+      osc2Wave: 'triangle',
+      osc2Gain: 0.5,
+      subGain: 0.28,
+      filterQ: 3.1,
+      detune: 3,
+      turbo: false,
+    },
+  },
+  {
+    id: 'porsche930',
+    brand: 'PORSCHE',
+    shortModel: '911 TURBO',
+    name: 'PORSCHE 911 TURBO (930)',
+    year: 1986,
+    engineSpec: '3.3L Turbo Flat-6 • 300 HP • Rear-Engine RWD',
+    blurb: 'Wide flared hips, black-trimmed whale-tail, and raw single-turbo surge. Rewards bold, high-angle rear-engine drifts.',
+    colors: [
+      { name: 'Guards Red', primary: '#de1f26', shade: '#8e0e14', highlight: '#ff6b70', trim: '#14161c' },
+      { name: 'Black Metallic', primary: '#2d313d', shade: '#11131a', highlight: '#6c758c', trim: '#0d0f14' },
+      { name: 'Grand Prix White', primary: '#f1f2ee', shade: '#aeb2a9', highlight: '#ffffff', trim: '#16181f' },
+    ],
+    stats: {
+      topSpeedDisplay: 278,
+      speedBar: 82,
+      accelBar: 88,
+      handlingBar: 82,
+      offroadBar: 82,
+    },
+    physics: {
+      maxSpeed: 12550,       // maps to ~278 km/h
+      accel: 4900,           // strong single-turbo punch
+      braking: 10100,
+      decel: 2500,
+      offRoadDecel: 3250,    // rear-engine traction digs in well
+      offRoadLimit: 0.55,
+      handling: 1.43,
+      centrifugal: 0.112,    // playful rear-weight swing
+      driftGrip: 0.86,
+      topKmh: 278,
+    },
+    audio: {
+      type: 'flat6single',
+      baseFreq: 50,
+      maxFreq: 205,
+      harmonicRatio: 1.75,
+      osc1Wave: 'sawtooth',
+      osc2Wave: 'sawtooth',
+      osc2Gain: 0.48,
+      subGain: 0.56,
+      filterQ: 3.9,
+      detune: -7,
+      turbo: true,
+      turboPitch: 2850,
+    },
+  },
+  {
+    id: 'lotus',
+    brand: 'LOTUS',
+    shortModel: 'ESPRIT',
+    name: 'LOTUS ESPRIT TURBO',
+    year: 1988,
+    engineSpec: '2.2L Turbo Inline-4 • 215 HP • Mid-Engine RWD',
+    blurb: 'Razor-sharp British wedge with flying buttresses and rear louver slats. Lightest chassis in the garage for effortless corner carving.',
+    colors: [
+      { name: 'Pearl White', primary: '#f4f6fa', shade: '#aeb7c7', highlight: '#ffffff', trim: '#191c24' },
+      { name: 'Calypso Red', primary: '#d9262e', shade: '#8e1117', highlight: '#ff6e75', trim: '#191c24' },
+      { name: 'British Racing Green', primary: '#165c3b', shade: '#0a3320', highlight: '#42a875', trim: '#141918' },
+    ],
+    stats: {
+      topSpeedDisplay: 254,
+      speedBar: 75,
+      accelBar: 83,
+      handlingBar: 98,
+      offroadBar: 74,
+    },
+    physics: {
+      maxSpeed: 11850,       // maps to ~254 km/h
+      accel: 4600,           // zippy featherweight turbo spool
+      braking: 10400,
+      decel: 2550,
+      offRoadDecel: 3900,
+      offRoadLimit: 0.49,
+      handling: 1.64,        // sharpest pure steering agility
+      centrifugal: 0.068,    // darts through hairpins on rails
+      driftGrip: 0.96,
+      topKmh: 254,
+    },
+    audio: {
+      type: 'inline4turbo',
+      baseFreq: 76,
+      maxFreq: 280,
+      harmonicRatio: 2.0,
+      osc1Wave: 'triangle',
+      osc2Wave: 'sawtooth',
+      osc2Gain: 0.44,
+      subGain: 0.25,
+      filterQ: 3.4,
+      detune: 5,
+      turbo: true,
+      turboPitch: 3650,
     },
   },
 ];
@@ -202,8 +412,16 @@ export function drawPlayerCar(ctx, opts) {
     drawFerrariTestarossa(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
   } else if (car.id === 'porsche') {
     drawPorsche959(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
-  } else {
+  } else if (car.id === 'lamborghini') {
     drawLamborghiniCountach(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
+  } else if (car.id === 'f40') {
+    drawFerrariF40(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
+  } else if (car.id === 'bmwm3') {
+    drawBmwM3E30(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
+  } else if (car.id === 'porsche930') {
+    drawPorsche930(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
+  } else {
+    drawLotusEsprit(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
   }
 
   ctx.restore();
@@ -535,24 +753,46 @@ function drawPorsche959(ctx, pal, shift, pitch, braking, speedRatio, backfire, t
    1988 LAMBORGHINI COUNTACH 5000 QV
    ========================================================================== */
 function drawLamborghiniCountach(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
-  // Massive ultra-wide 345mm Pirelli rear tires prominently visible!
-  drawRearTires(ctx, -98, 60, 38, 38, steer, speedRatio, time);
+  // Massive ultra-wide 345mm Pirelli P7 rear tires prominently visible
+  drawRearTires(ctx, -100, 62, 38, 36, steer, speedRatio, time);
 
-  // Cut-away lower valance + quad center-clustered exhaust pipes
-  ctx.fillStyle = '#14151c';
+  // Clean black lower rear valance & subtle diffuser cutout
+  ctx.fillStyle = '#121319';
   ctx.beginPath();
-  ctx.moveTo(-74, -34);
-  ctx.lineTo(74, -34);
-  ctx.lineTo(66, -18);
-  ctx.lineTo(-66, -18);
+  ctx.moveTo(-78, -32);
+  ctx.lineTo(78, -32);
+  ctx.lineTo(72, -16);
+  ctx.lineTo(-72, -16);
   ctx.closePath();
   ctx.fill();
 
-  // Quad Countach exhaust cluster
-  drawExhaustPair(ctx, -28, -22, -16, -22, backfire);
-  drawExhaustPair(ctx, 16, -22, 28, -22, backfire);
+  // Quad chrome Countach exhausts (two tight pairs flanking center)
+  drawExhaustPair(ctx, -32, -21, -20, -21, backfire);
+  drawExhaustPair(ctx, 20, -21, 32, -21, backfire);
 
-  // Razor-sharp Gandini wedge lower body + flared wheel arches
+  // Side flank hint with Countach boxy intake edge when steering
+  if (Math.abs(steer) > 0.12) {
+    const side = steer > 0 ? -1 : 1;
+    const flankW = Math.abs(steer) * 16;
+    ctx.fillStyle = pal.shade;
+    ctx.beginPath();
+    ctx.moveTo(side * 105, -33);
+    ctx.lineTo(side * (106 + flankW), -44);
+    ctx.lineTo(side * (98 + flankW), -63);
+    ctx.lineTo(side * 96, -61);
+    ctx.closePath();
+    ctx.fill();
+    // Dark side vent opening
+    ctx.fillStyle = '#13141b';
+    ctx.fillRect(
+      side < 0 ? -100 - flankW * 0.75 : 98,
+      -54,
+      flankW * 0.75,
+      8
+    );
+  }
+
+  // Ultra-wide, low-slung Gandini wedge rear body + flared wheel-arch haunches
   const bodyGrad = ctx.createLinearGradient(0, -76 + pitch, 0, -28);
   bodyGrad.addColorStop(0, pal.highlight);
   bodyGrad.addColorStop(0.26, pal.primary);
@@ -560,162 +800,998 @@ function drawLamborghiniCountach(ctx, pal, shift, pitch, braking, speedRatio, ba
 
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
-  ctx.moveTo(-104, -34);
-  ctx.lineTo(-100, -58 + pitch * 0.4);
-  ctx.lineTo(-86 + shift * 0.35, -72 + pitch * 0.8);
-  ctx.lineTo(86 + shift * 0.35, -72 + pitch * 0.8);
-  ctx.lineTo(100, -58 + pitch * 0.4);
-  ctx.lineTo(104, -34);
-  ctx.lineTo(74, -32);
-  ctx.lineTo(66, -37);
-  ctx.lineTo(-66, -37);
-  ctx.lineTo(-74, -32);
+  ctx.moveTo(-106, -32);
+  ctx.lineTo(-102, -55 + pitch * 0.4);
+  ctx.lineTo(-92 + shift * 0.3, -68 + pitch * 0.75);
+  ctx.lineTo(92 + shift * 0.3, -68 + pitch * 0.75);
+  ctx.lineTo(102, -55 + pitch * 0.4);
+  ctx.lineTo(106, -32);
+  ctx.lineTo(76, -30);
+  ctx.lineTo(72, -34);
+  ctx.lineTo(-72, -34);
+  ctx.lineTo(-76, -30);
   ctx.closePath();
   ctx.fill();
 
-  // Flat angular greenhouse & QV engine humps
-  const cabX = shift * 0.65;
-  const cabY = -72 + pitch * 0.85;
-
-  // Rear trapezoidal upper deck
-  ctx.fillStyle = pal.shade;
-  ctx.beginPath();
-  ctx.moveTo(-78 + cabX * 0.5, cabY);
-  ctx.lineTo(-58 + cabX, cabY - 22);
-  ctx.lineTo(58 + cabX, cabY - 22);
-  ctx.lineTo(78 + cabX * 0.5, cabY);
-  ctx.closePath();
-  ctx.fill();
-
-  // Iconic Countach rear NACA/box air intakes on shoulders
-  ctx.fillStyle = '#181a24';
-  ctx.beginPath();
-  ctx.moveTo(-72 + cabX * 0.55, cabY - 3);
-  ctx.lineTo(-64 + cabX * 0.8, cabY - 17);
-  ctx.lineTo(-46 + cabX * 0.85, cabY - 17);
-  ctx.lineTo(-50 + cabX * 0.6, cabY - 3);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(72 + cabX * 0.55, cabY - 3);
-  ctx.lineTo(64 + cabX * 0.8, cabY - 17);
-  ctx.lineTo(46 + cabX * 0.85, cabY - 17);
-  ctx.lineTo(50 + cabX * 0.6, cabY - 3);
-  ctx.closePath();
-  ctx.fill();
-
-  // Narrow recessed rear tunnel window & slatted V12 engine louvers
-  ctx.fillStyle = '#111521';
-  ctx.beginPath();
-  ctx.moveTo(-36 + cabX * 0.85, cabY - 19);
-  ctx.lineTo(36 + cabX * 0.85, cabY - 19);
-  ctx.lineTo(40 + cabX * 0.65, cabY - 2);
-  ctx.lineTo(-40 + cabX * 0.65, cabY - 2);
-  ctx.closePath();
-  ctx.fill();
-
-  // Louver bars across engine bay
-  ctx.strokeStyle = pal.primary;
+  // Sharp angular fender arch crease lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
   ctx.lineWidth = 1.6;
-  for (let y = -15; y <= -5; y += 3.3) {
+  ctx.beginPath();
+  ctx.moveTo(-90 + shift * 0.3, -67 + pitch * 0.75);
+  ctx.lineTo(90 + shift * 0.3, -67 + pitch * 0.75);
+  ctx.stroke();
+
+  // Upper wedge greenhouse, boxy Countach shoulder intakes & QV louvered deck
+  const cabX = shift * 0.62;
+  const cabY = -68 + pitch * 0.78;
+
+  // Low trapezoidal roofline & wide C-pillar deck
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-84 + cabX * 0.42, cabY);
+  ctx.lineTo(-62 + cabX, cabY - 21);
+  ctx.lineTo(62 + cabX, cabY - 21);
+  ctx.lineTo(84 + cabX * 0.42, cabY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Signature Countach boxy "ear" intake scoops perched on the rear shoulders
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = pal.highlight;
     ctx.beginPath();
-    ctx.moveTo(-35 + cabX * 0.75, cabY + y);
-    ctx.lineTo(35 + cabX * 0.75, cabY + y);
+    ctx.moveTo(side * 82 + cabX * 0.42, cabY - 1);
+    ctx.lineTo(side * 76 + cabX * 0.72, cabY - 14);
+    ctx.lineTo(side * 50 + cabX * 0.75, cabY - 14);
+    ctx.lineTo(side * 54 + cabX * 0.48, cabY - 1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Recessed dark intake mesh inside each boxy scoop
+    ctx.fillStyle = '#14161e';
+    ctx.beginPath();
+    ctx.moveTo(side * 77 + cabX * 0.48, cabY - 3);
+    ctx.lineTo(side * 73 + cabX * 0.7, cabY - 11.5);
+    ctx.lineTo(side * 54 + cabX * 0.72, cabY - 11.5);
+    ctx.lineTo(side * 57 + cabX * 0.52, cabY - 3);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Central QV V12 engine bay deck + narrow recessed rear tunnel window
+  ctx.fillStyle = '#131622';
+  ctx.beginPath();
+  ctx.moveTo(-42 + cabX * 0.55, cabY - 1);
+  ctx.lineTo(-36 + cabX * 0.9, cabY - 19);
+  ctx.lineTo(36 + cabX * 0.9, cabY - 19);
+  ctx.lineTo(42 + cabX * 0.55, cabY - 1);
+  ctx.closePath();
+  ctx.fill();
+
+  // Narrow tinted rear tunnel glass slit at top
+  ctx.fillStyle = '#2d4768';
+  ctx.fillRect(-26 + cabX * 0.88, cabY - 17.5, 52, 4.5);
+
+  // Raised Quattrovalvole engine cover louvers
+  ctx.fillStyle = pal.shade;
+  ctx.fillRect(-32 + cabX * 0.65, cabY - 11, 64, 9);
+  ctx.strokeStyle = '#10121a';
+  ctx.lineWidth = 1.4;
+  for (let ly = -9; ly <= -3; ly += 2.8) {
+    ctx.beginPath();
+    ctx.moveTo(-30 + cabX * 0.65, cabY + ly);
+    ctx.lineTo(30 + cabX * 0.65, cabY + ly);
     ctx.stroke();
   }
 
-  // Deep black rear taillight panel (angular Countach housing)
-  const panelY = -60 + pitch * 0.4;
-  ctx.fillStyle = '#13141a';
-  ctx.beginPath();
-  ctx.moveTo(-95, panelY + 2);
-  ctx.lineTo(-86, panelY + 20);
-  ctx.lineTo(86, panelY + 20);
-  ctx.lineTo(95, panelY + 2);
-  ctx.closePath();
+  // Full-width recessed matte-black Countach rear fascia panel
+  const panelY = -60 + pitch * 0.45;
+  ctx.fillStyle = '#12131a';
+  roundRect(ctx, -96, panelY, 192, 23, 2);
   ctx.fill();
 
-  // Angular hexagonal/trapezoidal Countach taillights
-  const redLight = braking ? '#ff2938' : '#d81b28';
+  // Crisp subtle black grille slats across center fascia
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (let gy = panelY + 4; gy < panelY + 20; gy += 4) {
+    ctx.beginPath();
+    ctx.moveTo(-42, gy);
+    ctx.lineTo(42, gy);
+    ctx.stroke();
+  }
+
+  // Authentic Countach angular trapezoidal taillight clusters (outer amber, red brake, inner white reverse)
+  const redLight = braking ? '#ff2938' : '#d81a28';
   // Left cluster
   ctx.fillStyle = redLight;
   ctx.beginPath();
-  ctx.moveTo(-88, panelY + 5);
-  ctx.lineTo(-52, panelY + 5);
-  ctx.lineTo(-56, panelY + 17);
-  ctx.lineTo(-82, panelY + 17);
+  ctx.moveTo(-91, panelY + 3);
+  ctx.lineTo(-47, panelY + 3);
+  ctx.lineTo(-50, panelY + 19);
+  ctx.lineTo(-87, panelY + 19);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#ffad24';
-  ctx.fillRect(-88, panelY + 5, 14, 7);
+  ctx.fillStyle = '#ffab24';
+  ctx.fillRect(-90, panelY + 3, 15, 8);
+  ctx.fillStyle = '#eef3fa';
+  ctx.fillRect(-57, panelY + 11, 8, 7);
 
   // Right cluster
   ctx.fillStyle = redLight;
   ctx.beginPath();
-  ctx.moveTo(88, panelY + 5);
-  ctx.lineTo(52, panelY + 5);
-  ctx.lineTo(56, panelY + 17);
-  ctx.lineTo(82, panelY + 17);
+  ctx.moveTo(91, panelY + 3);
+  ctx.lineTo(47, panelY + 3);
+  ctx.lineTo(50, panelY + 19);
+  ctx.lineTo(87, panelY + 19);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#ffad24';
-  ctx.fillRect(74, panelY + 5, 14, 7);
+  ctx.fillStyle = '#ffab24';
+  ctx.fillRect(75, panelY + 3, 15, 8);
+  ctx.fillStyle = '#eef3fa';
+  ctx.fillRect(49, panelY + 11, 8, 7);
+
+  // Dark lens housing dividers
+  ctx.strokeStyle = '#12131a';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-90, panelY + 11);
+  ctx.lineTo(-48, panelY + 11);
+  ctx.moveTo(48, panelY + 11);
+  ctx.lineTo(90, panelY + 11);
+  ctx.stroke();
 
   if (braking) {
-    drawBrakeGlow(ctx, -68, panelY + 11, 30);
-    drawBrakeGlow(ctx, 68, panelY + 11, 30);
+    drawBrakeGlow(ctx, -69, panelY + 11, 30);
+    drawBrakeGlow(ctx, 69, panelY + 11, 30);
   }
 
-  // License plate & QV script
-  drawPlate(ctx, 0, panelY + 11, '5000QV', '#f2f4fa', '#161822');
+  // Center silver "COUNTACH" emblem strip & plate
+  ctx.fillStyle = '#dfe5f2';
+  ctx.font = 'bold 6.5px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('COUNTACH', 0, panelY + 7);
+  drawPlate(ctx, 0, panelY + 15, '5000QV', '#f4f6fc', '#141722');
 
-  // ICONIC COUNTACH GIANT V-SHAPED REAR WING!
-  const wingY = -91 + pitch * 0.9;
-  const wingShift = shift * 0.55;
+  // Subtle black rubber rear corner bumperettes
+  ctx.fillStyle = '#171922';
+  roundRect(ctx, -95, -39, 14, 7, 1.5);
+  ctx.fill();
+  roundRect(ctx, 81, -39, 14, 7, 1.5);
+  ctx.fill();
 
-  // Twin angled pylons
+  // AUTHENTIC FLAT HORIZONTAL COUNTACH REAR WING WITH TRIANGULAR ENDPLATES
+  const wingY = -91 + pitch * 0.88;
+  const wingShift = shift * 0.52;
+
+  // Cast shadow on rear deck under wing
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+  ctx.fillRect(-84 + wingShift * 0.45, -67 + pitch * 0.75, 168, 6);
+
+  // Twin sculpted vertical mounting pylons
   ctx.fillStyle = pal.shade;
   ctx.beginPath();
-  ctx.moveTo(-48 + wingShift * 0.8, -71 + pitch * 0.8);
-  ctx.lineTo(-42 + wingShift, wingY + 5);
-  ctx.lineTo(-33 + wingShift, wingY + 5);
-  ctx.lineTo(-36 + wingShift * 0.8, -71 + pitch * 0.8);
+  ctx.moveTo(-48 + wingShift * 0.65, -67 + pitch * 0.78);
+  ctx.lineTo(-44 + wingShift * 0.8, wingY + 7);
+  ctx.lineTo(-34 + wingShift * 0.8, wingY + 7);
+  ctx.lineTo(-36 + wingShift * 0.65, -67 + pitch * 0.78);
   ctx.closePath();
   ctx.fill();
 
   ctx.beginPath();
-  ctx.moveTo(48 + wingShift * 0.8, -71 + pitch * 0.8);
-  ctx.lineTo(42 + wingShift, wingY + 5);
-  ctx.lineTo(33 + wingShift, wingY + 5);
-  ctx.lineTo(36 + wingShift * 0.8, -71 + pitch * 0.8);
+  ctx.moveTo(48 + wingShift * 0.65, -67 + pitch * 0.78);
+  ctx.lineTo(44 + wingShift * 0.8, wingY + 7);
+  ctx.lineTo(34 + wingShift * 0.8, wingY + 7);
+  ctx.lineTo(36 + wingShift * 0.65, -67 + pitch * 0.78);
   ctx.closePath();
   ctx.fill();
 
-  // Sharp V-chevron wing blade + endplates
-  ctx.fillStyle = pal.highlight;
+  // Flat, razor-straight horizontal main wing blade
+  const wingGrad = ctx.createLinearGradient(0, wingY, 0, wingY + 10);
+  wingGrad.addColorStop(0, pal.highlight);
+  wingGrad.addColorStop(0.55, pal.primary);
+  wingGrad.addColorStop(1, pal.shade);
+  ctx.fillStyle = wingGrad;
   ctx.strokeStyle = pal.shade;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(-98 + wingShift * 0.7, wingY + 4);
-  ctx.lineTo(-92 + wingShift * 0.7, wingY - 4);
-  ctx.lineTo(0 + wingShift, wingY + 2);
-  ctx.lineTo(92 + wingShift * 0.7, wingY - 4);
-  ctx.lineTo(98 + wingShift * 0.7, wingY + 4);
-  ctx.lineTo(0 + wingShift, wingY + 10);
+  ctx.moveTo(-98 + wingShift * 0.65, wingY + 1);
+  ctx.lineTo(98 + wingShift * 0.65, wingY + 1);
+  ctx.lineTo(95 + wingShift * 0.65, wingY + 9);
+  ctx.lineTo(-95 + wingShift * 0.65, wingY + 9);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Wing side endplates
+  // Signature tall angled Countach wing endplates
   ctx.fillStyle = pal.primary;
-  ctx.fillRect(-100 + wingShift * 0.7, wingY - 5, 7, 15);
-  ctx.fillRect(93 + wingShift * 0.7, wingY - 5, 7, 15);
+  ctx.strokeStyle = pal.shade;
+  ctx.lineWidth = 1.2;
+  // Left endplate
+  ctx.beginPath();
+  ctx.moveTo(-101 + wingShift * 0.65, wingY + 12);
+  ctx.lineTo(-98 + wingShift * 0.65, wingY - 5);
+  ctx.lineTo(-92 + wingShift * 0.65, wingY - 5);
+  ctx.lineTo(-93 + wingShift * 0.65, wingY + 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Right endplate
+  ctx.beginPath();
+  ctx.moveTo(101 + wingShift * 0.65, wingY + 12);
+  ctx.lineTo(98 + wingShift * 0.65, wingY - 5);
+  ctx.lineTo(92 + wingShift * 0.65, wingY - 5);
+  ctx.lineTo(93 + wingShift * 0.65, wingY + 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Crisp top sheen along wing leading edge
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-94 + wingShift * 0.65, wingY + 2);
+  ctx.lineTo(94 + wingShift * 0.65, wingY + 2);
+  ctx.stroke();
+}
+
+/* ==========================================================================
+   1987 FERRARI F40
+   ========================================================================== */
+function drawFerrariF40(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
+  // Ultra-wide 335mm rear race tires
+  drawRearTires(ctx, -96, 60, 36, 36, steer, speedRatio, time);
+
+  // Deep vented lower black diffuser valance
+  ctx.fillStyle = '#121319';
+  ctx.beginPath();
+  ctx.moveTo(-88, -34);
+  ctx.lineTo(88, -34);
+  ctx.lineTo(82, -17);
+  ctx.lineTo(-82, -17);
+  ctx.closePath();
+  ctx.fill();
+
+  // Vertical diffuser strakes
+  ctx.strokeStyle = '#282b36';
+  ctx.lineWidth = 1.6;
+  for (const dx of [-62, -42, 42, 62]) {
+    ctx.beginPath();
+    ctx.moveTo(dx, -32);
+    ctx.lineTo(dx * 0.94, -18);
+    ctx.stroke();
+  }
+
+  // ICONIC F40 TRIPLE CENTER EXHAUSTS (outer twin main pipes + smaller center wastegate pipe)
+  drawExhaustPipe(ctx, -11, -23, 4.4, backfire);
+  drawExhaustPipe(ctx, 0, -23, 3.6, backfire * 0.9);
+  drawExhaustPipe(ctx, 11, -23, 4.4, backfire);
+
+  // Side flank with NACA air duct hint when steering
+  if (Math.abs(steer) > 0.12) {
+    const side = steer > 0 ? -1 : 1;
+    const flankW = Math.abs(steer) * 16;
+    ctx.fillStyle = pal.shade;
+    ctx.beginPath();
+    ctx.moveTo(side * 102, -33);
+    ctx.lineTo(side * (102 + flankW), -45);
+    ctx.lineTo(side * (94 + flankW), -66);
+    ctx.lineTo(side * 92, -64);
+    ctx.closePath();
+    ctx.fill();
+    // Signature dark side NACA intake duct
+    ctx.fillStyle = '#12131a';
+    ctx.beginPath();
+    ctx.moveTo(side * 97, -56);
+    ctx.lineTo(side * (97 + flankW * 0.8), -52);
+    ctx.lineTo(side * (95 + flankW * 0.8), -44);
+    ctx.lineTo(side * 96, -47);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Low, broad Pininfarina rear body + sculpted haunches
+  const bodyGrad = ctx.createLinearGradient(0, -80 + pitch, 0, -28);
+  bodyGrad.addColorStop(0, pal.highlight);
+  bodyGrad.addColorStop(0.28, pal.primary);
+  bodyGrad.addColorStop(1, pal.shade);
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-103, -33);
+  ctx.lineTo(-99, -62 + pitch * 0.5);
+  ctx.lineTo(-86 + shift * 0.35, -73 + pitch * 0.8);
+  ctx.lineTo(86 + shift * 0.35, -73 + pitch * 0.8);
+  ctx.lineTo(99, -62 + pitch * 0.5);
+  ctx.lineTo(103, -33);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sloping Pininfarina cabin + LOUVERED CLEAR LEXAN ENGINE DECK
+  const cabX = shift * 0.65;
+  const cabY = -72 + pitch * 0.85;
+
+  // Body-colored outer rear quarters & roof pillars
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-76 + cabX * 0.45, cabY);
+  ctx.lineTo(-56 + cabX, cabY - 26);
+  ctx.lineTo(56 + cabX, cabY - 26);
+  ctx.lineTo(76 + cabX * 0.45, cabY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Smoked translucent Lexan engine cover panel
+  const lexanGrad = ctx.createLinearGradient(0, cabY - 24, 0, cabY - 1);
+  lexanGrad.addColorStop(0, '#1e2436');
+  lexanGrad.addColorStop(0.5, '#131622');
+  lexanGrad.addColorStop(1, '#0b0d14');
+  ctx.fillStyle = lexanGrad;
+  ctx.beginPath();
+  ctx.moveTo(-46 + cabX * 0.85, cabY - 23);
+  ctx.lineTo(46 + cabX * 0.85, cabY - 23);
+  ctx.lineTo(54 + cabX * 0.55, cabY - 1);
+  ctx.lineTo(-54 + cabX * 0.55, cabY - 1);
+  ctx.closePath();
+  ctx.fill();
+
+  // Twin-turbo red V8 intake plenums & alloy intercooler peeking beneath Lexan!
+  ctx.fillStyle = 'rgba(218, 32, 42, 0.72)';
+  roundRect(ctx, -28 + cabX * 0.68, cabY - 16, 18, 11, 2);
+  ctx.fill();
+  roundRect(ctx, 10 + cabX * 0.68, cabY - 16, 18, 11, 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(180, 195, 220, 0.45)';
+  ctx.fillRect(-7 + cabX * 0.68, cabY - 17, 14, 12);
+
+  // Horizontal Lexan cooling louver slots & glass sheen
+  ctx.strokeStyle = 'rgba(210, 232, 255, 0.32)';
+  ctx.lineWidth = 1.4;
+  for (let ly = -20; ly <= -5; ly += 3.6) {
+    const t = (ly + 23) / 22;
+    const hw = 41 + t * 8;
+    const cx = cabX * (0.85 - t * 0.28);
+    ctx.beginPath();
+    ctx.moveTo(cx - hw, cabY + ly);
+    ctx.lineTo(cx + hw, cabY + ly);
+    ctx.stroke();
+  }
+
+  // Iconic full-width matte-black perforated rear mesh grille panel
+  const fasciaY = -61 + pitch * 0.45;
+  ctx.fillStyle = '#121319';
+  roundRect(ctx, -92, fasciaY, 184, 24, 3);
+  ctx.fill();
+
+  // Subtle mesh texture lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (let my = fasciaY + 4; my < fasciaY + 22; my += 4) {
+    ctx.beginPath();
+    ctx.moveTo(-88, my);
+    ctx.lineTo(88, my);
+    ctx.stroke();
+  }
+
+  // ICONIC QUAD CIRCULAR FERRARI F40 TAILLIGHTS
+  const lightY = fasciaY + 12;
+  const redOuter = braking ? '#ff2a38' : '#d81926';
+  const redCore = braking ? '#ff969e' : '#ff4b57';
+
+  for (const lx of [-76, -56, 56, 76]) {
+    const isOuter = Math.abs(lx) > 65;
+    // Chrome/dark bezel
+    ctx.fillStyle = '#242733';
+    ctx.beginPath();
+    ctx.arc(lx, lightY, 8.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Red lens ring
+    ctx.fillStyle = redOuter;
+    ctx.beginPath();
+    ctx.arc(lx, lightY, 6.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner amber (outer lamps) or bright red core (inner lamps)
+    ctx.fillStyle = isOuter ? '#ffae29' : redCore;
+    ctx.beginPath();
+    ctx.arc(lx, lightY, 3.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (braking) {
+    drawBrakeGlow(ctx, -66, lightY, 30);
+    drawBrakeGlow(ctx, 66, lightY, 30);
+  }
+
+  // Silver Cavallino badge & recessed rear plate
+  ctx.fillStyle = '#eef2fa';
+  ctx.fillRect(-2.5, fasciaY + 3, 5, 7);
+  drawPlate(ctx, 0, fasciaY + 16, 'F40', '#f4f6fc', '#141722');
+
+  // MASSIVE INTEGRATED FERRARI F40 REAR WING!
+  const wingTopY = -98 + pitch * 0.9;
+  const wingShift = shift * 0.5;
+
+  // Wing shadow on rear deck
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+  ctx.fillRect(-88 + wingShift * 0.4, -71 + pitch * 0.8, 176, 7);
+
+  // Tall integrated vertical wing endplates rising straight out of rear fenders
+  ctx.fillStyle = pal.shade;
+  ctx.strokeStyle = pal.highlight;
+  ctx.lineWidth = 1.2;
+  // Left pylon/endplate
+  ctx.beginPath();
+  ctx.moveTo(-98, -62 + pitch * 0.5);
+  ctx.lineTo(-96 + wingShift * 0.65, wingTopY);
+  ctx.lineTo(-84 + wingShift * 0.65, wingTopY);
+  ctx.lineTo(-85, -66 + pitch * 0.65);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Right pylon/endplate
+  ctx.beginPath();
+  ctx.moveTo(98, -62 + pitch * 0.5);
+  ctx.lineTo(96 + wingShift * 0.65, wingTopY);
+  ctx.lineTo(84 + wingShift * 0.65, wingTopY);
+  ctx.lineTo(85, -66 + pitch * 0.65);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Wide flat F40 main aerofoil bridge
+  const wingGrad = ctx.createLinearGradient(0, wingTopY - 2, 0, wingTopY + 11);
+  wingGrad.addColorStop(0, pal.highlight);
+  wingGrad.addColorStop(0.55, pal.primary);
+  wingGrad.addColorStop(1, pal.shade);
+  ctx.fillStyle = wingGrad;
+  roundRect(ctx, -96 + wingShift * 0.65, wingTopY, 192, 11, 2);
+  ctx.fill();
+
+  // Crisp top highlight along wing leading edge
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-92 + wingShift * 0.65, wingTopY + 1.5);
+  ctx.lineTo(92 + wingShift * 0.65, wingTopY + 1.5);
+  ctx.stroke();
+}
+
+/* ==========================================================================
+   1986 BMW M3 (E30)
+   ========================================================================== */
+function drawBmwM3E30(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
+  // Wide DTM-spec rear tires tucked inside boxed E30 M3 arches
+  drawRearTires(ctx, -84, 56, 28, 34, steer, speedRatio, time);
+
+  // Lower black rear apron valance + classic E30 M3 left-offset twin chrome exhausts
+  ctx.fillStyle = '#14161d';
+  roundRect(ctx, -84, -34, 168, 18, 3);
+  ctx.fill();
+  drawExhaustPair(ctx, -56, -21, -43, -21, backfire);
+
+  // Iconic E30 M3 squared-off body with prominent BOXED FLARED REAR FENDERS!
+  const bodyGrad = ctx.createLinearGradient(0, -82 + pitch, 0, -28);
+  bodyGrad.addColorStop(0, pal.highlight);
+  bodyGrad.addColorStop(0.28, pal.primary);
+  bodyGrad.addColorStop(1, pal.shade);
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-94, -32);
+  ctx.lineTo(-92, -58 + pitch * 0.4);
+  // Crisp boxed fender shelf stepping inward to the trunk shoulders!
+  ctx.lineTo(-82, -62 + pitch * 0.5);
+  ctx.lineTo(-78 + shift * 0.35, -77 + pitch * 0.8);
+  ctx.lineTo(78 + shift * 0.35, -77 + pitch * 0.8);
+  ctx.lineTo(82, -62 + pitch * 0.5);
+  ctx.lineTo(92, -58 + pitch * 0.4);
+  ctx.lineTo(94, -32);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp highlight on the iconic boxed fender ledges
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-91, -58 + pitch * 0.4);
+  ctx.lineTo(-82, -62 + pitch * 0.5);
+  ctx.moveTo(91, -58 + pitch * 0.4);
+  ctx.lineTo(82, -62 + pitch * 0.5);
+  ctx.stroke();
+
+  // Upright classic 3-box E30 coupe greenhouse & raised M3 C-pillars
+  const cabX = shift * 0.72;
+  const cabY = -76 + pitch * 0.82;
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-72 + cabX * 0.5, cabY);
+  ctx.lineTo(-56 + cabX, cabY - 36);
+  ctx.lineTo(56 + cabX, cabY - 36);
+  ctx.lineTo(72 + cabX * 0.5, cabY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Tall classic E30 rear window with thin black trim & defroster lines
+  const glassGrad = ctx.createLinearGradient(0, cabY - 33, 0, cabY - 3);
+  glassGrad.addColorStop(0, '#1c2a42');
+  glassGrad.addColorStop(0.55, '#3b587d');
+  glassGrad.addColorStop(1, '#121826');
+  ctx.fillStyle = glassGrad;
+  ctx.strokeStyle = '#151822';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-60 + cabX * 0.58, cabY - 3);
+  ctx.lineTo(-48 + cabX * 0.96, cabY - 31);
+  ctx.lineTo(48 + cabX * 0.96, cabY - 31);
+  ctx.lineTo(60 + cabX * 0.58, cabY - 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Subtle diagonal glass highlight
+  ctx.strokeStyle = 'rgba(215, 240, 255, 0.34)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-26 + cabX * 0.92, cabY - 28);
+  ctx.lineTo(-38 + cabX * 0.65, cabY - 6);
+  ctx.stroke();
+
+  // ICONIC E30 M3 HIGH-DECK DTM REAR WING WITH BLACK EVO GURNEY FLAP!
+  const wingY = -91 + pitch * 0.88;
+  const wingShift = shift * 0.55;
+
+  // Shadow under wing on trunk deck
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+  roundRect(ctx, -74 + wingShift * 0.5, -76 + pitch * 0.8, 148, 6, 2);
+  ctx.fill();
+
+  // Tall outer wing uprights standing on trunk edges
+  ctx.fillStyle = pal.shade;
+  ctx.fillRect(-77 + wingShift * 0.6, wingY + 5, 9, 13);
+  ctx.fillRect(68 + wingShift * 0.6, wingY + 5, 9, 13);
+
+  // Main body-colored E30 M3 horizontal wing plane
+  ctx.fillStyle = pal.highlight;
+  ctx.strokeStyle = pal.shade;
+  ctx.lineWidth = 1.4;
+  roundRect(ctx, -79 + wingShift * 0.6, wingY, 158, 9, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Signature black rubber Sport Evo gurney flap along trailing top edge
+  ctx.fillStyle = '#161820';
+  ctx.fillRect(-77 + wingShift * 0.6, wingY - 2.5, 154, 3.2);
+
+  // Body-colored rear impact bumper with classic black rubber rub strip
+  ctx.fillStyle = pal.shade;
+  roundRect(ctx, -91, -43, 182, 11, 2);
+  ctx.fill();
+  ctx.fillStyle = '#161820';
+  ctx.fillRect(-91, -41, 182, 4.2);
+
+  // Classic E30 rectangular multi-cell taillights
+  const tailY = -62 + pitch * 0.45;
+  const redLight = braking ? '#ff2938' : '#d61b28';
+
+  // Left taillight housing
+  ctx.fillStyle = '#14161e';
+  roundRect(ctx, -83, tailY, 44, 17, 2);
+  ctx.fill();
+  ctx.fillStyle = redLight;
+  ctx.fillRect(-81, tailY + 2, 40, 13);
+  ctx.fillStyle = '#ffa826';
+  ctx.fillRect(-81, tailY + 2, 16, 6.5);
+  ctx.fillStyle = '#eef3fa';
+  ctx.fillRect(-52, tailY + 8.5, 11, 6.5);
+
+  // Right taillight housing
+  ctx.fillStyle = '#14161e';
+  roundRect(ctx, 39, tailY, 44, 17, 2);
+  ctx.fill();
+  ctx.fillStyle = redLight;
+  ctx.fillRect(41, tailY + 2, 40, 13);
+  ctx.fillStyle = '#ffa826';
+  ctx.fillRect(65, tailY + 2, 16, 6.5);
+  ctx.fillStyle = '#eef3fa';
+  ctx.fillRect(41, tailY + 8.5, 11, 6.5);
+
+  // Crisp lens segment grid
+  ctx.strokeStyle = '#14161e';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-81, tailY + 8.5);
+  ctx.lineTo(-41, tailY + 8.5);
+  ctx.moveTo(41, tailY + 8.5);
+  ctx.lineTo(81, tailY + 8.5);
+  ctx.stroke();
+
+  if (braking) {
+    drawBrakeGlow(ctx, -61, tailY + 9, 27);
+    drawBrakeGlow(ctx, 61, tailY + 9, 27);
+  }
+
+  // Center BMW roundel on decklid + M3 tri-color badge on right corner
+  drawBmwRoundel(ctx, 0, tailY - 5, 5.2);
+  ctx.fillStyle = '#38a8ff';
+  ctx.fillRect(44, tailY - 8, 3, 6);
+  ctx.fillStyle = '#1e429f';
+  ctx.fillRect(47, tailY - 8, 3, 6);
+  ctx.fillStyle = '#e5252c';
+  ctx.fillRect(50, tailY - 8, 3, 6);
+
+  // Recessed black E30 license-plate surround & plate
+  ctx.fillStyle = '#14161e';
+  roundRect(ctx, -32, tailY + 1, 64, 16, 2);
+  ctx.fill();
+  drawPlate(ctx, 0, tailY + 9, 'M3-E30', '#f4f6fc', '#141722');
+}
+
+/* ==========================================================================
+   1986 PORSCHE 911 TURBO (930)
+   ========================================================================== */
+function drawPorsche930(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
+  // Wide rear 930 Fuchs-shod rubber under huge flared hips
+  drawRearTires(ctx, -90, 58, 32, 35, steer, speedRatio, time);
+
+  // Lower black rear valance & classic 930 sport dual exhausts
+  ctx.fillStyle = '#14161d';
+  roundRect(ctx, -84, -34, 168, 19, 5);
+  ctx.fill();
+  drawExhaustPair(ctx, -56, -21, -44, -21, backfire);
+  drawExhaustPair(ctx, 44, -21, 56, -21, backfire);
+
+  // Iconic ultra-wide flared 930 rear fender haunches
+  const bodyGrad = ctx.createLinearGradient(0, -84 + pitch, 0, -28);
+  bodyGrad.addColorStop(0, pal.highlight);
+  bodyGrad.addColorStop(0.32, pal.primary);
+  bodyGrad.addColorStop(1, pal.shade);
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-98, -32);
+  ctx.quadraticCurveTo(-101, -56 + pitch * 0.4, -85, -70 + pitch * 0.7);
+  ctx.lineTo(-64 + shift * 0.45, -78 + pitch);
+  ctx.lineTo(64 + shift * 0.45, -78 + pitch);
+  ctx.lineTo(85, -70 + pitch * 0.7);
+  ctx.quadraticCurveTo(101, -56 + pitch * 0.4, 98, -32);
+  ctx.closePath();
+  ctx.fill();
+
+  // Signature black shark-fin stone guard peeking on flank when steering
+  if (Math.abs(steer) > 0.14) {
+    const side = steer > 0 ? -1 : 1;
+    const flankW = Math.abs(steer) * 12;
+    ctx.fillStyle = '#13151b';
+    ctx.beginPath();
+    ctx.moveTo(side * 96, -34);
+    ctx.lineTo(side * (97 + flankW), -40);
+    ctx.lineTo(side * (94 + flankW), -54);
+    ctx.lineTo(side * 94, -50);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Classic narrow 911 greenhouse rising cleanly from wide 930 hips
+  const cabX = shift * 0.74;
+  const cabY = -78 + pitch;
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-60 + cabX * 0.72, cabY);
+  ctx.quadraticCurveTo(-53 + cabX, cabY - 32, -31 + cabX, cabY - 37);
+  ctx.lineTo(31 + cabX, cabY - 37);
+  ctx.quadraticCurveTo(53 + cabX, cabY - 32, 60 + cabX * 0.72, cabY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Steep classic 911 rear window with dark rubber trim
+  const glassGrad = ctx.createLinearGradient(0, cabY - 33, 0, cabY - 3);
+  glassGrad.addColorStop(0, '#19263c');
+  glassGrad.addColorStop(0.55, '#375478');
+  glassGrad.addColorStop(1, '#101622');
+  ctx.fillStyle = glassGrad;
+  ctx.strokeStyle = '#141720';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-48 + cabX * 0.76, cabY - 3);
+  ctx.quadraticCurveTo(-42 + cabX, cabY - 28, -27 + cabX, cabY - 32);
+  ctx.lineTo(27 + cabX, cabY - 32);
+  ctx.quadraticCurveTo(42 + cabX, cabY - 28, 48 + cabX * 0.76, cabY - 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Glass glare streak
+  ctx.strokeStyle = 'rgba(210, 240, 255, 0.34)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-21 + cabX, cabY - 29);
+  ctx.lineTo(-31 + cabX * 0.8, cabY - 7);
+  ctx.stroke();
+
+  // ICONIC 930 BLACK-TRIMMED WHALE-TAIL / TEA-TRAY SPOILER!
+  const tailY = -80 + pitch * 0.88;
+  const tailShift = shift * 0.55;
+
+  // Shadow underneath whale-tail
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  roundRect(ctx, -74 + tailShift * 0.6, tailY + 13, 148, 7, 3);
+  ctx.fill();
+
+  // Thick black rubber outer tea-tray lip (the unmistakable 930 Turbo signature!)
+  ctx.fillStyle = '#161820';
+  ctx.strokeStyle = '#2d3240';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-74 + tailShift * 0.6, tailY + 14);
+  ctx.lineTo(-78 + tailShift * 0.7, tailY + 2);
+  ctx.quadraticCurveTo(-78 + tailShift * 0.7, tailY - 4, -68 + tailShift * 0.7, tailY - 4);
+  ctx.lineTo(68 + tailShift * 0.7, tailY - 4);
+  ctx.quadraticCurveTo(78 + tailShift * 0.7, tailY - 4, 78 + tailShift * 0.7, tailY + 2);
+  ctx.lineTo(74 + tailShift * 0.6, tailY + 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Body-colored inner spoiler tray base
+  ctx.fillStyle = pal.primary;
+  roundRect(ctx, -67 + tailShift * 0.65, tailY + 1, 134, 11, 2);
+  ctx.fill();
+
+  // Center black intercooler intake grille slats
+  ctx.fillStyle = '#101218';
+  roundRect(ctx, -44 + tailShift * 0.65, tailY + 2.5, 88, 8, 2);
+  ctx.fill();
+  ctx.strokeStyle = '#2b3040';
+  ctx.lineWidth = 1.2;
+  for (let gx = -38; gx <= 38; gx += 7.5) {
+    ctx.beginPath();
+    ctx.moveTo(gx + tailShift * 0.65, tailY + 3);
+    ctx.lineTo(gx + tailShift * 0.65, tailY + 10);
+    ctx.stroke();
+  }
+
+  // Classic full-width red Porsche reflector bar + outer taillights
+  const barY = -56 + pitch * 0.42;
+  ctx.fillStyle = braking ? '#ff2938' : '#cf1928';
+  roundRect(ctx, -86, barY, 172, 13, 3);
+  ctx.fill();
+
+  // Amber turn signal corners
+  ctx.fillStyle = '#ffa726';
+  roundRect(ctx, -86, barY, 20, 13, 3);
+  ctx.fill();
+  roundRect(ctx, 66, barY, 20, 13, 3);
+  ctx.fill();
+
+  // Center red reflector strip with PORSCHE lettering
+  ctx.fillStyle = '#8b0d17';
+  ctx.fillRect(-42, barY + 2, 84, 9);
+  ctx.fillStyle = '#ffdce0';
+  ctx.font = 'bold 7.5px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('P O R S C H E', 0, barY + 9);
+
+  if (braking) {
+    drawBrakeGlow(ctx, -56, barY + 6.5, 29);
+    drawBrakeGlow(ctx, 56, barY + 6.5, 29);
+  }
+
+  // Classic 1986 930 black rubber impact bumperettes (overriders) flanking the plate
+  ctx.fillStyle = '#14161e';
+  roundRect(ctx, -36, -42, 11, 14, 2);
+  ctx.fill();
+  roundRect(ctx, 25, -42, 11, 14, 2);
+  ctx.fill();
+
+  // Subtle black lower bumper accent strip
+  ctx.fillStyle = '#181b24';
+  ctx.fillRect(-84, -42, 168, 3.2);
+
+  drawPlate(ctx, 0, -35, '930-T', '#f5f7fc', '#141722');
+}
+
+/* ==========================================================================
+   1988 LOTUS ESPRIT TURBO
+   ========================================================================== */
+function drawLotusEsprit(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
+  // Wide low-slung rear tires
+  drawRearTires(ctx, -90, 58, 32, 33, steer, speedRatio, time);
+
+  // Clean black lower aerodynamic diffuser skirt + dual outboard exhausts
+  ctx.fillStyle = '#14161d';
+  roundRect(ctx, -88, -33, 176, 17, 3);
+  ctx.fill();
+  drawExhaustPair(ctx, -54, -20, 54, -20, backfire);
+
+  // Razor-sharp Stevens/Giugiaro British wedge rear body
+  const bodyGrad = ctx.createLinearGradient(0, -72 + pitch, 0, -28);
+  bodyGrad.addColorStop(0, pal.highlight);
+  bodyGrad.addColorStop(0.25, pal.primary);
+  bodyGrad.addColorStop(1, pal.shade);
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-98, -32);
+  ctx.lineTo(-95, -59 + pitch * 0.45);
+  ctx.lineTo(-84 + shift * 0.35, -70 + pitch * 0.8);
+  ctx.lineTo(84 + shift * 0.35, -70 + pitch * 0.8);
+  ctx.lineTo(95, -59 + pitch * 0.45);
+  ctx.lineTo(98, -32);
+  ctx.closePath();
+  ctx.fill();
+
+  // Wraparound black rubber impact bumper strip
+  ctx.fillStyle = '#181a22';
+  roundRect(ctx, -97, -41, 194, 8, 2);
+  ctx.fill();
+
+  // Low wedge cabin + SIGNATURE FLYING BUTTRESSES + REAR LOUVER SLATS
+  const cabX = shift * 0.66;
+  const cabY = -69 + pitch * 0.82;
+
+  // Main fastback wedge silhouette
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-82 + cabX * 0.38, cabY);
+  ctx.lineTo(-56 + cabX, cabY - 23);
+  ctx.lineTo(56 + cabX, cabY - 23);
+  ctx.lineTo(82 + cabX * 0.38, cabY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Dark recessed central engine bay channel between the flying buttresses
+  ctx.fillStyle = '#10121a';
+  ctx.beginPath();
+  ctx.moveTo(-54 + cabX * 0.48, cabY - 1);
+  ctx.lineTo(-42 + cabX * 0.92, cabY - 21);
+  ctx.lineTo(42 + cabX * 0.92, cabY - 21);
+  ctx.lineTo(54 + cabX * 0.48, cabY - 1);
+  ctx.closePath();
+  ctx.fill();
+
+  // Steeply raked black rear louver slats across the engine bay
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5;
+    const ly = cabY - 19 + t * 16.5;
+    const hw = 39 + t * 11;
+    const cx = cabX * (0.9 - t * 0.4);
+    ctx.fillStyle = '#282d3b';
+    ctx.fillRect(cx - hw, ly, hw * 2, 1.9);
+    ctx.fillStyle = '#08090e';
+    ctx.fillRect(cx - hw, ly + 1.9, hw * 2, 1.2);
+  }
+
+  // Crisp highlighted inner ridges of the Lotus flying buttresses
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-43 + cabX * 0.92, cabY - 21);
+  ctx.lineTo(-56 + cabX * 0.46, cabY - 1);
+  ctx.moveTo(43 + cabX * 0.92, cabY - 21);
+  ctx.lineTo(56 + cabX * 0.46, cabY - 1);
+  ctx.stroke();
+
+  // Subtle integrated Esprit Turbo rear deck lip spoiler
+  const lipY = -68 + pitch * 0.72;
+  ctx.fillStyle = pal.highlight;
+  ctx.strokeStyle = pal.shade;
+  ctx.lineWidth = 1.2;
+  roundRect(ctx, -84 + shift * 0.3, lipY - 3, 168, 5, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Dark recessed rear taillight panel
+  const panelY = -59 + pitch * 0.45;
+  ctx.fillStyle = '#14161e';
+  roundRect(ctx, -91, panelY, 182, 16, 2);
+  ctx.fill();
+
+  // Signature 1988 Esprit Turbo stepped rectangular taillights
+  const redLight = braking ? '#ff2938' : '#d61c29';
+  // Left taillight block
+  ctx.fillStyle = redLight;
+  ctx.fillRect(-87, panelY + 2.5, 44, 11);
+  ctx.fillStyle = '#ffab26';
+  ctx.fillRect(-87, panelY + 2.5, 18, 5.5);
+  ctx.fillStyle = '#f0f4fa';
+  ctx.fillRect(-52, panelY + 3, 9, 5);
+
+  // Right taillight block
+  ctx.fillStyle = redLight;
+  ctx.fillRect(43, panelY + 2.5, 44, 11);
+  ctx.fillStyle = '#ffab26';
+  ctx.fillRect(69, panelY + 2.5, 18, 5.5);
+  ctx.fillStyle = '#f0f4fa';
+  ctx.fillRect(43, panelY + 3, 9, 5);
+
+  // Crisp lens segment dividers
+  ctx.strokeStyle = '#14161e';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-87, panelY + 8);
+  ctx.lineTo(-43, panelY + 8);
+  ctx.moveTo(43, panelY + 8);
+  ctx.lineTo(87, panelY + 8);
+  ctx.stroke();
+
+  if (braking) {
+    drawBrakeGlow(ctx, -65, panelY + 8, 28);
+    drawBrakeGlow(ctx, 65, panelY + 8, 28);
+  }
+
+  // Bold "LOTUS" lettering centered in rear panel + yellow UK plate below bumper
+  ctx.fillStyle = '#eef2fa';
+  ctx.font = 'bold 7.5px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('L O T U S', 0, panelY + 10.5);
+
+  drawPlate(ctx, 0, -35, 'ESPRIT', '#ffd84d', '#141722');
 }
 
 /* ==========================================================================
    SHARED CAR DETAILS
    ========================================================================== */
+
+function drawBmwRoundel(ctx, cx, cy, r) {
+  ctx.save();
+  // Outer black ring with thin chrome rim
+  ctx.fillStyle = '#0d0f14';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#d8e2f0';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  const innerR = r * 0.68;
+  // White quarters
+  ctx.fillStyle = '#f5f8ff';
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Blue quadrants (top-left & bottom-right)
+  ctx.fillStyle = '#1c7ed6';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, innerR, Math.PI, Math.PI * 1.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, innerR, 0, Math.PI * 0.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawExhaustPipe(ctx, ex, ey, radius, backfire) {
+  ctx.fillStyle = '#7b8394';
+  ctx.beginPath();
+  ctx.arc(ex, ey, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#090a0f';
+  ctx.beginPath();
+  ctx.arc(ex, ey, radius * 0.62, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (backfire > 0.05) {
+    const flameR = radius * 2.4 * backfire;
+    const grad = ctx.createRadialGradient(ex, ey, 1, ex, ey + 5, flameR);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.35, '#ffcf40');
+    grad.addColorStop(0.75, '#ff4d1a');
+    grad.addColorStop(1, 'rgba(255, 60, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(ex, ey + 2, flameR, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
 
 function drawRearTires(ctx, leftX, rightX, w, h, steer, speedRatio, time) {
   const treadOffset = (time * speedRatio * 24) % 6;

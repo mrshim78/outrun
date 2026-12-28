@@ -3,14 +3,22 @@
 A mobile-friendly, retro 1986 coastal arcade racing game inspired by classic Sega highway racers, built with pure HTML5 Canvas and procedural Web Audio (zero external dependencies).
 
 ## Period-Correct Supercars
-Choose from three 1986–1988 icons, each with selectable period paint colors, distinct handling physics, and custom-synthesized engine notes:
+Choose from seven 1986–1988 icons, each with 3 selectable period paint colors, distinct rear-chase artwork, unique handling physics, and custom-synthesized engine audio:
 
 - **1986 Ferrari Testarossa Spider** — *Rosso Corsa, Giallo Modena, Bianco Miami*  
   4.9L Flat-12 (390 HP). Iconic black rear louvers, side strakes, and open-top coastal style with balanced handling.
 - **1987 Porsche 959 Komfort** — *Polar Silver, Guards Red, Prussian Blue*  
   2.85L Twin-Turbo Flat-6 AWD (450 HP). Integrated arched hoop wing, full-width taillight bar, turbo blow-off on upshifts, and unmatched cornering & off-road grip.
 - **1988 Lamborghini Countach 5000 QV** — *Giallo Fly, Bianco Polo, Nero Tenebre*  
-  5.2L V12 (455 HP). Sharp Gandini wedge, giant V-wing, massive rear Pirelli tires, highest top speed, and playful tail-out drifts.
+  5.2L V12 (455 HP). Sharp Gandini wedge, flat rear wing with triangular endplates, boxy shoulder intakes, massive 345mm rear Pirelli tires, highest top speed, and playful tail-out drifts.
+- **1987 Ferrari F40** — *Rosso Corsa, Giallo Fly, Nero Daytona*  
+  2.9L Twin-Turbo V8 (471 HP). Massive integrated rear wing, triple center exhausts, louvered Lexan engine deck, quad round taillights, and blistering launch acceleration.
+- **1986 BMW M3 (E30)** — *Henna Red, Alpinweiss, Diamond Black*  
+  2.3L S14 Inline-4 (200 HP). DTM homologation legend with boxed flared fenders, high rear wing with black Evo gurney flap, and razor-sharp Motorsport handling.
+- **1986 Porsche 911 Turbo (930)** — *Guards Red, Black Metallic, Grand Prix White*  
+  3.3L Turbo Flat-6 (300 HP). Wide flared hips, black-trimmed whale-tail spoiler, rear bumperettes, deep boxer growl, and lively tail-out drifts.
+- **1988 Lotus Esprit Turbo** — *Pearl White, Calypso Red, British Racing Green*  
+  2.2L Turbo Inline-4 (215 HP). Sharp British wedge with flying buttresses, rear louver slats, and the sharpest cornering agility in the garage.
 
 ## Branching Highway Route Pyramid
 Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** at highway forks across 6 iconic city & coastal stages:
