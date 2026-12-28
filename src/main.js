@@ -11,6 +11,7 @@ const STORAGE_KEY_BEST = 'outrun86_best_score_v1';
 const STORAGE_KEY_UNIT = 'outrun86_speed_unit_v1';
 const STORAGE_KEY_MUSIC_VOL = 'outrun86_music_vol_v1';
 const STORAGE_KEY_ENGINE = 'outrun86_engine_audio_v1';
+const STORAGE_KEY_DIFFICULTY = 'miatarun_difficulty_v1';
 
 const isCoarsePointer = () =>
   window.matchMedia('(pointer: coarse)').matches ||
@@ -124,6 +125,9 @@ const selectTiltSens = document.getElementById('select-tilt-sens');
 const selectTiltSensVal = document.getElementById('select-tilt-sens-val');
 const btnSelectRecenter = document.getElementById('btn-select-recenter');
 const selectTiltNotice = document.getElementById('select-tilt-notice');
+const btnDiffEasy = document.getElementById('btn-diff-easy');
+const btnDiffMedium = document.getElementById('btn-diff-medium');
+const btnDiffHard = document.getElementById('btn-diff-hard');
 const btnUnitKmh = document.getElementById('btn-unit-kmh');
 const btnUnitMph = document.getElementById('btn-unit-mph');
 const titleHighscoreEl = document.getElementById('title-highscore');
@@ -167,6 +171,7 @@ let selectedCarIndex = 0;
 let selectedColorIndices = CARS.map(() => 0);
 let autoGasEnabled = isCoarsePointer();
 let useMph = loadSpeedUnit() === 'mph';
+let timerDifficulty = loadTimerDifficulty();
 let bestScore = loadBestScore();
 
 let bannerTimeout = null;
@@ -267,6 +272,21 @@ function loadSpeedUnit() {
 function saveSpeedUnit(unit) {
   try {
     localStorage.setItem(STORAGE_KEY_UNIT, unit);
+  } catch (_) {}
+}
+
+function loadTimerDifficulty() {
+  try {
+    const val = localStorage.getItem(STORAGE_KEY_DIFFICULTY);
+    return (val === 'easy' || val === 'hard') ? val : 'medium';
+  } catch (_) {
+    return 'medium';
+  }
+}
+
+function saveTimerDifficulty(level) {
+  try {
+    localStorage.setItem(STORAGE_KEY_DIFFICULTY, level);
   } catch (_) {}
 }
 
@@ -406,6 +426,10 @@ function showBanner(title, sub, durationSec = 1.6, kind = 'checkpoint') {
   hudBanner.className = `hud-banner banner-${kind}`;
   hudBannerTitle.textContent = title;
   hudBannerSub.textContent = sub || '';
+  // Restart pop animation cleanly on rapid consecutive ticks (e.g. 10..1 low-time countdown)
+  hudBanner.style.animation = 'none';
+  void hudBanner.offsetWidth;
+  hudBanner.style.animation = '';
   hudBanner.classList.remove('hidden');
   bannerTimeout = setTimeout(() => {
     hudBanner.classList.add('hidden');
@@ -815,6 +839,10 @@ function buildSelectUI() {
   chkHaptics.addEventListener('change', onHapticsChange);
   chkPauseHaptics.addEventListener('change', onHapticsChange);
 
+  btnDiffEasy.addEventListener('click', () => setTimerDifficulty('easy'));
+  btnDiffMedium.addEventListener('click', () => setTimerDifficulty('medium'));
+  btnDiffHard.addEventListener('click', () => setTimerDifficulty('hard'));
+
   btnUnitKmh.addEventListener('click', () => setSpeedUnit(false));
   btnUnitMph.addEventListener('click', () => setSpeedUnit(true));
   btnHudUnit.addEventListener('click', () => {
@@ -826,8 +854,32 @@ function buildSelectUI() {
   refreshRadioUI();
   syncEngineAudioUI();
   syncAutoGasUI();
+  syncDifficultyUI();
   syncSpeedUnitUI();
   syncMobileControlUI();
+}
+
+function setTimerDifficulty(level) {
+  audio.playClick();
+  haptics.tap();
+  timerDifficulty = (level === 'easy' || level === 'hard') ? level : 'medium';
+  saveTimerDifficulty(timerDifficulty);
+  syncDifficultyUI();
+}
+
+function syncDifficultyUI() {
+  engine.setDifficulty(timerDifficulty);
+  const map = [
+    [btnDiffEasy, 'easy'],
+    [btnDiffMedium, 'medium'],
+    [btnDiffHard, 'hard'],
+  ];
+  for (const [btn, lvl] of map) {
+    if (!btn) continue;
+    const active = timerDifficulty === lvl;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
 }
 
 function showTiltNotice(message, tone = 'warn') {

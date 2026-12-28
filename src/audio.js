@@ -1211,6 +1211,25 @@ export class AudioEngine {
     }
   }
 
+  playLowTimeBeep(secLeft = 10) {
+    if (!this.ensureContext()) return;
+    const t = this.ctx.currentTime;
+    const urgent = secLeft <= 3;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'square';
+    const baseFreq = urgent ? 1180 : 880;
+    osc.frequency.setValueAtTime(baseFreq, t);
+    osc.frequency.setValueAtTime(baseFreq * 1.18, t + 0.045);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(urgent ? 0.11 : 0.075, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    osc.connect(g);
+    g.connect(this.sfxGain);
+    osc.start(t);
+    osc.stop(t + 0.12);
+  }
+
   playClick() {
     if (!this.ensureContext()) return;
     const t = this.ctx.currentTime;
