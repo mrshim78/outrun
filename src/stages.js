@@ -47,7 +47,7 @@ export const STAGES = {
     scenery: {
       left: ['palm', 'palm2', 'cabana', 'billboard_miami', 'billboard_outrun'],
       right: ['palm', 'palm2', 'umbrella', 'lifeguard', 'surfboard'],
-      density: 6,
+      density: 16,
     },
     layout: [
       { type: 'straight', len: 45 },
@@ -93,7 +93,7 @@ export const STAGES = {
     scenery: {
       left: ['palm', 'palm2', 'billboard_miami', 'cabana', 'villa'],
       right: ['palm', 'lifeguard', 'umbrella', 'billboard_synth'],
-      density: 5,
+      density: 15,
     },
     layout: [
       { type: 'straight', len: 35 },
@@ -138,7 +138,7 @@ export const STAGES = {
     scenery: {
       left: ['cactus', 'lamp_neon', 'billboard_vegas', 'mesa_pillar'],
       right: ['cactus', 'lamp_neon', 'billboard_turbo', 'boulder'],
-      density: 5,
+      density: 15,
     },
     layout: [
       { type: 'straight', len: 30 },
@@ -183,7 +183,7 @@ export const STAGES = {
     scenery: {
       left: ['cypress', 'lamp', 'billboard_outrun', 'pine'],
       right: ['lamp', 'cypress', 'billboard_testa', 'pine'],
-      density: 5,
+      density: 15,
     },
     layout: [
       { type: 'straight', len: 30 },
@@ -227,7 +227,7 @@ export const STAGES = {
     scenery: {
       left: ['villa', 'cypress', 'lamp', 'arch', 'billboard_testa'],
       right: ['palm', 'lamp', 'cypress', 'billboard_outrun'],
-      density: 5,
+      density: 15,
     },
     layout: [
       { type: 'straight', len: 30 },
@@ -271,7 +271,7 @@ export const STAGES = {
     scenery: {
       left: ['lamp_neon', 'neon_arch', 'billboard_tokyo', 'lamp_neon'],
       right: ['lamp_neon', 'billboard_synth', 'lamp_neon', 'billboard_turbo'],
-      density: 4,
+      density: 13,
     },
     layout: [
       { type: 'straight', len: 30 },
@@ -468,46 +468,35 @@ export function buildStageRoad(stageId, isFinalStage = false) {
     const seg = segments[i];
     const fw = seg.forkWidth || 1;
 
-    // Curve warning chevrons on the outside of sharp turns
-    if (Math.abs(seg.curve) >= 2.4 && i % 5 === 0) {
-      const outside = seg.curve > 0 ? -(fw + 0.25) : (fw + 0.25);
+    // Curve warning signs on the outside of sharp turns (cleanly spaced)
+    if (Math.abs(seg.curve) >= 2.4 && i % 11 === 0) {
+      const outside = seg.curve > 0 ? -(fw + 0.32) : (fw + 0.32);
       seg.sprites.push({
         type: seg.curve > 0 ? 'chevron_right' : 'chevron_left',
         offset: outside,
-        scale: 0.7,
+        scale: 0.72,
       });
     }
 
+    // Staggered left & right roadside scenery so trees never crowd or strobe into view
     if (i % density === 0) {
       const leftPool = stage.scenery.left;
-      const rightPool = stage.scenery.right;
       const leftType = leftPool[Math.floor(rand() * leftPool.length)];
-      const rightType = rightPool[Math.floor(rand() * rightPool.length)];
-
-      const extraSpreadL = leftType.startsWith('billboard') ? 0.68 : (0.58 + rand() * 1.45);
-      const extraSpreadR = rightType.startsWith('billboard') ? 0.68 : (0.58 + rand() * 1.45);
-
+      const extraSpreadL = leftType.startsWith('billboard') ? 0.72 : (0.65 + rand() * 0.95);
       seg.sprites.push({
         type: leftType,
         offset: -(fw + extraSpreadL),
-        scale: 0.9 + rand() * 0.28,
+        scale: 0.92 + rand() * 0.22,
       });
+    } else if ((i + Math.floor(density / 2)) % density === 0) {
+      const rightPool = stage.scenery.right;
+      const rightType = rightPool[Math.floor(rand() * rightPool.length)];
+      const extraSpreadR = rightType.startsWith('billboard') ? 0.72 : (0.65 + rand() * 0.95);
       seg.sprites.push({
         type: rightType,
         offset: fw + extraSpreadR,
-        scale: 0.9 + rand() * 0.28,
+        scale: 0.92 + rand() * 0.22,
       });
-
-      if (rand() > 0.58) {
-        const bgType = leftPool[Math.floor(rand() * leftPool.length)];
-        if (!bgType.startsWith('billboard') && bgType !== 'arch' && bgType !== 'neon_arch') {
-          seg.sprites.push({
-            type: bgType,
-            offset: (rand() > 0.5 ? 1 : -1) * (fw + 2.4 + rand() * 2.2),
-            scale: 1.0 + rand() * 0.35,
-          });
-        }
-      }
     }
   }
 

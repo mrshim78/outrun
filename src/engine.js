@@ -787,10 +787,14 @@ export class OutRunEngine {
       maxy = seg.p2.screen.y;
     }
 
-    // 3. Back-to-front Sprites & Traffic Cars (properly clipped behind hills!)
+    // 3. Back-to-front Sprites & Traffic Cars (smooth distance fade-in prevents horizon flicker!)
     for (let i = visibleSegments.length - 1; i >= 0; i--) {
       const seg = visibleSegments[i];
-      const scale = seg.p1.screen.scale;
+      const distFromCamera = seg.index - baseIndex;
+      // Smoothly fade distant scenery/cars in over the outer 36 segments so nothing pops or flickers
+      const horizonFade = Math.max(0, Math.min(1, (DRAW_DISTANCE - distFromCamera) / 36));
+      if (horizonFade <= 0.02) continue;
+
       const sx = seg.p1.screen.x;
       const sy = seg.p1.screen.y;
       const sw = seg.p1.screen.w;
@@ -817,13 +821,15 @@ export class OutRunEngine {
         if (sp.type.endsWith('_arch')) {
           const archW = sw * 2.55 * (seg.forkWidth || 1);
           const archH = archW * (spriteObj.h / spriteObj.w);
-          this._drawClippedSprite(ctx, spriteObj.canvas, sx - archW * 0.5, sy - archH, archW, archH, seg.clip);
+          this._drawClippedSprite(ctx, spriteObj.canvas, sx - archW * 0.5, sy - archH, archW, archH, seg.clip, horizonFade);
         } else {
           const destW = sw * (spriteObj.w / 220) * sp.scale;
           const destH = destW * (spriteObj.h / spriteObj.w);
+          // Skip sub-10px horizon specks so distant trees don't strobe on hill crests
+          if (destH < 10) continue;
           const destX = sx + sp.offset * sw - destW * 0.5;
           const destY = sy - destH;
-          this._drawClippedSprite(ctx, spriteObj.canvas, destX, destY, destW, destH, seg.clip);
+          this._drawClippedSprite(ctx, spriteObj.canvas, destX, destY, destW, destH, seg.clip, horizonFade);
         }
       }
 
@@ -838,9 +844,10 @@ export class OutRunEngine {
 
         const destW = cW * (spriteObj.w / 285);
         const destH = destW * (spriteObj.h / spriteObj.w);
+        if (destH < 8) continue;
         const drawX = cX + car.offset * cW - destW * 0.5;
         const drawY = cY - destH;
-        this._drawClippedSprite(ctx, spriteObj.canvas, drawX, drawY, destW, destH, seg.clip);
+        this._drawClippedSprite(ctx, spriteObj.canvas, drawX, drawY, destW, destH, seg.clip, horizonFade);
       }
     }
 
@@ -1015,13 +1022,20 @@ export class OutRunEngine {
     ctx.fill();
   }
 
-  _drawClippedSprite(ctx, img, x, y, w, h, clipY) {
-    if (w < 2 || h < 2) return;
+  _drawClippedSprite(ctx, img, x, y, w, h, clipY, alpha = 1) {
+    if (w < 2 || h < 2 || alpha <= 0.02) return;
     const clipH = Math.max(0, y + h - clipY);
     if (clipH >= h) return;
     const srcH = img.height * (1 - clipH / h);
     const destH = h - clipH;
-    ctx.drawImage(img, 0, 0, img.width, srcH, x, y, w, destH);
+    if (alpha < 0.99) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(img, 0, 0, img.width, srcH, x, y, w, destH);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, 0, 0, img.width, srcH, x, y, w, destH);
+    }
   }
 
   _renderBackdrop(ctx, W, H, horizonY, theme) {

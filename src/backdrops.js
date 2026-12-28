@@ -193,31 +193,11 @@ function buildMiamiBackdrop() {
       ctx.fillRect(wx, wy, 12 + (i % 3) * 8, 2);
     }
 
-    // White sailboats cruising Miami coast
+    // White sailboats cruising Miami coast (clean open turquoise sea — no trees in the water!)
     drawSailboat(ctx, 510, h - 24, 0.9);
     drawSailboat(ctx, 640, h - 20, 1.15);
     drawSailboat(ctx, 1260, h - 25, 0.85);
     drawSailboat(ctx, 1410, h - 19, 1.1);
-
-    // Feathered palm silhouettes along distant Miami shoreline
-    for (const [bx, lean] of [[80, 1], [115, -1], [395, 1], [420, -1], [825, 1], [1110, -1], [1145, 1]]) {
-      const topX = bx + lean * 5;
-      const topY = h - 50;
-      ctx.strokeStyle = '#3d2817';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(bx, h - 28);
-      ctx.quadraticCurveTo(bx + lean * 2, h - 40, topX, topY);
-      ctx.stroke();
-      ctx.strokeStyle = '#187d4e';
-      ctx.lineWidth = 2;
-      for (const a of [-2.7, -2.1, -1.4, -0.7, -0.1, 0.4]) {
-        ctx.beginPath();
-        ctx.moveTo(topX, topY);
-        ctx.quadraticCurveTo(topX + Math.cos(a) * 8, topY + Math.sin(a) * 8 - 3, topX + Math.cos(a) * 14, topY + Math.sin(a) * 12 + 5);
-        ctx.stroke();
-      }
-    }
   });
 
   return { far, near };
