@@ -3,7 +3,7 @@
 A mobile-friendly, retro 1986 Sega *Out Run*-inspired pseudo-3D arcade racing game built with pure HTML5 Canvas and procedural Web Audio (zero external dependencies).
 
 ## Period-Correct Supercars
-Choose from eight 1985–1988 icons, each with 3 selectable period paint colors, distinct rear-chase artwork, unique handling physics, and custom-synthesized engine audio:
+Choose from seven 1986–1988 icons, each with 3 selectable period paint colors, distinct rear-chase artwork, unique handling physics, and custom-synthesized engine audio:
 
 - **1986 Ferrari Testarossa Spider** — *Rosso Corsa, Giallo Modena, Bianco Miami*  
   4.9L Flat-12 (390 HP). Iconic black rear louvers, side strakes, and open-top coastal style with balanced handling.
@@ -19,8 +19,6 @@ Choose from eight 1985–1988 icons, each with 3 selectable period paint colors,
   3.3L Turbo Flat-6 (300 HP). Wide flared hips, black-trimmed whale-tail spoiler, rear bumperettes, deep boxer growl, and lively tail-out drifts.
 - **1988 Lotus Esprit Turbo** — *Pearl White, Calypso Red, British Racing Green*  
   2.2L Turbo Inline-4 (215 HP). Sharp British wedge with flying buttresses, rear louver slats, and the sharpest cornering agility in the garage.
-- **1985 Chevrolet Corvette (C4)** — *Bright Red, Silver Metallic, Dark Blue Metallic*  
-  5.7L TPI V8 (230 HP). Classic American fiberglass muscle with wraparound glass fastback hatch, black beltline trim, quad recessed round taillights, and deep pushrod V8 torque.
 
 ## Branching OutRun Route Pyramid
 Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** at highway forks across 6 iconic city & coastal stages:

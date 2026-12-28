@@ -1,5 +1,5 @@
 /**
- * OUTRUN '86 — Period-Correct 1985–1988 Supercars
+ * OUTRUN '86 — Period-Correct 1986–1988 Supercars
  *
  * 1. 1986 Ferrari Testarossa Spider (Rosso Corsa / Giallo Modena / Bianco Miami)
  * 2. 1987 Porsche 959 Komfort (Polar Silver / Guards Red / Prussian Blue)
@@ -8,7 +8,6 @@
  * 5. 1986 BMW M3 E30 (Henna Red / Alpinweiss / Diamond Black)
  * 6. 1986 Porsche 911 Turbo 930 (Guards Red / Black Metallic / Grand Prix White)
  * 7. 1988 Lotus Esprit Turbo (Pearl White / Calypso Red / British Racing Green)
- * 8. 1985 Chevrolet Corvette C4 (Bright Red / Silver Metallic / Dark Blue Metallic)
  */
 
 export const CARS = [
@@ -338,52 +337,6 @@ export const CARS = [
       turboPitch: 3650,
     },
   },
-  {
-    id: 'corvette',
-    brand: 'CHEVROLET',
-    shortModel: 'CORVETTE C4',
-    name: 'CHEVROLET CORVETTE (C4)',
-    year: 1985,
-    engineSpec: '5.7L TPI V8 • 230 HP • Front-Engine RWD',
-    blurb: 'Pure 1985 American fiberglass muscle. Thundering small-block V8 torque, sleek glass fastback hatch, and iconic quad round taillights.',
-    colors: [
-      { name: 'Bright Red', primary: '#dc1e26', shade: '#8c0d14', highlight: '#ff686e', trim: '#171920' },
-      { name: 'Silver Metallic', primary: '#cfd6e2', shade: '#7b8699', highlight: '#ffffff', trim: '#181b24' },
-      { name: 'Dark Blue Metallic', primary: '#1e3d78', shade: '#0e2046', highlight: '#5d87d6', trim: '#141824' },
-    ],
-    stats: {
-      topSpeedDisplay: 248,
-      speedBar: 74,
-      accelBar: 86,
-      handlingBar: 87,
-      offroadBar: 78,
-    },
-    physics: {
-      maxSpeed: 11700,       // maps to ~248 km/h
-      accel: 4850,           // torquey 5.7L TPI V8 punch
-      braking: 9800,
-      decel: 2450,
-      offRoadDecel: 3650,
-      offRoadLimit: 0.50,
-      handling: 1.48,        // wide planted C4 stance
-      centrifugal: 0.092,
-      driftGrip: 0.90,
-      topKmh: 248,
-    },
-    audio: {
-      type: 'v8muscle',
-      baseFreq: 44,
-      maxFreq: 192,
-      harmonicRatio: 1.5,
-      osc1Wave: 'sawtooth',
-      osc2Wave: 'triangle',
-      osc2Gain: 0.55,
-      subGain: 0.68,
-      filterQ: 2.8,
-      detune: -12,
-      turbo: false,
-    },
-  },
 ];
 
 export function getCarById(id) {
@@ -467,10 +420,8 @@ export function drawPlayerCar(ctx, opts) {
     drawBmwM3E30(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
   } else if (car.id === 'porsche930') {
     drawPorsche930(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
-  } else if (car.id === 'lotus') {
-    drawLotusEsprit(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
   } else {
-    drawCorvetteC4(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
+    drawLotusEsprit(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
   }
 
   ctx.restore();
@@ -1778,264 +1729,6 @@ function drawLotusEsprit(ctx, pal, shift, pitch, braking, speedRatio, backfire, 
   ctx.fillText('L O T U S', 0, panelY + 10.5);
 
   drawPlate(ctx, 0, -35, 'ESPRIT', '#ffd84d', '#141722');
-}
-
-/* ==========================================================================
-   1985 CHEVROLET CORVETTE (C4)
-   ========================================================================== */
-function drawCorvetteC4(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
-  // Wide 255mm Gatorback rear tires prominent beneath tapered aerodynamic C4 fenders
-  drawRearTires(ctx, -98, 64, 34, 34, steer, speedRatio, time);
-
-  // Tucked dark underbody spare-tire carrier shadow
-  ctx.fillStyle = '#11131b';
-  ctx.beginPath();
-  ctx.moveTo(-66, -28);
-  ctx.lineTo(66, -28);
-  ctx.lineTo(54, -16);
-  ctx.lineTo(-54, -16);
-  ctx.closePath();
-  ctx.fill();
-
-  // Classic 1985 C4 dual outboard twin-tip chrome exhausts
-  drawExhaustPair(ctx, -56, -21, -45, -21, backfire);
-  drawExhaustPair(ctx, 45, -21, 56, -21, backfire);
-
-  // Side flank hint with C4 black body-side molding when steering
-  if (Math.abs(steer) > 0.12) {
-    const side = steer > 0 ? -1 : 1;
-    const flankW = Math.abs(steer) * 16;
-    ctx.fillStyle = pal.shade;
-    ctx.beginPath();
-    ctx.moveTo(side * 96, -34);
-    ctx.lineTo(side * (98 + flankW), -44);
-    ctx.lineTo(side * (94 + flankW), -61);
-    ctx.lineTo(side * 90, -63);
-    ctx.closePath();
-    ctx.fill();
-    // Black side rub-strip running along the flank
-    ctx.fillStyle = '#14161e';
-    ctx.beginPath();
-    ctx.moveTo(side * 99, -48);
-    ctx.lineTo(side * (98 + flankW), -53);
-    ctx.lineTo(side * (98 + flankW), -49);
-    ctx.lineTo(side * 99, -44);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  const cabX = shift * 0.68;
-  const deckY = -67 + pitch * 0.78;
-
-  // ICONIC SLEEK C4 WRAPAROUND BUBBLE GLASS FASTBACK HATCH & LOW TARGA HALO
-  // Thin, sleek, arched body-colored targa roof crown hugging the top of the glass
-  ctx.fillStyle = pal.highlight;
-  ctx.beginPath();
-  ctx.moveTo(-42 + cabX, deckY - 26);
-  ctx.quadraticCurveTo(cabX, deckY - 32, 42 + cabX, deckY - 26);
-  ctx.lineTo(46 + cabX * 0.94, deckY - 22);
-  ctx.quadraticCurveTo(cabX, deckY - 26, -46 + cabX * 0.94, deckY - 22);
-  ctx.closePath();
-  ctx.fill();
-
-  // Wide sweeping frameless compound-curved glass dome flowing seamlessly onto the deck
-  const glassGrad = ctx.createLinearGradient(0, deckY - 28, 0, deckY + 2);
-  glassGrad.addColorStop(0, '#101829');
-  glassGrad.addColorStop(0.35, '#2b476e');
-  glassGrad.addColorStop(0.75, '#192a46');
-  glassGrad.addColorStop(1, '#0c111e');
-  ctx.fillStyle = glassGrad;
-  ctx.strokeStyle = '#11131b'; // thin dark ceramic frit edge
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(-76 + cabX * 0.36, deckY + 2);
-  ctx.bezierCurveTo(
-    -74 + cabX * 0.52, deckY - 12,
-    -58 + cabX * 0.85, deckY - 25,
-    -41 + cabX, deckY - 26
-  );
-  ctx.quadraticCurveTo(cabX, deckY - 29, 41 + cabX, deckY - 26);
-  ctx.bezierCurveTo(
-    58 + cabX * 0.85, deckY - 25,
-    74 + cabX * 0.52, deckY - 12,
-    76 + cabX * 0.36, deckY + 2
-  );
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Subtle silhouetted sport-seat headrests visible through the panoramic rear glass
-  ctx.fillStyle = 'rgba(18, 16, 28, 0.55)';
-  roundRect(ctx, -28 + cabX * 0.82, deckY - 16, 16, 12, 4);
-  ctx.fill();
-  roundRect(ctx, 12 + cabX * 0.82, deckY - 16, 16, 12, 4);
-  ctx.fill();
-
-  // Fine horizontal defroster lines across the curved bubble glass
-  ctx.strokeStyle = 'rgba(255, 220, 185, 0.13)';
-  ctx.lineWidth = 0.9;
-  for (let dy = -19; dy <= -4; dy += 4.5) {
-    const t = (dy + 26) / 28;
-    const hw = 40 + Math.sin(t * Math.PI * 0.65) * 30;
-    const cx = cabX * (0.96 - t * 0.55);
-    ctx.beginPath();
-    ctx.moveTo(cx - hw, deckY + dy);
-    ctx.lineTo(cx + hw, deckY + dy);
-    ctx.stroke();
-  }
-
-  // Twin curved panoramic glass shoulder reflections (sells the 3D wraparound C4 dome!)
-  ctx.strokeStyle = 'rgba(215, 240, 255, 0.36)';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(-36 + cabX * 0.92, deckY - 23);
-  ctx.bezierCurveTo(
-    -50 + cabX * 0.78, deckY - 20,
-    -62 + cabX * 0.56, deckY - 11,
-    -66 + cabX * 0.42, deckY - 1
-  );
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(215, 240, 255, 0.22)';
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.moveTo(36 + cabX * 0.92, deckY - 23);
-  ctx.bezierCurveTo(
-    50 + cabX * 0.78, deckY - 20,
-    62 + cabX * 0.56, deckY - 11,
-    66 + cabX * 0.42, deckY - 1
-  );
-  ctx.stroke();
-
-  // LOW, WIDE, SLEEK TAPERED C4 FIBERGLASS REAR BODY & SCULPTED FENDER HIPS
-  const bodyGrad = ctx.createLinearGradient(0, deckY, 0, -24);
-  bodyGrad.addColorStop(0, pal.highlight);
-  bodyGrad.addColorStop(0.24, pal.primary);
-  bodyGrad.addColorStop(0.72, pal.primary);
-  bodyGrad.addColorStop(1, pal.shade);
-
-  ctx.fillStyle = bodyGrad;
-  ctx.beginPath();
-  ctx.moveTo(-84 + shift * 0.25, deckY);
-  ctx.quadraticCurveTo(shift * 0.2, deckY - 3, 84 + shift * 0.25, deckY);
-  // Smooth sculpted outer fender shoulders widening gracefully to the hips
-  ctx.quadraticCurveTo(99, deckY + 6, 102, -47 + pitch * 0.35);
-  // Aerodynamic inward-tapered lower rear valance revealing the wide tires
-  ctx.quadraticCurveTo(100, -34, 78, -26);
-  ctx.quadraticCurveTo(0, -24, -78, -26);
-  ctx.quadraticCurveTo(-100, -34, -102, -47 + pitch * 0.35);
-  ctx.quadraticCurveTo(-99, deckY + 6, -84 + shift * 0.25, deckY);
-  ctx.closePath();
-  ctx.fill();
-
-  // Sculpted upper fender crown highlights (gives low, curved fiberglass volume)
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.44)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-82 + shift * 0.25, deckY + 2);
-  ctx.quadraticCurveTo(shift * 0.2, deckY - 0.5, 82 + shift * 0.25, deckY + 2);
-  ctx.stroke();
-
-  // Subtle wraparound black side-molding end caps only at the far outer rear fender hips
-  ctx.fillStyle = '#15171f';
-  roundRect(ctx, -102, -48 + pitch * 0.35, 10, 4, 1.5);
-  ctx.fill();
-  roundRect(ctx, 92, -48 + pitch * 0.35, 10, 4, 1.5);
-  ctx.fill();
-
-  // ICONIC 1985 C4 CONCAVE INSET TAILLIGHT COVE (sleek tapered trapezoid, clean body-colored lower apron!)
-  const coveTop = -58 + pitch * 0.48;
-  const coveH = 21;
-  const coveGrad = ctx.createLinearGradient(0, coveTop, 0, coveTop + coveH);
-  coveGrad.addColorStop(0, 'rgba(8, 8, 16, 0.46)');
-  coveGrad.addColorStop(0.35, 'rgba(8, 8, 16, 0.16)');
-  coveGrad.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
-  ctx.fillStyle = coveGrad;
-  ctx.beginPath();
-  ctx.moveTo(-89, coveTop);
-  ctx.lineTo(89, coveTop);
-  ctx.lineTo(83, coveTop + coveH);
-  ctx.lineTo(-83, coveTop + coveH);
-  ctx.closePath();
-  ctx.fill();
-
-  // Crisp upper overhang shadow edge of the Kammback cove
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.42)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(-89, coveTop);
-  ctx.lineTo(89, coveTop);
-  ctx.stroke();
-
-  // Subtle bottom crease highlight of the concave cove (clean fiberglass, no black bar!)
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(-83, coveTop + coveH);
-  ctx.lineTo(83, coveTop + coveH);
-  ctx.stroke();
-
-  // BOLD QUAD DEEPLY RECESSED ROUND CORVETTE TAILLIGHTS
-  const lightY = coveTop + 10.5;
-  const redOuter = braking ? '#ff2434' : '#d61624';
-  const redCore = braking ? '#ff9ea6' : '#ff4754';
-
-  for (const lx of [-71, -48, 48, 71]) {
-    // Deep circular body-colored recess pocket with dark upper overhang shadow
-    ctx.fillStyle = pal.shade;
-    ctx.beginPath();
-    ctx.arc(lx, lightY, 9.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(8, 8, 16, 0.65)';
-    ctx.beginPath();
-    ctx.arc(lx, lightY - 1.0, 8.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Bold crimson round Corvette tail lens
-    ctx.fillStyle = redOuter;
-    ctx.beginPath();
-    ctx.arc(lx, lightY + 0.6, 7.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Concentric jewel-ring texture inside lens
-    ctx.strokeStyle = 'rgba(110, 0, 12, 0.48)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(lx, lightY + 0.6, 4.8, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = redCore;
-    ctx.beginPath();
-    ctx.arc(lx, lightY + 0.6, 2.7, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  if (braking) {
-    drawBrakeGlow(ctx, -60, lightY, 32);
-    drawBrakeGlow(ctx, 60, lightY, 32);
-  }
-
-  // Deep central license plate pocket flanked by crisp white reverse lights
-  ctx.fillStyle = 'rgba(10, 12, 20, 0.72)';
-  ctx.beginPath();
-  ctx.moveTo(-33, coveTop + 2);
-  ctx.lineTo(33, coveTop + 2);
-  ctx.lineTo(29, coveTop + coveH - 1.5);
-  ctx.lineTo(-29, coveTop + coveH - 1.5);
-  ctx.closePath();
-  ctx.fill();
-
-  // Twin rectangular white backup lamps flanking the license plate
-  ctx.fillStyle = '#eef4fc';
-  ctx.fillRect(-30, coveTop + 6, 6.5, 9);
-  ctx.fillRect(23.5, coveTop + 6, 6.5, 9);
-
-  drawPlate(ctx, 0, lightY + 0.5, '85-V8', '#f5f7fc', '#141722');
-
-  // Authentic raised "CORVETTE" lettering centered cleanly on the upper rear deck lip above the plate
-  ctx.fillStyle = 'rgba(242, 246, 255, 0.88)';
-  ctx.font = 'bold 6.2px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('C O R V E T T E', 0, coveTop - 2.5);
 }
 
 /* ==========================================================================

@@ -2,7 +2,7 @@
  * OUTRUN '86 — Procedural Web Audio Synthesizer
  *
  * - 3 upbeat 1986 arcade FM/synthwave radio stations (zero external assets!)
- * - Distinct per-car engine harmonics (Flat-12, Twin-Turbo Flat-6, V12, Twin-Turbo V8, S14 Inline-4, Single-Turbo Flat-6, Turbo Inline-4, 5.7L TPI V8)
+ * - Distinct per-car engine harmonics (Flat-12, Twin-Turbo Flat-6, V12, Twin-Turbo V8, S14 Inline-4, Single-Turbo Flat-6, Turbo Inline-4)
  * - Tire screech, turbo blow-off, near-miss chime, countdown, checkpoint, crash SFX
  */
 
