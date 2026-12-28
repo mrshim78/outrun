@@ -57,6 +57,7 @@ const btnHudPause = document.getElementById('btn-hud-pause');
 const hudBanner = document.getElementById('hud-banner');
 const hudBannerTitle = document.getElementById('hud-banner-title');
 const hudBannerSub = document.getElementById('hud-banner-sub');
+const f1StartLamps = Array.from(document.querySelectorAll('#f1-start-lights .f1-lamp'));
 const hudForkPrompt = document.getElementById('hud-fork-prompt');
 const forkLeftPill = hudForkPrompt.querySelector('.fork-left');
 const forkRightPill = hudForkPrompt.querySelector('.fork-right');
@@ -204,6 +205,9 @@ const engine = new OutRunEngine(canvas, audio, {
   },
   onBanner(title, sub, durationSec = 1.6, kind = 'checkpoint') {
     showBanner(title, sub, durationSec, kind);
+  },
+  onCountdownLights(stage) {
+    updateF1StartLights(stage);
   },
   onToast(text) {
     showToast(text);
@@ -419,6 +423,15 @@ function speedUnitLabel() {
 
 function updateTitleHighScore() {
   titleHighscoreEl.textContent = `BEST SCORE: ${String(bestScore).padStart(8, '0')}`;
+}
+
+function updateF1StartLights(stage) {
+  f1StartLamps.forEach((lamp, idx) => {
+    const isLit = idx < 3
+      ? (stage >= idx + 1 && stage <= 3)
+      : (stage === 4);
+    lamp.classList.toggle('lit', isLit);
+  });
 }
 
 function showBanner(title, sub, durationSec = 1.6, kind = 'checkpoint') {

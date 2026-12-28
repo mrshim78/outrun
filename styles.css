@@ -567,6 +567,54 @@ body {
   text-shadow: 0 2px 0 #0c1438, 1px 0 0 #0c1438, -1px 0 0 #0c1438;
 }
 
+/* F1-Style Horizontal Starting Gantry Light Pod (RED - RED - RED - GREEN) */
+.f1-start-lights {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto 10px;
+  padding: 9px 16px;
+  background: linear-gradient(180deg, #1b2236 0%, #0b0f1c 100%);
+  border: 2px solid rgba(226, 232, 240, 0.78);
+  border-radius: 14px;
+  box-shadow: 0 6px 0 #080c18, 0 10px 24px rgba(0, 0, 0, 0.55);
+}
+
+.hud-banner.banner-countdown .f1-start-lights,
+.hud-banner.banner-go .f1-start-lights {
+  display: inline-flex;
+}
+
+.f1-lamp {
+  width: clamp(22px, 4.4vw, 30px);
+  height: clamp(22px, 4.4vw, 30px);
+  border-radius: 50%;
+  border: 2px solid #05070e;
+  position: relative;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.08s ease;
+}
+
+.f1-lamp-red {
+  background: radial-gradient(circle at 35% 35%, #5c1a24, #2a0a10 70%);
+}
+
+.f1-lamp-green {
+  background: radial-gradient(circle at 35% 35%, #164f30, #092214 70%);
+}
+
+.f1-lamp-red.lit {
+  background: radial-gradient(circle at 32% 30%, #ff9ea6 0%, #ff2436 45%, #b80818 100%);
+  box-shadow: 0 0 14px #ff2436, 0 0 28px rgba(255, 36, 54, 0.85), inset 0 0 4px #ffffff;
+  transform: scale(1.08);
+}
+
+.f1-lamp-green.lit {
+  background: radial-gradient(circle at 32% 30%, #b8ffd6 0%, #22f27e 45%, #079e4a 100%);
+  box-shadow: 0 0 16px #22f27e, 0 0 34px rgba(34, 242, 126, 0.92), inset 0 0 5px #ffffff;
+  transform: scale(1.12);
+}
+
 /* Classic Sega Genesis White & Red EXTENDED PLAY! Ribbon */
 .hud-banner.banner-checkpoint {
   padding: 0;
@@ -2199,6 +2247,17 @@ body {
   .hud-banner.banner-countdown .banner-title,
   .hud-banner.banner-go .banner-title {
     font-size: clamp(28px, 8vh, 42px);
+  }
+
+  .f1-start-lights {
+    gap: 8px;
+    padding: 6px 12px;
+    margin-bottom: 6px;
+  }
+
+  .f1-lamp {
+    width: 18px;
+    height: 18px;
   }
 
   .hud-toast {

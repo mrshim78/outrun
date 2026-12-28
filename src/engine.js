@@ -128,7 +128,8 @@ export class OutRunEngine {
     this.topSpeedKmh = 0;
     this.nearMisses = 0;
     this.countdownTimer = 0;
-    this.lastCountdownNum = 4;
+    this.countdownElapsed = 0;
+    this.countdownStage = 0; // 0=all dark, 1=red1, 2=red1+2, 3=red1+2+3, 4=green/GO
 
     // Fork prompt tracking
     this.forkPromptActive = false;
@@ -267,14 +268,16 @@ export class OutRunEngine {
     this.forkPromptActive = false;
 
     this.mode = 'countdown';
-    this.countdownTimer = 2.6;
-    this.lastCountdownNum = 4;
+    this.countdownElapsed = 0;
+    this.countdownStage = 0;
+    this.countdownTimer = 2.65;
 
     this.audio.startEngine(car.audio);
     this.audio.startMusic();
 
     this.callbacks.onStageChange?.(this.stageData.stage, this.stageIndex, [...this.routeIds]);
-    this.callbacks.onBanner?.('GET READY', `${car.year} ${car.brand} ${car.shortModel}`, 1.1, 'countdown');
+    this.callbacks.onCountdownLights?.(0);
+    this.callbacks.onBanner?.('GET READY', `${car.year} ${car.brand} ${car.shortModel}`, 0.9, 'countdown');
   }
 
   setPaused(paused) {
@@ -367,23 +370,34 @@ export class OutRunEngine {
     }
 
     if (this.mode === 'countdown') {
-      this.countdownTimer -= clampedDt;
-      const num = Math.ceil(this.countdownTimer);
-      if (num !== this.lastCountdownNum && num >= 1 && num <= 3) {
-        this.lastCountdownNum = num;
-        this.audio.playCountdown(false);
-        this.callbacks.onBanner?.(`${num}`, 'WATCH THE LIGHTS', 0.8, 'countdown');
+      // Rhythmic F1 starting clock: brief settle -> Red 1 -> Red 2 -> Red 3 -> Green / GO!
+      const F1_BEATS = [0.25, 1.05, 1.85, 2.65];
+      this.countdownElapsed += clampedDt;
+      this.countdownTimer = Math.max(0, F1_BEATS[F1_BEATS.length - 1] - this.countdownElapsed);
+
+      while (
+        this.countdownStage < F1_BEATS.length &&
+        this.countdownElapsed >= F1_BEATS[this.countdownStage]
+      ) {
+        this.countdownStage += 1;
+        if (this.countdownStage <= 3) {
+          const num = 4 - this.countdownStage; // 3, 2, 1
+          this.audio.playCountdown(this.countdownStage);
+          this.callbacks.onCountdownLights?.(this.countdownStage);
+          this.callbacks.onBanner?.(`${num}`, 'WATCH THE LIGHTS', 0.95, 'countdown');
+        } else {
+          this.mode = 'racing';
+          this.audio.playCountdown(4);
+          this.callbacks.onCountdownLights?.(4);
+          this.callbacks.onBanner?.('GO!!', this.stageData.stage.name, 1.05, 'go');
+          break;
+        }
       }
+
       // Allow engine revving during countdown!
       const revving = this.input.gas || this.input.autoGas;
       this.rpm += ((revving ? 0.72 : 0.22) - this.rpm) * clampedDt * 7;
       this.audio.updateEngine(this.rpm, revving, 0, false);
-
-      if (this.countdownTimer <= 0) {
-        this.mode = 'racing';
-        this.audio.playCountdown(true);
-        this.callbacks.onBanner?.('GO!!', this.stageData.stage.name, 1.0, 'go');
-      }
       return;
     }
 
@@ -1207,9 +1221,7 @@ export class OutRunEngine {
     // 3. Back-to-front Sprites & Traffic Cars (continuous distance fade-in, zero flicker!)
     const planeMetrics = this._getPlayerPlaneMetrics(W, H);
     const animToggle = Math.floor(this.elapsed * 5.5) % 2 === 0;
-    const signalPhase = this.mode === 'countdown'
-      ? (this.countdownTimer > 1.7 ? 0 : this.countdownTimer > 0.85 ? 1 : 2)
-      : 3;
+    const signalPhase = this.mode === 'countdown' ? this.countdownStage : 4;
 
     for (let i = spriteSegments.length - 1; i >= 0; i--) {
       const seg = spriteSegments[i];
