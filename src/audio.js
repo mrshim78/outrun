@@ -1011,23 +1011,94 @@ export class AudioEngine {
     osc.stop(t + 0.17);
   }
 
-  playCrash() {
+  playCrash(severity = 'heavy') {
     if (!this.ensureContext() || !this.noiseBuffer) return;
     const t = this.ctx.currentTime;
+    const isHeavy = severity === 'heavy';
+
+    // 1. Metallic crunch / scrape noise burst
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(900, t);
-    lp.frequency.exponentialRampToValueAtTime(140, t + 0.28);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = isHeavy ? 'lowpass' : 'bandpass';
+    filter.frequency.setValueAtTime(isHeavy ? 1150 : 2100, t);
+    filter.frequency.exponentialRampToValueAtTime(isHeavy ? 130 : 620, t + (isHeavy ? 0.36 : 0.2));
+    if (!isHeavy) filter.Q.value = 2.4;
+
     const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.42, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
-    src.connect(lp);
-    lp.connect(g);
+    g.gain.setValueAtTime(isHeavy ? 0.52 : 0.28, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + (isHeavy ? 0.38 : 0.22));
+    src.connect(filter);
+    filter.connect(g);
     g.connect(this.sfxGain);
     src.start(t);
-    src.stop(t + 0.31);
+    src.stop(t + (isHeavy ? 0.4 : 0.24));
+
+    // 2. Low-end impact thump on heavy rear-end / obstacle crashes
+    if (isHeavy) {
+      const thump = this.ctx.createOscillator();
+      const thumpGain = this.ctx.createGain();
+      thump.type = 'triangle';
+      thump.frequency.setValueAtTime(135, t);
+      thump.frequency.exponentialRampToValueAtTime(34, t + 0.18);
+      thumpGain.gain.setValueAtTime(0.45, t);
+      thumpGain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      thump.connect(thumpGain);
+      thumpGain.connect(this.sfxGain);
+      thump.start(t);
+      thump.stop(t + 0.22);
+    }
+
+    // 3. Brief tire chirp / skid squeal
+    const chirp = this.ctx.createOscillator();
+    const chirpGain = this.ctx.createGain();
+    chirp.type = 'sawtooth';
+    chirp.frequency.setValueAtTime(isHeavy ? 880 : 1120, t + 0.02);
+    chirp.frequency.exponentialRampToValueAtTime(isHeavy ? 420 : 720, t + (isHeavy ? 0.26 : 0.14));
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1350;
+    bp.Q.value = 4.5;
+    chirpGain.gain.setValueAtTime(0.001, t);
+    chirpGain.gain.linearRampToValueAtTime(isHeavy ? 0.12 : 0.08, t + 0.03);
+    chirpGain.gain.exponentialRampToValueAtTime(0.001, t + (isHeavy ? 0.28 : 0.16));
+    chirp.connect(bp);
+    bp.connect(chirpGain);
+    chirpGain.connect(this.sfxGain);
+    chirp.start(t + 0.01);
+    chirp.stop(t + (isHeavy ? 0.30 : 0.18));
+  }
+
+  playTrafficHorn(vehicleClass = 'sedan') {
+    if (!this.ensureContext()) return;
+    const t = this.ctx.currentTime + 0.03;
+    const pitches = {
+      compact: [520, 650],
+      sedan: [395, 498],
+      van: [330, 415],
+      truck: [205, 258],
+    };
+    const [f1, f2] = pitches[vehicleClass] || pitches.sedan;
+    const dur = vehicleClass === 'truck' ? 0.38 : 0.26;
+
+    for (const freq of [f1, f2]) {
+      const osc = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(vehicleClass === 'truck' ? 950 : 1450, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.085, t + 0.02);
+      g.gain.setValueAtTime(0.075, t + dur - 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
   }
 
   playVictory() {

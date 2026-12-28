@@ -209,8 +209,8 @@ const engine = new OutRunEngine(canvas, audio, {
   onCheckpoint() {
     haptics.checkpoint();
   },
-  onCollision() {
-    haptics.collision();
+  onCollision(severity) {
+    haptics.collision(severity);
   },
   onForkPrompt(visible, leftLabel = '', rightLabel = '', selected = 'left') {
     if (!visible) {

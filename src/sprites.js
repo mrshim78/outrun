@@ -1159,10 +1159,10 @@ export function createSpriteLibrary() {
 }
 
 export const TRAFFIC_TYPES = [
-  { sprite: 'traffic_beetle_blue', speed: 0.36, width: 0.34 },
-  { sprite: 'traffic_beetle_mint', speed: 0.34, width: 0.34 },
-  { sprite: 'traffic_sedan_white', speed: 0.44, width: 0.38 },
-  { sprite: 'traffic_sedan_orange', speed: 0.47, width: 0.38 },
-  { sprite: 'traffic_van', speed: 0.32, width: 0.40 },
-  { sprite: 'traffic_truck', speed: 0.27, width: 0.44 },
+  { sprite: 'traffic_beetle_blue', vehicleClass: 'compact', speed: 0.36, width: 0.30, visualScale: 0.90 },
+  { sprite: 'traffic_beetle_mint', vehicleClass: 'compact', speed: 0.34, width: 0.30, visualScale: 0.90 },
+  { sprite: 'traffic_sedan_white', vehicleClass: 'sedan', speed: 0.44, width: 0.34, visualScale: 1.02 },
+  { sprite: 'traffic_sedan_orange', vehicleClass: 'sedan', speed: 0.47, width: 0.34, visualScale: 1.02 },
+  { sprite: 'traffic_van', vehicleClass: 'van', speed: 0.32, width: 0.38, visualScale: 1.14 },
+  { sprite: 'traffic_truck', vehicleClass: 'truck', speed: 0.27, width: 0.42, visualScale: 1.28 },
 ];

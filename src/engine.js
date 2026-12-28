@@ -65,6 +65,13 @@ export class OutRunEngine {
     this.invulnTimer = 0;
     this.shakeTimer = 0;
     this.shakeAmp = 0;
+    this.impactFlashTimer = 0;
+    this.impactFlashMax = 0.28;
+    this.impactFlashSeverity = 'heavy';
+    this.wobbleTimer = 0;
+    this.wobbleDuration = 0.65;
+    this.wobbleAmp = 0;
+    this.wobbleDir = 1;
     this.driftIntensity = 0;
 
     // Race scoring & timer
@@ -156,6 +163,9 @@ export class OutRunEngine {
     this.backfireTimer = 0;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
+    this.impactFlashTimer = 0;
+    this.wobbleTimer = 0;
+    this.wobbleAmp = 0;
     this.driftIntensity = 0;
 
     this.timeLeft = 65;
@@ -216,11 +226,16 @@ export class OutRunEngine {
       this.traffic.push({
         z,
         offset: lane,
-        targetOffset: lane,
+        baseOffset: lane,
         speed: spec.speed * 11500,
         sprite: spec.sprite,
+        vehicleClass: spec.vehicleClass || 'sedan',
         width: spec.width,
+        visualScale: spec.visualScale || 1.0,
         nearMissAwarded: false,
+        hitTimer: 0,
+        hitSwerveVel: 0,
+        hitBoostTimer: 0,
       });
     }
     this._rebuildSegmentCars();
@@ -427,6 +442,13 @@ export class OutRunEngine {
     if (this.backfireTimer > 0) this.backfireTimer = Math.max(0, this.backfireTimer - clampedDt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - clampedDt);
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - clampedDt);
+    if (this.impactFlashTimer > 0) this.impactFlashTimer = Math.max(0, this.impactFlashTimer - clampedDt);
+    if (this.wobbleTimer > 0) {
+      this.wobbleTimer = Math.max(0, this.wobbleTimer - clampedDt);
+      if (this.wobbleAmp > 0.45 && speedRatio > 0.25 && Math.random() < clampedDt * 28) {
+        this._spawnWheelParticle('rgba(235, 240, 255, 0.72)', 2);
+      }
+    }
 
     // Update audio (realistic per-car engine + turbo spool + high-speed wind rush)
     this.audio.updateEngine(this.rpm, isGas, offRoad ? 0.15 : this.driftIntensity, false, speedRatio);
@@ -434,12 +456,19 @@ export class OutRunEngine {
     // Update Traffic AI + Collisions + Near Misses
     this._updateTraffic(clampedDt, playerSegIdx, speedRatio);
 
-    // Roadside solid obstacle soft bump check (only when genuinely off in the sand/props)
-    if (Math.abs(this.playerX) > roadLimit + 0.22 && this.invulnTimer <= 0) {
+    // Roadside solid obstacle collision check (only when genuinely off in the sand/props)
+    if (Math.abs(this.playerX) > roadLimit + 0.20 && this.invulnTimer <= 0) {
       for (const sp of playerSeg.sprites) {
         if (sp.type.endsWith('_arch') || sp.type === 'fork_post') continue;
-        if (Math.abs(this.playerX - sp.offset) < 0.22) {
-          this._triggerCrash(0.68, sp.offset > this.playerX ? -0.28 : 0.28);
+        if (Math.abs(this.playerX - sp.offset) < 0.24) {
+          const kickDir = sp.offset > this.playerX ? -1 : 1;
+          this._triggerCrash({
+            severity: 'heavy',
+            speedKeepRatio: 0.56,
+            lateralKick: kickDir * 0.34,
+            label: 'CRASH!',
+            debrisColor: this.stageData.stage.theme.grassLight,
+          });
           break;
         }
       }
@@ -491,16 +520,49 @@ export class OutRunEngine {
     this._updateTraffic(dt, idx, 0.5, true);
   }
 
+  _getPlayerPlaneMetrics(W = this.width, H = this.height) {
+    const isPortrait = H > W;
+    const carYFrac = isPortrait ? 0.80 : 0.88;
+    const horizonFrac = isPortrait ? 0.44 : 0.48;
+    const verticalRatio = Math.max(0.45, (carYFrac - horizonFrac) / 0.5);
+    const cWAtCar = (verticalRatio / CAMERA_HEIGHT) * ROAD_WIDTH * W * 0.5;
+    const heroW = 200 * this._getPlayerCarScale();
+    const playerZOffset = (CAMERA_HEIGHT * CAMERA_DEPTH) / verticalRatio;
+    return { cWAtCar, heroW, playerZOffset, carY: H * carYFrac };
+  }
+
   _updateTraffic(dt, playerSegIdx, speedRatio, passive = false) {
-    // Match visual car position slightly ahead of camera
-    const playerZ = this.position + 1080;
+    const metrics = this._getPlayerPlaneMetrics();
+    const playerZ = this.position + metrics.playerZOffset;
     const trackLen = this.stageData.trackLength;
 
     for (const car of this.traffic) {
-      car.z += car.speed * dt;
+      // Traffic forward motion (with brief momentum transfer if recently rear-ended)
+      let moveSpeed = car.speed;
+      if (car.hitBoostTimer > 0) {
+        car.hitBoostTimer = Math.max(0, car.hitBoostTimer - dt);
+        moveSpeed += 4200 * (car.hitBoostTimer / 0.45);
+      }
+      car.z += moveSpeed * dt;
+
+      // Visible bumped traffic car swerve reaction & smooth recovery into its lane
+      if (car.hitTimer > 0) {
+        car.hitTimer = Math.max(0, car.hitTimer - dt);
+      }
+      if (Math.abs(car.hitSwerveVel) > 0.005 || Math.abs(car.offset - car.baseOffset) > 0.005) {
+        car.offset += car.hitSwerveVel * dt;
+        car.hitSwerveVel *= Math.max(0, 1 - dt * 5.2);
+        car.offset += (car.baseOffset - car.offset) * Math.min(1, dt * 2.1);
+        car.offset = Math.max(-0.92, Math.min(0.92, car.offset));
+      }
+
       if (car.z > trackLen + SEGMENT_LENGTH * 20) {
         car.z = SEGMENT_LENGTH * 28;
         car.nearMissAwarded = false;
+        car.hitTimer = 0;
+        car.hitBoostTimer = 0;
+        car.hitSwerveVel = 0;
+        car.offset = car.baseOffset;
       }
 
       if (passive) continue;
@@ -508,21 +570,38 @@ export class OutRunEngine {
       const dz = car.z - playerZ;
       const dx = Math.abs(car.offset - this.playerX);
 
-      // Fair, crisp collision box so clean lane passes never phantom-hit
-      if (dz > -70 && dz < 135 && dx < (car.width * 0.36 + 0.14)) {
+      // Exact visual-aligned horizontal hit threshold based on normalized traffic scale
+      const visualHitDx = (metrics.heroW * (1 + car.visualScale) * 0.43) / metrics.cWAtCar;
+      const hitDx = Math.max(0.18, Math.min(0.56, visualHitDx));
+      const directDx = hitDx * 0.56;
+
+      if (dz > -95 && dz < 145 && dx < hitDx) {
         if (this.invulnTimer <= 0) {
-          const pushDir = this.playerX < car.offset ? -0.24 : 0.24;
-          this._triggerCrash(0.72, pushDir);
-          // Push traffic car cleanly past so you never chain-bump the same car
-          car.z += 520;
+          const closingSpeed = Math.max(0, this.speed - car.speed);
+          const isDirectRearEnd = dx < directDx && closingSpeed > 2200;
+          const severity = isDirectRearEnd ? 'heavy' : 'scrape';
+          const awayFromCar = this.playerX <= car.offset ? -1 : 1;
+
+          // Visible reaction on the bumped traffic car (swerves away + flashes brake/hazard lights + lurches cleanly ahead)
+          car.hitTimer = isDirectRearEnd ? 1.25 : 0.85;
+          car.hitSwerveVel = -awayFromCar * (isDirectRearEnd ? 1.45 : 0.95);
+          car.hitBoostTimer = isDirectRearEnd ? 0.45 : 0.25;
+          car.z += isDirectRearEnd ? 115 : 65;
+
+          this.audio.playTrafficHorn(car.vehicleClass);
+          this._triggerCrash({
+            severity,
+            speedKeepRatio: isDirectRearEnd ? 0.52 : 0.80,
+            lateralKick: awayFromCar * (isDirectRearEnd ? 0.28 : 0.22),
+            label: isDirectRearEnd ? 'CRASH!' : 'SCRAPE!',
+          });
         }
       } else if (
         !car.nearMissAwarded &&
-        dz < -60 && dz > -340 &&
-        dx < (car.width * 0.5 + 0.44) &&
+        dz < -75 && dz > -340 &&
+        dx < (hitDx + 0.34) &&
         speedRatio > 0.50
       ) {
-        // Close call bonus!
         car.nearMissAwarded = true;
         this.nearMisses += 1;
         this.score += 500;
@@ -535,27 +614,60 @@ export class OutRunEngine {
     this._rebuildSegmentCars();
   }
 
-  _triggerCrash(speedKeepRatio, lateralKick) {
+  _triggerCrash(opts) {
+    const {
+      severity = 'heavy',
+      speedKeepRatio = 0.56,
+      lateralKick = 0.26,
+      label = 'CRASH!',
+      debrisColor = null,
+    } = opts;
+    const isHeavy = severity === 'heavy';
+
     this.speed *= speedKeepRatio;
     this.playerX += lateralKick;
-    this.invulnTimer = 1.4;
-    this.shakeTimer = 0.24;
-    this.shakeAmp = 7;
-    this.audio.playCrash();
-    this.callbacks.onCollision?.();
+    this.invulnTimer = isHeavy ? 1.15 : 0.78;
+    this.shakeTimer = isHeavy ? 0.34 : 0.18;
+    this.shakeAmp = isHeavy ? 12 : 6;
+    this.impactFlashTimer = isHeavy ? 0.32 : 0.20;
+    this.impactFlashMax = this.impactFlashTimer;
+    this.impactFlashSeverity = severity;
 
-    for (let i = 0; i < 16; i++) {
+    // Damped skid/spin-out sway animation on the player car (always visible, never blinks!)
+    this.wobbleDuration = isHeavy ? 0.72 : 0.36;
+    this.wobbleTimer = this.wobbleDuration;
+    this.wobbleAmp = isHeavy ? 0.82 : 0.38;
+    this.wobbleDir = lateralKick >= 0 ? 1 : -1;
+
+    this.audio.playCrash(severity);
+    this.callbacks.onCollision?.(severity);
+    if (label) {
+      this.callbacks.onToast?.(label);
+    }
+
+    const baseY = this.height * (this.height > this.width ? 0.79 : 0.86);
+    const sparkCount = isHeavy ? 26 : 14;
+    for (let i = 0; i < sparkCount; i++) {
+      const isDebris = isHeavy && i % 4 === 0;
       this.particles.push({
-        x: this.width * 0.5 + (Math.random() - 0.5) * 90,
-        y: this.height * 0.80 + (Math.random() - 0.5) * 30,
-        vx: (Math.random() - 0.5) * 380,
-        vy: -120 - Math.random() * 240,
-        size: 3 + Math.random() * 4,
-        color: i % 2 === 0 ? '#ffd447' : '#ff4d2e',
-        life: 0.45 + Math.random() * 0.25,
-        maxLife: 0.7,
-        gravity: 560,
+        x: this.width * 0.5 + (Math.random() - 0.5) * 95,
+        y: baseY - 12 + (Math.random() - 0.5) * 32,
+        vx: (Math.random() - 0.5) * (isHeavy ? 460 : 320) + lateralKick * 280,
+        vy: -130 - Math.random() * (isHeavy ? 290 : 180),
+        size: isDebris ? (4 + Math.random() * 4) : (2.5 + Math.random() * 3.5),
+        color: isDebris
+          ? (debrisColor || '#262936')
+          : (i % 2 === 0 ? '#ffe047' : '#ff5529'),
+        life: (isHeavy ? 0.52 : 0.34) + Math.random() * 0.24,
+        maxLife: isHeavy ? 0.76 : 0.58,
+        gravity: 620,
+        isConfetti: isDebris,
+        spin: Math.random() * Math.PI * 2,
       });
+    }
+
+    if (isHeavy) {
+      this._spawnWheelParticle('rgba(235, 240, 255, 0.78)', 6);
     }
   }
 
@@ -848,7 +960,8 @@ export class OutRunEngine {
         }
       }
 
-      // Traffic vehicles in this segment
+      // Traffic vehicles in this segment (normalized proportionally against hero car width!)
+      const planeMetrics = this._getPlayerPlaneMetrics(W, H);
       for (const car of seg.cars) {
         const spriteObj = this.sprites[car.sprite];
         if (!spriteObj) continue;
@@ -857,11 +970,27 @@ export class OutRunEngine {
         const cY = seg.p1.screen.y + (seg.p2.screen.y - seg.p1.screen.y) * pct;
         const cW = seg.p1.screen.w + (seg.p2.screen.w - seg.p1.screen.w) * pct;
 
-        const destW = cW * (spriteObj.w / 285);
+        const destW = (cW / planeMetrics.cWAtCar) * planeMetrics.heroW * (car.visualScale || 1.0);
         const destH = destW * (spriteObj.h / spriteObj.w);
-        const drawX = cX + car.offset * cW - destW * 0.5;
+        const jitterX = car.hitTimer > 0 ? Math.sin(this.elapsed * 48) * destW * 0.03 * Math.min(1, car.hitTimer) : 0;
+        const drawX = cX + car.offset * cW - destW * 0.5 + jitterX;
         const drawY = cY - destH;
         this._drawClippedSprite(ctx, spriteObj.canvas, drawX, drawY, destW, destH, seg.clip, horizonFade);
+
+        // Bumped traffic vehicle flashing brake & hazard lights reaction!
+        if (car.hitTimer > 0 && destW > 18 && drawY + destH * 0.65 < seg.clip) {
+          const pulse = Math.floor(this.elapsed * 14) % 2 === 0;
+          ctx.save();
+          ctx.globalAlpha = horizonFade * Math.min(1, car.hitTimer) * (pulse ? 0.92 : 0.5);
+          ctx.fillStyle = pulse ? '#ff2438' : '#ffaa24';
+          const lightY = drawY + destH * 0.64;
+          const lightR = Math.max(3, destW * 0.085);
+          ctx.beginPath();
+          ctx.arc(drawX + destW * 0.20, lightY, lightR, 0, Math.PI * 2);
+          ctx.arc(drawX + destW * 0.80, lightY, lightR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
 
@@ -873,7 +1002,7 @@ export class OutRunEngine {
       this._renderSpeedLines(ctx, W, H, (speedRatio - 0.78) / 0.22);
     }
 
-    // 6. Player Supercar! (Always solid & visible — never blinks/vanishes on bump)
+    // 6. Player Supercar! (Always solid & visible — with damped skid wobble on impact!)
     {
       const carScale = this._getPlayerCarScale();
       const carY = H * (H > W ? 0.80 : 0.88);
@@ -882,13 +1011,22 @@ export class OutRunEngine {
         ? Math.sin(this.elapsed * (offRoad ? 48 : 26)) * (offRoad ? 3.5 : 1.1) * speedRatio
         : 0;
 
+      let wobbleSteer = 0;
+      let wobbleX = 0;
+      if (this.wobbleTimer > 0) {
+        const t = this.wobbleTimer / Math.max(0.01, this.wobbleDuration);
+        const osc = Math.sin((1 - t) * Math.PI * 3.5) * t;
+        wobbleSteer = this.wobbleDir * this.wobbleAmp * osc;
+        wobbleX = wobbleSteer * 18 * carScale;
+      }
+
       drawPlayerCar(ctx, {
         car: this.car,
         colorIndex: this.colorIndex,
-        x: W * 0.5,
+        x: W * 0.5 + wobbleX,
         y: carY,
         scale: carScale,
-        steer: this.steerVisual,
+        steer: Math.max(-1.25, Math.min(1.25, this.steerVisual + wobbleSteer)),
         hill: this.hillOffset,
         braking: (this.mode === 'racing' && this.input.brake) || ((this.mode === 'finished' || this.mode === 'timeout') && this.speed > 400),
         speedRatio,
@@ -896,6 +1034,21 @@ export class OutRunEngine {
         backfire: this.backfireTimer / 0.22,
         time: this.elapsed,
       });
+    }
+
+    // 6b. Screen-edge impact vignette flash (red on heavy crash, amber on scrape)
+    if (this.impactFlashTimer > 0) {
+      const alpha = (this.impactFlashTimer / Math.max(0.01, this.impactFlashMax)) *
+        (this.impactFlashSeverity === 'heavy' ? 0.48 : 0.30);
+      const rgb = this.impactFlashSeverity === 'heavy' ? '255, 36, 56' : '255, 178, 42';
+      const edgeGrad = ctx.createRadialGradient(
+        W * 0.5, H * 0.5, Math.min(W, H) * 0.26,
+        W * 0.5, H * 0.5, Math.max(W, H) * 0.72
+      );
+      edgeGrad.addColorStop(0, `rgba(${rgb}, 0)`);
+      edgeGrad.addColorStop(1, `rgba(${rgb}, ${alpha.toFixed(3)})`);
+      ctx.fillStyle = edgeGrad;
+      ctx.fillRect(0, 0, W, H);
     }
 
     // 7. Animated waving F1 Checkered Flags during victory roll-out!
