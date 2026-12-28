@@ -2,7 +2,7 @@
  * OUTRUN '86 — Procedural Web Audio Synthesizer
  *
  * - 3 upbeat 1986 arcade FM/synthwave radio stations (zero external assets!)
- * - Distinct per-car engine harmonics (Flat-12, Twin-Turbo Flat-6, V12)
+ * - Distinct per-car engine harmonics (Flat-12, Twin-Turbo Flat-6, V12, Twin-Turbo V8, Inline-6, Single-Turbo Flat-6, Turbo Inline-4)
  * - Tire screech, turbo blow-off, near-miss chime, countdown, checkpoint, crash SFX
  */
 
@@ -117,6 +117,8 @@ export class AudioEngine {
     this.engineSub = null;
     this.engineGain = null;
     this.engineFilter = null;
+    this.turboOsc = null;
+    this.turboGain = null;
     this.screechSource = null;
     this.screechGain = null;
     this.carAudioCfg = null;
@@ -342,24 +344,27 @@ export class AudioEngine {
     this.engineFilter = this.ctx.createBiquadFilter();
     this.engineGain = this.ctx.createGain();
 
-    this.engineOsc1.type = 'sawtooth';
-    this.engineOsc2.type = carAudioCfg.type === 'flat12' ? 'triangle' : 'sawtooth';
+    this.engineOsc1.type = carAudioCfg.osc1Wave || 'sawtooth';
+    this.engineOsc2.type = carAudioCfg.osc2Wave || (carAudioCfg.type === 'flat12' ? 'triangle' : 'sawtooth');
     this.engineSub.type = 'sine';
 
     this.engineOsc1.frequency.setValueAtTime(carAudioCfg.baseFreq, now);
     this.engineOsc2.frequency.setValueAtTime(carAudioCfg.baseFreq * carAudioCfg.harmonicRatio, now);
     this.engineSub.frequency.setValueAtTime(carAudioCfg.baseFreq * 0.5, now);
+    if (carAudioCfg.detune) {
+      this.engineOsc2.detune.setValueAtTime(carAudioCfg.detune, now);
+    }
 
     this.engineFilter.type = 'lowpass';
     this.engineFilter.frequency.setValueAtTime(360, now);
-    this.engineFilter.Q.value = 3.2;
+    this.engineFilter.Q.value = carAudioCfg.filterQ ?? 3.2;
 
     this.engineGain.gain.setValueAtTime(0.08, now);
 
     const osc2Gain = this.ctx.createGain();
-    osc2Gain.gain.value = 0.45;
+    osc2Gain.gain.value = carAudioCfg.osc2Gain ?? 0.45;
     const subGain = this.ctx.createGain();
-    subGain.gain.value = 0.4;
+    subGain.gain.value = carAudioCfg.subGain ?? 0.4;
 
     this.engineOsc1.connect(this.engineFilter);
     this.engineOsc2.connect(osc2Gain);
@@ -372,6 +377,18 @@ export class AudioEngine {
     this.engineOsc1.start(now);
     this.engineOsc2.start(now);
     this.engineSub.start(now);
+
+    // Subtle continuous turbocharger spool whine for forced-induction supercars
+    if (carAudioCfg.turbo) {
+      this.turboOsc = this.ctx.createOscillator();
+      this.turboOsc.type = 'sine';
+      this.turboOsc.frequency.setValueAtTime((carAudioCfg.turboPitch || 3400) * 0.42, now);
+      this.turboGain = this.ctx.createGain();
+      this.turboGain.gain.setValueAtTime(0.0001, now);
+      this.turboOsc.connect(this.turboGain);
+      this.turboGain.connect(this.sfxGain);
+      this.turboOsc.start(now);
+    }
 
     // Tire screech loop
     if (this.noiseBuffer) {
@@ -400,21 +417,32 @@ export class AudioEngine {
 
     if (isPaused) {
       this.engineGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      if (this.turboGain) this.turboGain.gain.setTargetAtTime(0.0001, now, 0.04);
       if (this.screechGain) this.screechGain.gain.setTargetAtTime(0.0001, now, 0.04);
       return;
     }
 
     const cfg = this.carAudioCfg;
-    const freq = cfg.baseFreq + (cfg.maxFreq - cfg.baseFreq) * Math.max(0, Math.min(1.08, rpmRatio));
+    const clampedRpm = Math.max(0, Math.min(1.08, rpmRatio));
+    const freq = cfg.baseFreq + (cfg.maxFreq - cfg.baseFreq) * clampedRpm;
     this.engineOsc1.frequency.setTargetAtTime(freq, now, 0.035);
     this.engineOsc2.frequency.setTargetAtTime(freq * cfg.harmonicRatio, now, 0.035);
     this.engineSub.frequency.setTargetAtTime(freq * 0.5, now, 0.035);
 
-    const cutoff = 280 + rpmRatio * 1350 + (throttle ? 320 : 0);
+    const cutoff = 280 + clampedRpm * 1350 + (throttle ? 320 : 0);
     this.engineFilter.frequency.setTargetAtTime(cutoff, now, 0.04);
 
-    const vol = 0.075 + rpmRatio * 0.095 + (throttle ? 0.035 : 0);
+    const vol = 0.075 + clampedRpm * 0.095 + (throttle ? 0.035 : 0);
     this.engineGain.gain.setTargetAtTime(vol, now, 0.04);
+
+    if (this.turboOsc && this.turboGain) {
+      const baseTurbo = cfg.turboPitch || 3400;
+      const spoolPitch = baseTurbo * (0.38 + clampedRpm * 0.62);
+      const boostActive = throttle && clampedRpm > 0.42;
+      const spoolVol = boostActive ? Math.min(0.022, (clampedRpm - 0.42) * 0.036) : 0.0001;
+      this.turboOsc.frequency.setTargetAtTime(spoolPitch, now, 0.06);
+      this.turboGain.gain.setTargetAtTime(spoolVol, now, 0.08);
+    }
 
     if (this.screechGain) {
       const screechVol = driftIntensity > 0.25 ? Math.min(0.14, (driftIntensity - 0.25) * 0.2) : 0.0001;
@@ -424,7 +452,7 @@ export class AudioEngine {
 
   stopEngine() {
     this.engineRunning = false;
-    const nodes = [this.engineOsc1, this.engineOsc2, this.engineSub, this.screechSource];
+    const nodes = [this.engineOsc1, this.engineOsc2, this.engineSub, this.turboOsc, this.screechSource];
     for (const n of nodes) {
       if (n) {
         try { n.stop(); } catch (_) {}
@@ -434,6 +462,8 @@ export class AudioEngine {
     this.engineOsc1 = null;
     this.engineOsc2 = null;
     this.engineSub = null;
+    this.turboOsc = null;
+    this.turboGain = null;
     this.screechSource = null;
     this.engineGain = null;
     this.screechGain = null;
@@ -446,12 +476,13 @@ export class AudioEngine {
   playTurboBlowoff() {
     if (!this.ctx || !this.noiseBuffer) return;
     const t = this.ctx.currentTime;
+    const startPitch = this.carAudioCfg?.turboPitch || 3400;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
     const bp = this.ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(3400, t);
-    bp.frequency.exponentialRampToValueAtTime(1400, t + 0.16);
+    bp.frequency.setValueAtTime(startPitch, t);
+    bp.frequency.exponentialRampToValueAtTime(Math.max(1100, startPitch * 0.42), t + 0.16);
     bp.Q.value = 4;
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.12, t);

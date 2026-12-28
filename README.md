@@ -3,7 +3,7 @@
 A mobile-friendly, retro 1986 Sega *Out Run*-inspired pseudo-3D arcade racing game built with pure HTML5 Canvas and procedural Web Audio (zero external dependencies).
 
 ## Period-Correct Supercars
-Choose from three 1986–1988 icons, each with selectable period paint colors, distinct handling physics, and custom-synthesized engine notes:
+Choose from seven 1980–1988 icons, each with 3 selectable period paint colors, distinct rear-chase artwork, unique handling physics, and custom-synthesized engine audio:
 
 - **1986 Ferrari Testarossa Spider** — *Rosso Corsa, Giallo Modena, Bianco Miami*  
   4.9L Flat-12 (390 HP). Iconic black rear louvers, side strakes, and open-top coastal style with balanced handling.
@@ -11,6 +11,14 @@ Choose from three 1986–1988 icons, each with selectable period paint colors, d
   2.85L Twin-Turbo Flat-6 AWD (450 HP). Integrated arched hoop wing, full-width taillight bar, turbo blow-off on upshifts, and unmatched cornering & off-road grip.
 - **1988 Lamborghini Countach 5000 QV** — *Giallo Fly, Bianco Polo, Nero Tenebre*  
   5.2L V12 (455 HP). Sharp Gandini wedge, giant V-wing, massive rear Pirelli tires, highest top speed, and playful tail-out drifts.
+- **1987 Ferrari F40** — *Rosso Corsa, Giallo Fly, Nero Daytona*  
+  2.9L Twin-Turbo V8 (471 HP). Massive integrated rear wing, triple center exhausts, louvered Lexan engine deck, quad round taillights, and blistering launch acceleration.
+- **1980 BMW M1 (E26)** — *Inka Orange, Alpinweiss, Henna Red*  
+  3.5L Inline-6 (273 HP). Crisp Giugiaro wedge, stepped rear deck louvers, twin tail BMW roundels, and silky, balanced mid-engine poise.
+- **1986 Porsche 911 Turbo (930)** — *Guards Red, Black Metallic, Grand Prix White*  
+  3.3L Turbo Flat-6 (300 HP). Wide flared hips, black-trimmed whale-tail spoiler, rear bumperettes, deep boxer growl, and lively tail-out drifts.
+- **1988 Lotus Esprit Turbo** — *Pearl White, Calypso Red, British Racing Green*  
+  2.2L Turbo Inline-4 (215 HP). Sharp British wedge with flying buttresses, rear louver slats, and the sharpest cornering agility in the garage.
 
 ## Branching OutRun Route Pyramid
 Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** at highway forks across 6 iconic city & coastal stages:

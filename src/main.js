@@ -60,7 +60,13 @@ const touchGasSub = document.getElementById('touch-gas-sub');
 
 // Select screen elements
 const carTabsEl = document.getElementById('car-tabs');
+const btnCarPrev = document.getElementById('btn-car-prev');
+const btnCarNext = document.getElementById('btn-car-next');
+const carMarkersEl = document.getElementById('car-carousel-markers');
+const carCounterEl = document.getElementById('car-carousel-counter');
+const carStatusEl = document.getElementById('car-carousel-status');
 const colorSwatchesEl = document.getElementById('color-swatches');
+const colorNameLabel = document.getElementById('color-name-label');
 const carYearBadge = document.getElementById('car-year-badge');
 const carNameEl = document.getElementById('car-name');
 const carEngineSpecEl = document.getElementById('car-engine-spec');
@@ -186,23 +192,84 @@ function showToast(text) {
    GARAGE / CAR & RADIO SELECTION UI
    ========================================================================== */
 
+function scrollSelectedTabIntoTrack(instant = false) {
+  const activeTab = carTabsEl.children[selectedCarIndex];
+  if (!activeTab) return;
+  const targetLeft =
+    activeTab.offsetLeft - (carTabsEl.clientWidth - activeTab.offsetWidth) / 2;
+  const maxScroll = Math.max(0, carTabsEl.scrollWidth - carTabsEl.clientWidth);
+  const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  carTabsEl.scrollTo({
+    left: clampedLeft,
+    behavior: instant || reduceMotion ? 'auto' : 'smooth',
+  });
+}
+
+function selectCar(index, { announce = true, scroll = true, playSound = true } = {}) {
+  const nextIndex = ((index % CARS.length) + CARS.length) % CARS.length;
+  if (playSound) audio.playClick();
+  selectedCarIndex = nextIndex;
+  refreshCarSelectUI();
+  if (scroll) scrollSelectedTabIntoTrack(false);
+  if (announce && carStatusEl) {
+    const car = CARS[selectedCarIndex];
+    carStatusEl.textContent = `${car.year} ${car.name}, car ${selectedCarIndex + 1} of ${CARS.length}`;
+  }
+}
+
 function buildSelectUI() {
   carTabsEl.innerHTML = '';
+  carMarkersEl.innerHTML = '';
+
   CARS.forEach((car, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'car-tab';
     btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-label', `${car.year} ${car.name} (${idx + 1} of ${CARS.length})`);
     btn.innerHTML = `
       <span class="tab-brand">${car.brand}</span>
       <span class="tab-model">${car.year} ${car.shortModel}</span>
     `;
     btn.addEventListener('click', () => {
-      audio.playClick();
-      selectedCarIndex = idx;
-      refreshCarSelectUI();
+      selectCar(idx);
     });
     carTabsEl.appendChild(btn);
+
+    const marker = document.createElement('button');
+    marker.type = 'button';
+    marker.className = 'carousel-marker';
+    marker.setAttribute('aria-label', `Select ${car.year} ${car.brand} ${car.shortModel} (${idx + 1} of ${CARS.length})`);
+    marker.innerHTML = '<span class="marker-dot" aria-hidden="true"></span>';
+    marker.addEventListener('click', () => {
+      selectCar(idx);
+    });
+    carMarkersEl.appendChild(marker);
+  });
+
+  btnCarPrev.addEventListener('click', () => {
+    selectCar(selectedCarIndex - 1);
+  });
+  btnCarNext.addEventListener('click', () => {
+    selectCar(selectedCarIndex + 1);
+  });
+
+  // Allow swiping left/right on the showroom preview canvas on touch devices
+  let previewSwipeStartX = null;
+  previewCanvas.addEventListener('pointerdown', (e) => {
+    previewSwipeStartX = e.clientX;
+  });
+  previewCanvas.addEventListener('pointerup', (e) => {
+    if (previewSwipeStartX === null) return;
+    const dx = e.clientX - previewSwipeStartX;
+    previewSwipeStartX = null;
+    if (Math.abs(dx) > 36) {
+      selectCar(selectedCarIndex + (dx < 0 ? 1 : -1));
+    }
+  });
+  previewCanvas.addEventListener('pointercancel', () => {
+    previewSwipeStartX = null;
   });
 
   radioOptionsEl.innerHTML = '';
@@ -242,16 +309,26 @@ function buildSelectUI() {
 function refreshCarSelectUI() {
   const car = CARS[selectedCarIndex];
   const colorIdx = selectedColorIndices[selectedCarIndex];
+  const activeSwatch = car.colors[colorIdx] || car.colors[0];
 
   Array.from(carTabsEl.children).forEach((el, idx) => {
-    el.classList.toggle('selected', idx === selectedCarIndex);
-    el.setAttribute('aria-selected', String(idx === selectedCarIndex));
+    const isSel = idx === selectedCarIndex;
+    el.classList.toggle('selected', isSel);
+    el.setAttribute('aria-selected', String(isSel));
+    el.tabIndex = isSel ? 0 : -1;
   });
 
+  Array.from(carMarkersEl.children).forEach((el, idx) => {
+    const isSel = idx === selectedCarIndex;
+    el.setAttribute('aria-current', isSel ? 'true' : 'false');
+  });
+
+  carCounterEl.textContent = `${selectedCarIndex + 1} / ${CARS.length}`;
   carYearBadge.textContent = String(car.year);
   carNameEl.textContent = car.name;
   carEngineSpecEl.textContent = car.engineSpec;
   carBlurbEl.textContent = car.blurb;
+  if (colorNameLabel) colorNameLabel.textContent = activeSwatch.name;
 
   statSpeed.style.width = `${car.stats.speedBar}%`;
   statSpeedVal.textContent = `${car.stats.topSpeedDisplay}`;
@@ -270,6 +347,7 @@ function refreshCarSelectUI() {
     btn.className = 'swatch-btn' + (cIdx === colorIdx ? ' selected' : '');
     btn.style.background = `radial-gradient(circle at 35% 30%, ${swatch.highlight}, ${swatch.primary} 62%, ${swatch.shade})`;
     btn.title = swatch.name;
+    btn.setAttribute('role', 'radio');
     btn.setAttribute('aria-label', swatch.name);
     btn.setAttribute('aria-checked', String(cIdx === colorIdx));
     btn.addEventListener('click', () => {
@@ -320,6 +398,10 @@ function setScreen(next) {
   const showTouch = next === 'racing' && isCoarsePointer();
   touchControls.classList.toggle('hidden', !showTouch);
   shell.classList.toggle('has-touch-controls', showTouch);
+
+  if (next === 'select') {
+    requestAnimationFrame(() => scrollSelectedTabIntoTrack(true));
+  }
 }
 
 function launchRace() {
@@ -437,6 +519,25 @@ document.getElementById('btn-finish-garage').addEventListener('click', () => {
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
     if (uiState === 'racing' || uiState === 'paused') e.preventDefault();
+  }
+
+  if (uiState === 'select' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+    const active = document.activeElement;
+    const tag = active?.tagName;
+    if (
+      tag !== 'INPUT' &&
+      tag !== 'TEXTAREA' &&
+      tag !== 'SELECT' &&
+      !active?.closest('.radio-options, .swatch-row')
+    ) {
+      e.preventDefault();
+      const focusWasInTabs = Boolean(active?.closest('#car-tabs'));
+      selectCar(selectedCarIndex + (e.code === 'ArrowRight' ? 1 : -1));
+      if (focusWasInTabs) {
+        carTabsEl.children[selectedCarIndex]?.focus({ preventScroll: true });
+      }
+      return;
+    }
   }
 
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
