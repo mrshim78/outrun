@@ -26,11 +26,13 @@ Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** 
 - **Stage 2:** Santa Monica *(Easy — Hollywood Hills & Pier)* or Las Vegas Strip *(Hard — Mojave Sunset)*
 - **Stage 3 Goals:** San Francisco *(Goal A — Golden Gate Bay)*, Monaco Riviera *(Goal B — Monte Carlo)*, or Tokyo Bay *(Goal C — Tokyo Tower & Shuto Night)*
 
-## Car Radio (Procedural 80s FM Synth)
-- **88.6 FM** — *Coastal Breeze*
-- **94.2 FM** — *Pacific Wave*
-- **101.8 FM** — *Midnight Horizon*
-- **OFF** — Pure engine & tire audio
+## Car Radio (5 GTA-Style Genre Stations + Interactive Radio Wheel)
+- **88.6 FM** — *Coastal Breeze* *(City-Pop & Sunny Jazz-Fusion)*
+- **94.2 FM** — *Nightdrive FM* *(80s Synthwave & Retrowave)*
+- **98.5 FM** — *Boulevard Funk* *(80s Boogie & Electro-Funk)*
+- **101.8 FM** — *Redline Rock* *(80s Driving Highway Rock)*
+- **106.4 FM** — *Bay Cruise* *(Midnight Lo-Fi & Chill)*
+- **OFF** — Pure engine & coastal road audio
 
 ## How to Play
 
@@ -56,4 +58,4 @@ Then open **http://localhost:8080** in your browser.
 
 ## Controls
 - **Mobile / Touch:** Slide or tap the left steering pad; hold **GAS** or enable **AUTO-GAS** (enabled by default on mobile), and tap **BRAKE / DRIFT** for sharp corners.
-- **Desktop:** `←`/`→` or `A`/`D` to steer, `↑`/`W` for gas, `↓`/`S`/`Space` to brake/drift, `M` to switch radio station, `P`/`Esc` to pause.
+- **Desktop:** `←`/`→` or `A`/`D` to steer, `↑`/`W` for gas, `↓`/`S`/`Space` to brake/drift, `Q` to open the **GTA-style Radio Wheel**, `M` to quick-cycle radio station, `P`/`Esc` to pause.
