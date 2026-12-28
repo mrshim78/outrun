@@ -1,5 +1,5 @@
 /**
- * OUTRUN '86 — Period-Correct 1986–1988 Supercars
+ * COAST RUN '86 — Period-Correct 1986–1988 Supercars
  *
  * 1. 1986 Ferrari Testarossa Spider (Rosso Corsa / Giallo Modena / Bianco Miami)
  * 2. 1987 Porsche 959 Komfort (Polar Silver / Guards Red / Prussian Blue)

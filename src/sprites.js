@@ -1,5 +1,5 @@
 /**
- * OUTRUN '86 — Pre-rendered Offscreen Sprite Library
+ * COAST RUN '86 — Pre-rendered Offscreen Sprite Library
  *
  * Pre-renders crisp roadside scenery, retro 80s billboards, road arches,
  * curve warning chevrons, and period-correct 80s traffic vehicles to offscreen
@@ -27,66 +27,191 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function drawPalm(ctx, w, h, lean = 1, neon = false) {
-  const cx = w * 0.5;
-  const topX = cx + lean * 24;
-  const topY = 58;
+  const cx = w * 0.5 - lean * 8;
+  const topX = cx + lean * 34;
+  const topY = 82;
+  const ctrlX = cx + lean * 8;
+  const ctrlY = h * 0.52;
 
-  // Trunk
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = neon ? '#1f0b3d' : '#7b4f2b';
-  ctx.lineWidth = 18;
-  ctx.beginPath();
-  ctx.moveTo(cx, h - 4);
-  ctx.quadraticCurveTo(cx + lean * 6, h * 0.55, topX, topY);
-  ctx.stroke();
+  const evalTrunk = (t) => {
+    const mt = 1 - t;
+    return {
+      x: mt * mt * cx + 2 * mt * t * ctrlX + t * t * topX,
+      y: mt * mt * (h - 2) + 2 * mt * t * ctrlY + t * t * topY,
+    };
+  };
 
-  // Trunk rings / highlights
-  ctx.strokeStyle = neon ? '#ff3b9a' : '#a87143';
-  ctx.lineWidth = 4;
-  for (let i = 1; i < 10; i++) {
-    const t = i / 10;
-    const rx = (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * (cx + lean * 6) + t * t * topX;
-    const ry = (1 - t) * (1 - t) * (h - 4) + 2 * (1 - t) * t * (h * 0.55) + t * t * topY;
+  // Ground shadow under trunk base
+  if (!neon) {
+    ctx.fillStyle = 'rgba(28, 18, 8, 0.28)';
     ctx.beginPath();
-    ctx.moveTo(rx - 7, ry);
-    ctx.lineTo(rx + 7, ry - 2);
-    ctx.stroke();
+    ctx.ellipse(cx + 4, h - 4, 28, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Fronds
-  const frondAngles = [-2.6, -2.05, -1.45, -0.75, -0.25, 0.3, 0.85];
-  for (let i = 0; i < frondAngles.length; i++) {
-    const a = frondAngles[i];
-    const len = 66 + (i % 2) * 12;
-    const ex = topX + Math.cos(a) * len;
-    const ey = topY + Math.sin(a) * len + 26;
-    const mx = topX + Math.cos(a) * (len * 0.55);
-    const my = topY + Math.sin(a) * (len * 0.55) - 10;
+  // 1. Tapered, segmented bark-ring trunk (classic 16-bit Sega OutRun texture!)
+  const rings = 17;
+  for (let i = 0; i < rings; i++) {
+    const t0 = i / rings;
+    const t1 = (i + 1) / rings;
+    const p0 = evalTrunk(t0);
+    const p1 = evalTrunk(t1);
 
-    ctx.fillStyle = neon
-      ? (i % 2 === 0 ? '#180638' : '#2e0b5c')
-      : (i % 2 === 0 ? '#1e8c45' : '#2eb854');
-    ctx.strokeStyle = neon ? '#3bf0ff' : '#146130';
-    ctx.lineWidth = neon ? 2.2 : 1.5;
+    // Flared base tapering smoothly toward crown
+    const flare = i === 0 ? 1.35 : i === 1 ? 1.12 : 1.0;
+    const w0 = (16 - t0 * 9.5) * flare;
+    const w1 = (16 - t1 * 9.5) * (i === 0 ? 1.12 : 1.0);
 
+    // Slight alternating bark collar overhang
+    const lip = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(p0.x - w0, p0.y);
+    ctx.lineTo(p0.x + w0, p0.y);
+    ctx.lineTo(p1.x + w1 + lip, p1.y);
+    ctx.lineTo(p1.x - w1 - lip, p1.y);
+    ctx.closePath();
+
+    if (neon) {
+      ctx.fillStyle = i % 2 === 0 ? '#1c0938' : '#2a0f52';
+      ctx.fill();
+      ctx.strokeStyle = i % 2 === 0 ? '#ff3b9a' : '#3bf0ff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    } else {
+      const ringGrad = ctx.createLinearGradient(p0.x - w0, p0.y, p0.x + w0, p0.y);
+      if (i % 2 === 0) {
+        ringGrad.addColorStop(0, '#d69c5c');   // sunlit left bark
+        ringGrad.addColorStop(0.45, '#995e2f');
+        ringGrad.addColorStop(1, '#4c2811');   // deep shaded right bark
+      } else {
+        ringGrad.addColorStop(0, '#bf8245');
+        ringGrad.addColorStop(0.45, '#824b22');
+        ringGrad.addColorStop(1, '#3d1e0c');
+      }
+      ctx.fillStyle = ringGrad;
+      ctx.fill();
+
+      // Crisp dark bark ridge crease
+      ctx.strokeStyle = 'rgba(42, 18, 6, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(p1.x - w1 - lip, p1.y);
+      ctx.lineTo(p1.x + w1 + lip, p1.y);
+      ctx.stroke();
+    }
+  }
+
+  // Helper: Draw a single lush feathered palm frond with individual drooping leaflets!
+  const drawFrond = (angle, length, droop, colors) => {
+    const dirX = Math.cos(angle);
+    const dirY = Math.sin(angle);
+    const endX = topX + dirX * length;
+    const endY = topY + dirY * length + droop;
+    const midX = topX + dirX * (length * 0.54);
+    const midY = topY + dirY * (length * 0.54) - length * 0.14;
+
+    const evalSpine = (t) => {
+      const mt = 1 - t;
+      return {
+        x: mt * mt * topX + 2 * mt * t * midX + t * t * endX,
+        y: mt * mt * topY + 2 * mt * t * midY + t * t * endY,
+      };
+    };
+
+    const leaflets = 15;
+    for (let i = 1; i <= leaflets; i++) {
+      const t = i / (leaflets + 1);
+      const p = evalSpine(t);
+      const pNext = evalSpine(Math.min(1, t + 0.05));
+      const tx = pNext.x - p.x;
+      const ty = pNext.y - p.y;
+      const tLen = Math.hypot(tx, ty) || 1;
+      const nx = -ty / tLen;
+      const ny = tx / tLen;
+
+      // Envelope: lush long leaflets in mid-frond, tapering at crown & tip
+      const env = Math.sin(t * Math.PI);
+      const bladeLen = (16 + env * 22) * (length / 95);
+      const bladeW = 4.4 + env * 2.2;
+
+      // Upper & lower jagged feathered leaflets drooping gracefully with gravity
+      for (const side of [-1, 1]) {
+        const grav = side === 1 ? 10 : 6;
+        const tipX = p.x + (nx * side * 0.72 + (tx / tLen) * 0.42) * bladeLen;
+        const tipY = p.y + (ny * side * 0.72 + (ty / tLen) * 0.42) * bladeLen + grav;
+
+        ctx.fillStyle = side === -1 ? colors.light : colors.dark;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + (tx / tLen) * bladeW, p.y + (ty / tLen) * bladeW);
+        ctx.lineTo(tipX, tipY);
+        ctx.closePath();
+        ctx.fill();
+
+        if (neon) {
+          ctx.strokeStyle = colors.rib;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Bright curved central frond stem (rachis)
+    ctx.strokeStyle = colors.rib;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(topX, topY);
-    ctx.quadraticCurveTo(mx, my - 10, ex, ey);
-    ctx.quadraticCurveTo(mx, my + 8, topX, topY);
-    ctx.closePath();
-    ctx.fill();
+    ctx.quadraticCurveTo(midX, midY, endX, endY);
     ctx.stroke();
+  };
+
+  const backColors = neon
+    ? { dark: '#14062e', light: '#240b4d', rib: '#ff3b9a' }
+    : { dark: '#0d4d24', light: '#166b32', rib: '#398f41' };
+  const midColors = neon
+    ? { dark: '#1d0842', light: '#35106b', rib: '#3bf0ff' }
+    : { dark: '#177833', light: '#2ca342', rib: '#79cf57' };
+  const topColors = neon
+    ? { dark: '#290d59', light: '#4b168c', rib: '#7df5ff' }
+    : { dark: '#289e3c', light: '#5ed147', rib: '#b8f266' };
+
+  // Layer 1: Deep shaded lower/back fronds
+  drawFrond(-2.85, 84, 48, backColors);
+  drawFrond(0.22, 86, 48, backColors);
+  drawFrond(-2.35, 92, 34, backColors);
+  drawFrond(-0.32, 92, 34, backColors);
+
+  // Coconuts tucked right under the crown
+  if (!neon) {
+    const nuts = [
+      { x: topX - 8, y: topY + 11, r: 7.2 },
+      { x: topX + 8, y: topY + 12, r: 7.0 },
+      { x: topX, y: topY + 16, r: 6.8 },
+      { x: topX - 2, y: topY + 7, r: 6.2 },
+    ];
+    for (const n of nuts) {
+      const ng = ctx.createRadialGradient(n.x - 2, n.y - 2, 1, n.x, n.y, n.r);
+      ng.addColorStop(0, '#9c6234');
+      ng.addColorStop(0.6, '#5c3114');
+      ng.addColorStop(1, '#2e1506');
+      ctx.fillStyle = ng;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
-  // Coconuts
-  if (!neon) {
-    ctx.fillStyle = '#5c3317';
-    ctx.beginPath();
-    ctx.arc(topX - 6, topY + 7, 6, 0, Math.PI * 2);
-    ctx.arc(topX + 6, topY + 8, 6, 0, Math.PI * 2);
-    ctx.arc(topX, topY + 12, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Layer 2: Wide sweeping mid-crown fronds
+  drawFrond(-2.62, 102, 40, midColors);
+  drawFrond(-0.52, 104, 38, midColors);
+  drawFrond(-2.02, 94, 18, midColors);
+  drawFrond(-1.08, 94, 18, midColors);
+
+  // Layer 3: Sunlit top arch fronds
+  drawFrond(-1.72, 86, 12, topColors);
+  drawFrond(-1.35, 84, 12, topColors);
+  drawFrond(-0.82, 88, 22, topColors);
 }
 
 function drawBillboard(ctx, w, h, title, sub, bg1, bg2, accent) {
@@ -112,13 +237,13 @@ function drawBillboard(ctx, w, h, title, sub, bg1, bg2, accent) {
   ctx.fillRect(16, h * 0.43, w - 32, 7);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'italic 900 32px Impact, Arial Black, sans-serif';
+  ctx.font = 'italic 900 30px Impact, Arial Black, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(title, w * 0.5, h * 0.30);
+  ctx.fillText(title, w * 0.5, h * 0.30, w - 42);
 
   ctx.fillStyle = accent;
   ctx.font = 'bold 14px monospace';
-  ctx.fillText(sub, w * 0.5, h * 0.40);
+  ctx.fillText(sub, w * 0.5, h * 0.40, w - 42);
 }
 
 function drawArch(ctx, w, h, topText, subText, accent1, accent2, checkered = false) {
@@ -284,49 +409,85 @@ function drawTrafficVehicle(ctx, w, h, kind, primary, shade) {
 export function createSpriteLibrary() {
   const lib = {};
 
-  // Trees & Flora
-  lib.palm = makeCanvas(190, 250, (ctx, w, h) => drawPalm(ctx, w, h, 1, false));
-  lib.palm2 = makeCanvas(190, 250, (ctx, w, h) => drawPalm(ctx, w, h, -1, false));
-  lib.neon_palm = makeCanvas(190, 250, (ctx, w, h) => drawPalm(ctx, w, h, 0.8, true));
+  // Trees & Flora (High-detail 16-bit Sega OutRun style!)
+  lib.palm = makeCanvas(240, 290, (ctx, w, h) => drawPalm(ctx, w, h, 1, false));
+  lib.palm2 = makeCanvas(240, 290, (ctx, w, h) => drawPalm(ctx, w, h, -1, false));
+  lib.neon_palm = makeCanvas(240, 290, (ctx, w, h) => drawPalm(ctx, w, h, 0.85, true));
 
-  lib.cypress = makeCanvas(96, 220, (ctx, w, h) => {
-    ctx.fillStyle = '#5c3c22';
-    ctx.fillRect(w * 0.44, h - 34, 12, 34);
-    const grad = ctx.createLinearGradient(0, 12, w, h - 30);
-    grad.addColorStop(0, '#3c8f43');
-    grad.addColorStop(1, '#1b4f26');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.5, 10);
-    ctx.quadraticCurveTo(w * 0.88, h * 0.58, w * 0.72, h - 28);
-    ctx.lineTo(w * 0.28, h - 28);
-    ctx.quadraticCurveTo(w * 0.12, h * 0.58, w * 0.5, 10);
-    ctx.closePath();
-    ctx.fill();
+  lib.cypress = makeCanvas(120, 240, (ctx, w, h) => {
+    ctx.fillStyle = 'rgba(20, 14, 8, 0.25)';
+    ctx.beginPath(); ctx.ellipse(w * 0.5, h - 4, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
+    // Shaded trunk
+    const tg = ctx.createLinearGradient(w * 0.42, 0, w * 0.58, 0);
+    tg.addColorStop(0, '#8a5b34'); tg.addColorStop(1, '#3e2310');
+    ctx.fillStyle = tg;
+    ctx.fillRect(w * 0.44, h - 40, 14, 38);
+    // Layered textured foliage tufts (sunlit left, deep shadow right)
+    const tufts = [
+      { y: h - 52, rx: 32, ry: 26 },
+      { y: h - 82, rx: 30, ry: 25 },
+      { y: h - 114, rx: 27, ry: 24 },
+      { y: h - 144, rx: 23, ry: 22 },
+      { y: h - 172, rx: 18, ry: 20 },
+      { y: h - 196, rx: 12, ry: 18 },
+      { y: h - 216, rx: 7, ry: 14 },
+    ];
+    for (const tf of tufts) {
+      ctx.fillStyle = '#154723';
+      ctx.beginPath(); ctx.ellipse(w * 0.5 + 4, tf.y, tf.rx, tf.ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#257035';
+      ctx.beginPath(); ctx.ellipse(w * 0.5 - 2, tf.y - 2, tf.rx * 0.86, tf.ry * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#439c44';
+      ctx.beginPath(); ctx.ellipse(w * 0.5 - tf.rx * 0.32, tf.y - 4, tf.rx * 0.42, tf.ry * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+    }
   });
 
-  lib.pine = makeCanvas(130, 220, (ctx, w, h) => {
-    ctx.fillStyle = '#4a2e1a';
-    ctx.fillRect(w * 0.43, h - 32, 18, 32);
+  lib.pine = makeCanvas(160, 245, (ctx, w, h) => {
+    ctx.fillStyle = 'rgba(10, 14, 24, 0.3)';
+    ctx.beginPath(); ctx.ellipse(w * 0.5, h - 4, 36, 7, 0, 0, Math.PI * 2); ctx.fill();
+    const tg = ctx.createLinearGradient(w * 0.43, 0, w * 0.57, 0);
+    tg.addColorStop(0, '#784c2c'); tg.addColorStop(1, '#361d0d');
+    ctx.fillStyle = tg;
+    ctx.fillRect(w * 0.43, h - 38, 22, 36);
+    // 5 lush jagged pine bough tiers with sunlit & shaded sides
     const tiers = [
-      { y: 12, bw: 58, bh: 68 },
-      { y: 54, bw: 84, bh: 74 },
-      { y: 102, bw: 112, bh: 88 },
+      { y: h - 98, bw: 132, bh: 66 },
+      { y: h - 134, bw: 112, bh: 58 },
+      { y: h - 166, bw: 90, bh: 52 },
+      { y: h - 196, bw: 66, bh: 44 },
+      { y: h - 226, bw: 42, bh: 38 },
     ];
     for (const t of tiers) {
-      ctx.fillStyle = '#14423b';
+      const cx = w * 0.5;
+      // Deep shadow base bough with notched needle edge
+      ctx.fillStyle = '#0e362c';
       ctx.beginPath();
-      ctx.moveTo(w * 0.5, t.y);
-      ctx.lineTo(w * 0.5 + t.bw * 0.5, t.y + t.bh);
-      ctx.lineTo(w * 0.5 - t.bw * 0.5, t.y + t.bh);
+      ctx.moveTo(cx, t.y);
+      ctx.lineTo(cx + t.bw * 0.5, t.y + t.bh);
+      ctx.lineTo(cx + t.bw * 0.28, t.y + t.bh - 8);
+      ctx.lineTo(cx + t.bw * 0.14, t.y + t.bh + 2);
+      ctx.lineTo(cx, t.y + t.bh - 6);
+      ctx.lineTo(cx - t.bw * 0.16, t.y + t.bh + 2);
+      ctx.lineTo(cx - t.bw * 0.30, t.y + t.bh - 8);
+      ctx.lineTo(cx - t.bw * 0.5, t.y + t.bh);
       ctx.closePath();
       ctx.fill();
-      // Moonlight snow tips
-      ctx.fillStyle = 'rgba(210, 238, 255, 0.55)';
+      // Lit left foliage face
+      ctx.fillStyle = '#1f634c';
       ctx.beginPath();
-      ctx.moveTo(w * 0.5, t.y);
-      ctx.lineTo(w * 0.5 + t.bw * 0.18, t.y + t.bh * 0.34);
-      ctx.lineTo(w * 0.5 - t.bw * 0.18, t.y + t.bh * 0.34);
+      ctx.moveTo(cx, t.y);
+      ctx.lineTo(cx + t.bw * 0.12, t.y + t.bh - 4);
+      ctx.lineTo(cx - t.bw * 0.16, t.y + t.bh);
+      ctx.lineTo(cx - t.bw * 0.30, t.y + t.bh - 8);
+      ctx.lineTo(cx - t.bw * 0.5, t.y + t.bh);
+      ctx.closePath();
+      ctx.fill();
+      // Subtle highlight needles
+      ctx.fillStyle = '#3d8f6d';
+      ctx.beginPath();
+      ctx.moveTo(cx, t.y);
+      ctx.lineTo(cx - t.bw * 0.12, t.y + t.bh * 0.55);
+      ctx.lineTo(cx - t.bw * 0.32, t.y + t.bh * 0.62);
       ctx.closePath();
       ctx.fill();
     }
@@ -563,7 +724,7 @@ export function createSpriteLibrary() {
 
   // Retro 80s Billboards
   lib.billboard_outrun = makeCanvas(210, 165, (ctx, w, h) =>
-    drawBillboard(ctx, w, h, "OUTRUN '86", 'COASTAL GRAND PRIX', '#191240', '#701a66', '#ffd447')
+    drawBillboard(ctx, w, h, "COAST RUN '86", 'COASTAL GRAND PRIX', '#191240', '#701a66', '#ffd447')
   );
   lib.billboard_synth = makeCanvas(210, 165, (ctx, w, h) =>
     drawBillboard(ctx, w, h, 'SYNTH FM', '88.6 • 94.2 • 101.8', '#0a1f44', '#087f8c', '#3bf0ff')
@@ -584,42 +745,47 @@ export function createSpriteLibrary() {
     drawBillboard(ctx, w, h, 'TOKYO BAY', 'SHUTO EXPRESSWAY', '#0c1a4b', '#661a66', '#3bf0ff')
   );
 
-  // Curve Warning Chevrons
-  lib.chevron_right = makeCanvas(86, 110, (ctx, w, h) => {
-    ctx.fillStyle = '#5c6473';
-    ctx.fillRect(w * 0.45, 54, 8, h - 54);
-    ctx.fillStyle = '#ffd447';
-    roundRect(ctx, 10, 8, w - 20, 50, 6);
-    ctx.fill();
-    ctx.fillStyle = '#181a24';
-    ctx.beginPath();
-    ctx.moveTo(26, 16);
-    ctx.lineTo(44, 16);
-    ctx.lineTo(62, 33);
-    ctx.lineTo(44, 50);
-    ctx.lineTo(26, 50);
-    ctx.lineTo(44, 33);
-    ctx.closePath();
-    ctx.fill();
-  });
+  // Classic Sega Genesis White-Board Red Curved-Arrow Warning Signs
+  const makeCurveSign = (dir) =>
+    makeCanvas(96, 118, (ctx, w, h) => {
+      // Steel post
+      ctx.fillStyle = '#6c7382';
+      ctx.fillRect(w * 0.45, 56, 8, h - 56);
+      ctx.fillStyle = '#474e5e';
+      ctx.fillRect(w * 0.45 + 5, 56, 3, h - 56);
 
-  lib.chevron_left = makeCanvas(86, 110, (ctx, w, h) => {
-    ctx.fillStyle = '#5c6473';
-    ctx.fillRect(w * 0.45, 54, 8, h - 54);
-    ctx.fillStyle = '#ffd447';
-    roundRect(ctx, 10, 8, w - 20, 50, 6);
-    ctx.fill();
-    ctx.fillStyle = '#181a24';
-    ctx.beginPath();
-    ctx.moveTo(60, 16);
-    ctx.lineTo(42, 16);
-    ctx.lineTo(24, 33);
-    ctx.lineTo(42, 50);
-    ctx.lineTo(60, 50);
-    ctx.lineTo(42, 33);
-    ctx.closePath();
-    ctx.fill();
-  });
+      // Dark navy outer frame + crisp white sign face
+      ctx.fillStyle = '#121830';
+      roundRect(ctx, 10, 6, w - 20, 56, 5);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, 14, 10, w - 28, 48, 3);
+      ctx.fill();
+
+      // Bold red curved arrow
+      ctx.save();
+      ctx.translate(w * 0.5, 34);
+      if (dir < 0) ctx.scale(-1, 1);
+      ctx.strokeStyle = '#e01b24';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-12, 16);
+      ctx.quadraticCurveTo(-12, -8, 10, -8);
+      ctx.stroke();
+      // Arrowhead
+      ctx.fillStyle = '#e01b24';
+      ctx.beginPath();
+      ctx.moveTo(22, -8);
+      ctx.lineTo(6, -19);
+      ctx.lineTo(6, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    });
+
+  lib.chevron_right = makeCurveSign(1);
+  lib.chevron_left = makeCurveSign(-1);
 
   // Fork Center Island Post
   lib.fork_post = makeCanvas(64, 110, (ctx, w, h) => {
@@ -631,10 +797,154 @@ export function createSpriteLibrary() {
     ctx.fillRect(20, 64, 24, 14);
   });
 
-  // Overhead Arches
-  lib.start_arch = makeCanvas(380, 190, (ctx, w, h) =>
-    drawArch(ctx, w, h, 'START', "OUTRUN '86 GRAND PRIX", '#e62e62', '#ff8c37', true)
-  );
+  // Classic Sega Genesis Red-on-White START Banner Arch
+  lib.start_arch = makeCanvas(400, 195, (ctx, w, h) => {
+    // Twin gantry pillars
+    ctx.fillStyle = '#d4dce8';
+    ctx.fillRect(14, 22, 24, h - 22);
+    ctx.fillRect(w - 38, 22, 24, h - 22);
+    ctx.fillStyle = '#778399';
+    ctx.fillRect(30, 22, 8, h - 22);
+    ctx.fillRect(w - 22, 22, 8, h - 22);
+
+    // Outer navy rim + crisp white banner
+    ctx.fillStyle = '#0d1538';
+    roundRect(ctx, 6, 10, w - 12, 68, 6);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    roundRect(ctx, 11, 15, w - 22, 58, 4);
+    ctx.fill();
+
+    // Small Genesis oval crest on left side of banner
+    ctx.fillStyle = '#0d6ce0';
+    ctx.beginPath();
+    ctx.ellipse(54, 44, 28, 17, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd447';
+    ctx.font = 'italic 900 12px Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("'86", 54, 49);
+
+    // Bold Red Block "S T A R T"
+    ctx.fillStyle = '#e01b24';
+    ctx.font = '900 44px Impact, "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('S  T  A  R  T', w * 0.54, 60);
+  });
+
+  // Animated 3-Light Arcade Starting Grid Traffic Signal (0=red1, 1=red2, 2=yellow, 3=green!)
+  const makeStartSignal = (phase) =>
+    makeCanvas(84, 175, (ctx, w, h) => {
+      // Pole & base
+      ctx.fillStyle = '#5c6678';
+      ctx.fillRect(w * 0.44, 96, 10, h - 96);
+      ctx.fillStyle = '#3c4352';
+      roundRect(ctx, w * 0.25, h - 14, w * 0.5, 14, 4);
+      ctx.fill();
+
+      // Signal housing
+      ctx.fillStyle = '#121728';
+      ctx.strokeStyle = '#d4dce8';
+      ctx.lineWidth = 3;
+      roundRect(ctx, 16, 10, w - 32, 92, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      const lamps = [
+        { y: 28, on: phase === 0 || phase === 1, col: '#ff293b', glow: 'rgba(255,41,59,0.75)', off: '#3a141c' },
+        { y: 56, on: phase === 2, col: '#ffd447', glow: 'rgba(255,212,71,0.75)', off: '#3d3012' },
+        { y: 84, on: phase === 3, col: '#22e580', glow: 'rgba(34,229,128,0.85)', off: '#113622' },
+      ];
+      for (const l of lamps) {
+        if (l.on) {
+          const g = ctx.createRadialGradient(w * 0.5, l.y, 2, w * 0.5, l.y, 20);
+          g.addColorStop(0, l.glow);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(w * 0.5, l.y, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = l.on ? l.col : l.off;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, l.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+  lib.start_signal_0 = makeStartSignal(0);
+  lib.start_signal_1 = makeStartSignal(1);
+  lib.start_signal_2 = makeStartSignal(2);
+  lib.start_signal_3 = makeStartSignal(3);
+
+  // Starting-Grid Spectators & Tripod Camera Crew (2 animated frames!)
+  const makeStartCrowd = (phase) =>
+    makeCanvas(180, 125, (ctx, w, h) => {
+      // Ground shadow
+      ctx.fillStyle = 'rgba(20, 14, 8, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h - 6, 78, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Low red/white rope barrier
+      ctx.fillStyle = '#e01b24';
+      ctx.fillRect(14, h - 34, w - 28, 7);
+      ctx.fillStyle = '#ffffff';
+      for (let x = 22; x < w - 24; x += 26) ctx.fillRect(x, h - 34, 13, 7);
+
+      // Tripod camera operator on left
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(30, h - 8); ctx.lineTo(38, h - 46); ctx.lineTo(46, h - 8);
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      roundRect(ctx, 28, h - 58, 20, 13, 3);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(24, h - 55, 6, 7);
+
+      // Cheering fans in bright 80s outfits
+      const fans = [
+        { x: 64, shirt: '#ff3b6b', skin: '#f5cba7' },
+        { x: 90, shirt: '#3bf0ff', skin: '#c68642' },
+        { x: 116, shirt: '#ffd447', skin: '#e0ac69' },
+        { x: 144, shirt: '#4dffb8', skin: '#f5cba7' },
+      ];
+      fans.forEach((f, idx) => {
+        const up = ((idx + phase) % 2 === 0);
+        // Legs
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(f.x - 5, h - 32, 4, 24);
+        ctx.fillRect(f.x + 1, h - 32, 4, 24);
+        // Torso
+        ctx.fillStyle = f.shirt;
+        roundRect(ctx, f.x - 8, h - 56, 16, 25, 4);
+        ctx.fill();
+        // Cheering arms
+        ctx.strokeStyle = f.skin;
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (up) {
+          ctx.moveTo(f.x - 7, h - 52); ctx.lineTo(f.x - 14, h - 68);
+          ctx.moveTo(f.x + 7, h - 52); ctx.lineTo(f.x + 14, h - 68);
+        } else {
+          ctx.moveTo(f.x - 7, h - 52); ctx.lineTo(f.x - 11, h - 42);
+          ctx.moveTo(f.x + 7, h - 52); ctx.lineTo(f.x + 11, h - 42);
+        }
+        ctx.stroke();
+        // Head
+        ctx.fillStyle = f.skin;
+        ctx.beginPath();
+        ctx.arc(f.x, h - 65, 7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+
+  lib.start_crowd_a = makeStartCrowd(0);
+  lib.start_crowd_b = makeStartCrowd(1);
+
   lib.checkpoint_arch = makeCanvas(380, 190, (ctx, w, h) =>
     drawArch(ctx, w, h, 'CHECKPOINT', 'EXTENDED PLAY', '#0088cc', '#00c9a7', false)
   );
@@ -661,7 +971,7 @@ export function createSpriteLibrary() {
       ctx.fillStyle = '#ffd447';
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText("OUTRUN '86  •  GRAND PRIX  •  FINISH", w * 0.5, h - 11);
+      ctx.fillText("COAST RUN '86  •  GRAND PRIX  •  FINISH", w * 0.5, h - 11);
 
       // Tiered stadium bleachers
       const rows = [

@@ -1,7 +1,7 @@
 {
-  "name": "OUTRUN '86 — Arcade Coastal Racer",
-  "short_name": "OUTRUN '86",
-  "description": "1986 Sega OutRun-inspired mobile-friendly pseudo-3D coastal supercar arcade racer.",
+  "name": "COAST RUN '86 — Arcade Coastal Racer",
+  "short_name": "COAST RUN '86",
+  "description": "Retro 1986 arcade-inspired mobile-friendly pseudo-3D coastal supercar racer.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
