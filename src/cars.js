@@ -1784,236 +1784,258 @@ function drawLotusEsprit(ctx, pal, shift, pitch, braking, speedRatio, backfire, 
    1985 CHEVROLET CORVETTE (C4)
    ========================================================================== */
 function drawCorvetteC4(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
-  // Wide 255mm Gatorback rear tires clearly visible under tucked Kammback corners
-  drawRearTires(ctx, -96, 62, 34, 34, steer, speedRatio, time);
+  // Wide 255mm Gatorback rear tires prominent beneath tapered aerodynamic C4 fenders
+  drawRearTires(ctx, -98, 64, 34, 34, steer, speedRatio, time);
 
-  // Subtle dark underbody spare-tire tub & lower exhaust shadow
-  ctx.fillStyle = '#12141c';
+  // Tucked dark underbody spare-tire carrier shadow
+  ctx.fillStyle = '#11131b';
   ctx.beginPath();
-  ctx.moveTo(-72, -30);
-  ctx.lineTo(72, -30);
-  ctx.lineTo(62, -17);
-  ctx.lineTo(-62, -17);
+  ctx.moveTo(-66, -28);
+  ctx.lineTo(66, -28);
+  ctx.lineTo(54, -16);
+  ctx.lineTo(-54, -16);
   ctx.closePath();
   ctx.fill();
 
-  // Classic 1985 C4 L98 dual outboard twin-tip exhausts tucked under lower valance
-  drawExhaustPair(ctx, -60, -21, -49, -21, backfire);
-  drawExhaustPair(ctx, 49, -21, 60, -21, backfire);
+  // Classic 1985 C4 dual outboard twin-tip chrome exhausts
+  drawExhaustPair(ctx, -56, -21, -45, -21, backfire);
+  drawExhaustPair(ctx, 45, -21, 56, -21, backfire);
 
-  // Side flank hint with iconic C4 black beltline molding when steering
+  // Side flank hint with C4 black body-side molding when steering
   if (Math.abs(steer) > 0.12) {
     const side = steer > 0 ? -1 : 1;
     const flankW = Math.abs(steer) * 16;
     ctx.fillStyle = pal.shade;
     ctx.beginPath();
-    ctx.moveTo(side * 98, -36);
-    ctx.lineTo(side * (98 + flankW), -46);
-    ctx.lineTo(side * (95 + flankW), -66);
-    ctx.lineTo(side * 94, -65);
+    ctx.moveTo(side * 96, -34);
+    ctx.lineTo(side * (98 + flankW), -44);
+    ctx.lineTo(side * (94 + flankW), -61);
+    ctx.lineTo(side * 90, -63);
     ctx.closePath();
     ctx.fill();
-    // Black side rub-strip continuing along the flank
-    ctx.fillStyle = '#13151c';
+    // Black side rub-strip running along the flank
+    ctx.fillStyle = '#14161e';
     ctx.beginPath();
-    ctx.moveTo(side * 98, -42);
+    ctx.moveTo(side * 99, -48);
+    ctx.lineTo(side * (98 + flankW), -53);
     ctx.lineTo(side * (98 + flankW), -49);
-    ctx.lineTo(side * (98 + flankW), -45);
-    ctx.lineTo(side * 98, -38);
+    ctx.lineTo(side * 99, -44);
     ctx.closePath();
     ctx.fill();
   }
 
-  // ICONIC C4 WIDE FRAMELESS WRAPAROUND GLASS FASTBACK HATCH (no thick C-pillars!)
   const cabX = shift * 0.68;
-  const deckY = -72 + pitch * 0.82;
+  const deckY = -67 + pitch * 0.78;
 
-  // Low, flat C4 targa roof bar & thin B-pillar hoop at the very top
+  // ICONIC SLEEK C4 WRAPAROUND BUBBLE GLASS FASTBACK HATCH & LOW TARGA HALO
+  // Thin, sleek, arched body-colored targa roof crown hugging the top of the glass
   ctx.fillStyle = pal.highlight;
   ctx.beginPath();
-  ctx.moveTo(-48 + cabX, deckY - 26);
-  ctx.lineTo(48 + cabX, deckY - 26);
-  ctx.lineTo(54 + cabX * 0.92, deckY - 20);
-  ctx.lineTo(-54 + cabX * 0.92, deckY - 20);
+  ctx.moveTo(-42 + cabX, deckY - 26);
+  ctx.quadraticCurveTo(cabX, deckY - 32, 42 + cabX, deckY - 26);
+  ctx.lineTo(46 + cabX * 0.94, deckY - 22);
+  ctx.quadraticCurveTo(cabX, deckY - 26, -46 + cabX * 0.94, deckY - 22);
   ctx.closePath();
   ctx.fill();
 
-  // Huge panoramic wraparound C4 rear bubble glass extending all the way to the outer corners
-  const glassGrad = ctx.createLinearGradient(0, deckY - 23, 0, deckY + 2);
-  glassGrad.addColorStop(0, '#141e33');
-  glassGrad.addColorStop(0.42, '#35547c');
-  glassGrad.addColorStop(0.85, '#192842');
-  glassGrad.addColorStop(1, '#0d1320');
+  // Wide sweeping frameless compound-curved glass dome flowing seamlessly onto the deck
+  const glassGrad = ctx.createLinearGradient(0, deckY - 28, 0, deckY + 2);
+  glassGrad.addColorStop(0, '#101829');
+  glassGrad.addColorStop(0.35, '#2b476e');
+  glassGrad.addColorStop(0.75, '#192a46');
+  glassGrad.addColorStop(1, '#0c111e');
   ctx.fillStyle = glassGrad;
-  ctx.strokeStyle = '#11141c'; // thin black ceramic frit border
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = '#11131b'; // thin dark ceramic frit edge
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.moveTo(-78 + cabX * 0.42, deckY + 2);
-  ctx.quadraticCurveTo(-72 + cabX * 0.72, deckY - 19, -49 + cabX, deckY - 23);
-  ctx.lineTo(49 + cabX, deckY - 23);
-  ctx.quadraticCurveTo(72 + cabX * 0.72, deckY - 19, 78 + cabX * 0.42, deckY + 2);
+  ctx.moveTo(-76 + cabX * 0.36, deckY + 2);
+  ctx.bezierCurveTo(
+    -74 + cabX * 0.52, deckY - 12,
+    -58 + cabX * 0.85, deckY - 25,
+    -41 + cabX, deckY - 26
+  );
+  ctx.quadraticCurveTo(cabX, deckY - 29, 41 + cabX, deckY - 26);
+  ctx.bezierCurveTo(
+    58 + cabX * 0.85, deckY - 25,
+    74 + cabX * 0.52, deckY - 12,
+    76 + cabX * 0.36, deckY + 2
+  );
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Subtle rear defroster lines & compound curved glass reflection
-  ctx.strokeStyle = 'rgba(255, 225, 190, 0.14)';
-  ctx.lineWidth = 1;
-  for (let dy = -17; dy <= -3; dy += 4.5) {
-    const t = (dy + 23) / 25;
-    const hw = 47 + t * 26;
-    const cx = cabX * (0.98 - t * 0.5);
+  // Subtle silhouetted sport-seat headrests visible through the panoramic rear glass
+  ctx.fillStyle = 'rgba(18, 16, 28, 0.55)';
+  roundRect(ctx, -28 + cabX * 0.82, deckY - 16, 16, 12, 4);
+  ctx.fill();
+  roundRect(ctx, 12 + cabX * 0.82, deckY - 16, 16, 12, 4);
+  ctx.fill();
+
+  // Fine horizontal defroster lines across the curved bubble glass
+  ctx.strokeStyle = 'rgba(255, 220, 185, 0.13)';
+  ctx.lineWidth = 0.9;
+  for (let dy = -19; dy <= -4; dy += 4.5) {
+    const t = (dy + 26) / 28;
+    const hw = 40 + Math.sin(t * Math.PI * 0.65) * 30;
+    const cx = cabX * (0.96 - t * 0.55);
     ctx.beginPath();
     ctx.moveTo(cx - hw, deckY + dy);
     ctx.lineTo(cx + hw, deckY + dy);
     ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(215, 240, 255, 0.34)';
-  ctx.lineWidth = 2.2;
+
+  // Twin curved panoramic glass shoulder reflections (sells the 3D wraparound C4 dome!)
+  ctx.strokeStyle = 'rgba(215, 240, 255, 0.36)';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(-36 + cabX * 0.92, deckY - 20);
-  ctx.quadraticCurveTo(-48 + cabX * 0.72, deckY - 10, -58 + cabX * 0.52, deckY - 1);
+  ctx.moveTo(-36 + cabX * 0.92, deckY - 23);
+  ctx.bezierCurveTo(
+    -50 + cabX * 0.78, deckY - 20,
+    -62 + cabX * 0.56, deckY - 11,
+    -66 + cabX * 0.42, deckY - 1
+  );
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(215, 240, 255, 0.18)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(215, 240, 255, 0.22)';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(32 + cabX * 0.92, deckY - 20);
-  ctx.quadraticCurveTo(42 + cabX * 0.74, deckY - 11, 50 + cabX * 0.55, deckY - 1);
+  ctx.moveTo(36 + cabX * 0.92, deckY - 23);
+  ctx.bezierCurveTo(
+    50 + cabX * 0.78, deckY - 20,
+    62 + cabX * 0.56, deckY - 11,
+    66 + cabX * 0.42, deckY - 1
+  );
   ctx.stroke();
 
-  // SHARP, WIDE, FLAT-TOPPED C4 KAMMBACK REAR BODY & TUCKED LOWER VALANCE
+  // LOW, WIDE, SLEEK TAPERED C4 FIBERGLASS REAR BODY & SCULPTED FENDER HIPS
   const bodyGrad = ctx.createLinearGradient(0, deckY, 0, -24);
   bodyGrad.addColorStop(0, pal.highlight);
-  bodyGrad.addColorStop(0.22, pal.primary);
-  bodyGrad.addColorStop(0.75, pal.primary);
+  bodyGrad.addColorStop(0.24, pal.primary);
+  bodyGrad.addColorStop(0.72, pal.primary);
   bodyGrad.addColorStop(1, pal.shade);
 
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
-  ctx.moveTo(-94 + shift * 0.25, deckY + 2);
-  ctx.lineTo(94 + shift * 0.25, deckY + 2);
-  ctx.lineTo(100, -56 + pitch * 0.45);
-  ctx.lineTo(98, -37);
-  ctx.lineTo(86, -26);
-  ctx.lineTo(-86, -26);
-  ctx.lineTo(-98, -37);
-  ctx.lineTo(-100, -56 + pitch * 0.45);
+  ctx.moveTo(-84 + shift * 0.25, deckY);
+  ctx.quadraticCurveTo(shift * 0.2, deckY - 3, 84 + shift * 0.25, deckY);
+  // Smooth sculpted outer fender shoulders widening gracefully to the hips
+  ctx.quadraticCurveTo(99, deckY + 6, 102, -47 + pitch * 0.35);
+  // Aerodynamic inward-tapered lower rear valance revealing the wide tires
+  ctx.quadraticCurveTo(100, -34, 78, -26);
+  ctx.quadraticCurveTo(0, -24, -78, -26);
+  ctx.quadraticCurveTo(-100, -34, -102, -47 + pitch * 0.35);
+  ctx.quadraticCurveTo(-99, deckY + 6, -84 + shift * 0.25, deckY);
   ctx.closePath();
   ctx.fill();
 
-  // Crisp sharp top Kammback deck lip highlight
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-  ctx.lineWidth = 1.8;
+  // Sculpted upper fender crown highlights (gives low, curved fiberglass volume)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.44)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(-92 + shift * 0.25, deckY + 3.5);
-  ctx.lineTo(92 + shift * 0.25, deckY + 3.5);
+  ctx.moveTo(-82 + shift * 0.25, deckY + 2);
+  ctx.quadraticCurveTo(shift * 0.2, deckY - 0.5, 82 + shift * 0.25, deckY + 2);
   ctx.stroke();
 
-  // C4 Crossed-Flags center emblem on the upper deck edge (above concave tail)
-  const badgeY = deckY + 6.5;
-  ctx.fillStyle = '#181a22';
-  ctx.beginPath();
-  ctx.arc(0, badgeY, 3.6, 0, Math.PI * 2);
+  // Subtle wraparound black side-molding end caps only at the far outer rear fender hips
+  ctx.fillStyle = '#15171f';
+  roundRect(ctx, -102, -48 + pitch * 0.35, 10, 4, 1.5);
   ctx.fill();
-  ctx.fillStyle = '#e6242c';
-  ctx.fillRect(-3.2, badgeY - 1.5, 3, 2.5);
-  ctx.fillStyle = '#eef3fa';
-  ctx.fillRect(0.2, badgeY - 1.5, 3, 2.5);
+  roundRect(ctx, 92, -48 + pitch * 0.35, 10, 4, 1.5);
+  ctx.fill();
 
-  // ICONIC 1984–1990 CONCAVE INSET REAR TAILLIGHT & LICENSE PLATE BAY
-  const bayTop = -62 + pitch * 0.5;
-  const bayH = 21;
-  const bayGrad = ctx.createLinearGradient(0, bayTop, 0, bayTop + bayH);
-  bayGrad.addColorStop(0, 'rgba(8, 8, 16, 0.42)');
-  bayGrad.addColorStop(0.32, 'rgba(8, 8, 16, 0.16)');
-  bayGrad.addColorStop(1, 'rgba(255, 255, 255, 0.06)');
-  ctx.fillStyle = bayGrad;
+  // ICONIC 1985 C4 CONCAVE INSET TAILLIGHT COVE (sleek tapered trapezoid, clean body-colored lower apron!)
+  const coveTop = -58 + pitch * 0.48;
+  const coveH = 21;
+  const coveGrad = ctx.createLinearGradient(0, coveTop, 0, coveTop + coveH);
+  coveGrad.addColorStop(0, 'rgba(8, 8, 16, 0.46)');
+  coveGrad.addColorStop(0.35, 'rgba(8, 8, 16, 0.16)');
+  coveGrad.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
+  ctx.fillStyle = coveGrad;
   ctx.beginPath();
-  ctx.moveTo(-94, bayTop);
-  ctx.lineTo(94, bayTop);
-  ctx.lineTo(91, bayTop + bayH);
-  ctx.lineTo(-91, bayTop + bayH);
+  ctx.moveTo(-89, coveTop);
+  ctx.lineTo(89, coveTop);
+  ctx.lineTo(83, coveTop + coveH);
+  ctx.lineTo(-83, coveTop + coveH);
   ctx.closePath();
   ctx.fill();
 
-  // Sharp crisp shadow lip along top edge of the concave taillight bay
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-  ctx.lineWidth = 1.6;
+  // Crisp upper overhang shadow edge of the Kammback cove
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.42)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(-94, bayTop);
-  ctx.lineTo(94, bayTop);
+  ctx.moveTo(-89, coveTop);
+  ctx.lineTo(89, coveTop);
   ctx.stroke();
 
-  // ICONIC QUAD DEEPLY RECESSED ROUND CORVETTE TAILLIGHTS (inset in body-colored tunnels!)
-  const lightY = bayTop + 10.5;
-  const redOuter = braking ? '#ff2938' : '#d81926';
-  const redCore = braking ? '#ff9ea6' : '#ff4b58';
+  // Subtle bottom crease highlight of the concave cove (clean fiberglass, no black bar!)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-83, coveTop + coveH);
+  ctx.lineTo(83, coveTop + coveH);
+  ctx.stroke();
 
-  for (const lx of [-75, -52, 52, 75]) {
-    // Deep recessed circular tunnel (body-shaded lower rim, dark shadowed upper crescent)
+  // BOLD QUAD DEEPLY RECESSED ROUND CORVETTE TAILLIGHTS
+  const lightY = coveTop + 10.5;
+  const redOuter = braking ? '#ff2434' : '#d61624';
+  const redCore = braking ? '#ff9ea6' : '#ff4754';
+
+  for (const lx of [-71, -48, 48, 71]) {
+    // Deep circular body-colored recess pocket with dark upper overhang shadow
     ctx.fillStyle = pal.shade;
     ctx.beginPath();
-    ctx.arc(lx, lightY, 8.6, 0, Math.PI * 2);
+    ctx.arc(lx, lightY, 9.4, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(8, 8, 16, 0.62)';
+    ctx.fillStyle = 'rgba(8, 8, 16, 0.65)';
     ctx.beginPath();
-    ctx.arc(lx, lightY - 0.8, 7.6, 0, Math.PI * 2);
+    ctx.arc(lx, lightY - 1.0, 8.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Recessed circular red Corvette lens (shifted slightly down inside tunnel)
+    // Bold crimson round Corvette tail lens
     ctx.fillStyle = redOuter;
     ctx.beginPath();
-    ctx.arc(lx, lightY + 0.6, 6.7, 0, Math.PI * 2);
+    ctx.arc(lx, lightY + 0.6, 7.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Concentric ribbed Fresnel jewel ring inside lens
-    ctx.strokeStyle = 'rgba(120, 0, 12, 0.45)';
-    ctx.lineWidth = 1;
+    // Concentric jewel-ring texture inside lens
+    ctx.strokeStyle = 'rgba(110, 0, 12, 0.48)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.arc(lx, lightY + 0.6, 4.4, 0, Math.PI * 2);
+    ctx.arc(lx, lightY + 0.6, 4.8, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = redCore;
     ctx.beginPath();
-    ctx.arc(lx, lightY + 0.6, 2.5, 0, Math.PI * 2);
+    ctx.arc(lx, lightY + 0.6, 2.7, 0, Math.PI * 2);
     ctx.fill();
   }
 
   if (braking) {
-    drawBrakeGlow(ctx, -64, lightY, 30);
-    drawBrakeGlow(ctx, 64, lightY, 30);
+    drawBrakeGlow(ctx, -60, lightY, 32);
+    drawBrakeGlow(ctx, 60, lightY, 32);
   }
 
-  // Deep central trapezoidal license plate pocket flanked by crisp white reverse lights
+  // Deep central license plate pocket flanked by crisp white reverse lights
   ctx.fillStyle = 'rgba(10, 12, 20, 0.72)';
   ctx.beginPath();
-  ctx.moveTo(-36, bayTop + 2);
-  ctx.lineTo(36, bayTop + 2);
-  ctx.lineTo(32, bayTop + bayH - 1);
-  ctx.lineTo(-32, bayTop + bayH - 1);
+  ctx.moveTo(-33, coveTop + 2);
+  ctx.lineTo(33, coveTop + 2);
+  ctx.lineTo(29, coveTop + coveH - 1.5);
+  ctx.lineTo(-29, coveTop + coveH - 1.5);
   ctx.closePath();
   ctx.fill();
 
-  // Twin vertical/rectangular white backup lights flanking the plate
+  // Twin rectangular white backup lamps flanking the license plate
   ctx.fillStyle = '#eef4fc';
-  ctx.fillRect(-33, bayTop + 6, 7, 9);
-  ctx.fillRect(26, bayTop + 6, 7, 9);
+  ctx.fillRect(-30, coveTop + 6, 6.5, 9);
+  ctx.fillRect(23.5, coveTop + 6, 6.5, 9);
 
   drawPlate(ctx, 0, lightY + 0.5, '85-V8', '#f5f7fc', '#141722');
 
-  // SIGNATURE 1984–1990 C4 BLACK WRAPAROUND BELTLINE MOLDING BELOW THE CONCAVE BAY!
-  const moldY = bayTop + bayH;
-  ctx.fillStyle = '#14161e';
-  roundRect(ctx, -99, moldY, 198, 5, 1.5);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-  ctx.fillRect(-98, moldY + 0.8, 196, 1.2);
-
-  // Subtle recessed "CORVETTE" lettering on the right upper deck (authentic C4 detail)
-  ctx.fillStyle = 'rgba(240, 244, 255, 0.78)';
-  ctx.font = 'bold 6px monospace';
+  // Authentic raised "CORVETTE" lettering centered cleanly on the upper rear deck lip above the plate
+  ctx.fillStyle = 'rgba(242, 246, 255, 0.88)';
+  ctx.font = 'bold 6.2px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('CORVETTE', 0, moldY + 12);
+  ctx.fillText('C O R V E T T E', 0, coveTop - 2.5);
 }
 
 /* ==========================================================================
