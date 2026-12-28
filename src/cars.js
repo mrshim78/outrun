@@ -1,7 +1,7 @@
 /**
  * COAST RUN '86 — Period-Correct 1986–1990 Icons
  *
- * 1. 1986 Ferrari Testarossa Spider (Rosso Corsa / Giallo Modena / Bianco Miami)
+ * 1. 1986 Classic Outrun Ferrari (Rosso Corsa / Giallo Modena / Bianco Miami)
  * 2. 1987 Porsche 959 Komfort (Polar Silver / Guards Red / Prussian Blue)
  * 3. 1988 Lamborghini Countach 5000 QV (Giallo Fly / Bianco Polo / Nero Tenebre)
  * 4. 1987 Ferrari F40 (Rosso Corsa / Giallo Fly / Nero Daytona)
@@ -15,15 +15,48 @@ export const CARS = [
   {
     id: 'ferrari',
     brand: 'FERRARI',
-    shortModel: 'TESTAROSSA',
-    name: 'FERRARI TESTAROSSA SPIDER',
+    shortModel: 'CLASSIC OUTRUN',
+    name: 'CLASSIC OUTRUN FERRARI',
     year: 1986,
     engineSpec: '4.9L Flat-12 • 390 HP • Mid-Engine RWD',
-    blurb: 'The ultimate 1986 arcade icon. Open-top coastal style, balanced cornering, and a screaming Italian Flat-12.',
+    blurb: 'The ultimate 1986 arcade icon. Classic open-top coastal style, balanced cornering, and a screaming Italian Flat-12.',
     colors: [
-      { name: 'Rosso Corsa', primary: '#e01b24', shade: '#990d14', highlight: '#ff666b', trim: '#1b1d24' },
-      { name: 'Giallo Modena', primary: '#f5c71a', shade: '#b58805', highlight: '#fff08a', trim: '#1b1d24' },
-      { name: 'Bianco Miami', primary: '#f1f3f8', shade: '#b2b9c9', highlight: '#ffffff', trim: '#1d212b' },
+      {
+        name: 'Rosso Corsa',
+        primary: '#e01b24',
+        shade: '#990d14',
+        highlight: '#ff666b',
+        trim: '#1b1d24',
+        deep: '#6e0711',
+        dark: '#a61421',
+        mid: '#dc2b37',
+        light: '#f05f68',
+        bright: '#ff9ea6',
+      },
+      {
+        name: 'Giallo Modena',
+        primary: '#f5c71a',
+        shade: '#b58805',
+        highlight: '#fff08a',
+        trim: '#1b1d24',
+        deep: '#785600',
+        dark: '#b58405',
+        mid: '#e8b912',
+        light: '#ffda47',
+        bright: '#fff2a6',
+      },
+      {
+        name: 'Bianco Miami',
+        primary: '#f1f3f8',
+        shade: '#b2b9c9',
+        highlight: '#ffffff',
+        trim: '#1d212b',
+        deep: '#6a7387',
+        dark: '#9aa4b8',
+        mid: '#d5dce8',
+        light: '#eef2f9',
+        bright: '#ffffff',
+      },
     ],
     stats: {
       topSpeedDisplay: 295,
@@ -447,16 +480,18 @@ export function drawPlayerCar(ctx, opts) {
   const shift = steer * 8.5;
   const pitch = Math.max(-5, Math.min(5, hill * 7));
 
-  // Ground contact shadow
-  ctx.save();
-  ctx.fillStyle = 'rgba(8, 5, 18, 0.56)';
-  ctx.beginPath();
-  ctx.ellipse(shift * 0.25, -4, 108, 17, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  // Ground contact shadow (Classic Outrun Ferrari draws its own stepped pixel shadow)
+  if (car.id !== 'ferrari') {
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 5, 18, 0.56)';
+    ctx.beginPath();
+    ctx.ellipse(shift * 0.25, -4, 108, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   if (car.id === 'ferrari') {
-    drawFerrariTestarossa(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
+    drawClassicOutrunFerrari(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
   } else if (car.id === 'porsche') {
     drawPorsche959(ctx, palette, shift, pitch, braking, speedRatio, backfire, time, steer);
   } else if (car.id === 'lamborghini') {
@@ -477,187 +512,258 @@ export function drawPlayerCar(ctx, opts) {
 }
 
 /* ==========================================================================
-   1986 FERRARI TESTAROSSA SPIDER
+   1986 CLASSIC OUTRUN FERRARI (16-Bit Arcade Pixel-Art Redesign)
    ========================================================================== */
-function drawFerrariTestarossa(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
-  // Rear tires (wide 80s rubber)
-  drawRearTires(ctx, -92, 62, 30, 34, steer, speedRatio, time);
+const CAVALLINO_SPRITE = [
+  '..##..',
+  '.###..',
+  '.##.#.',
+  '..###.',
+  '.####.',
+  '.#..#.',
+  '...#..',
+];
 
-  // Lower black diffuser & valance
-  ctx.fillStyle = '#171920';
-  roundRect(ctx, -94, -36, 188, 22, 4);
-  ctx.fill();
+function drawClassicOutrunFerrari(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
+  // Virtual pixel unit = 3px -> ~210px wide x ~117px tall at scale 1.0
+  const P = 3;
+  const px = (gx, gy, gw, gh, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(gx * P), Math.round(gy * P), Math.round(gw * P), Math.round(gh * P));
+  };
 
-  // Quad chrome exhaust pipes
-  drawExhaustPair(ctx, -56, -21, -44, -21, backfire);
-  drawExhaustPair(ctx, 44, -21, 56, -21, backfire);
+  // Fallback 5-tone pixel ramp if a custom palette lacks stepped tones
+  const deep = pal.deep || pal.shade;
+  const dark = pal.dark || pal.shade;
+  const mid = pal.mid || pal.primary;
+  const light = pal.light || pal.highlight;
+  const bright = pal.bright || pal.highlight;
 
-  // Side flank visible when steering (with iconic Testarossa side strakes!)
-  if (Math.abs(steer) > 0.12) {
-    const side = steer > 0 ? -1 : 1; // left flank visible when steering right
-    const flankW = Math.abs(steer) * 18;
-    ctx.fillStyle = pal.shade;
-    ctx.beginPath();
-    if (side < 0) {
-      ctx.moveTo(-102, -32);
-      ctx.lineTo(-102 - flankW, -44);
-      ctx.lineTo(-94 - flankW, -64);
-      ctx.lineTo(-92, -62);
-    } else {
-      ctx.moveTo(102, -32);
-      ctx.lineTo(102 + flankW, -44);
-      ctx.lineTo(94 + flankW, -64);
-      ctx.lineTo(92, -62);
+  const cabinX = Math.round(steer * 3);
+  const deckShift = Math.round(cabinX * 0.4);
+  const upperShift = Math.round(cabinX * 0.5);
+  const pitchPx = Math.max(-2, Math.min(2, Math.round(pitch / 2.8)));
+  const treadPhase = Math.floor(time * (6 + speedRatio * 14)) % 2;
+  const hairStep = Math.round(Math.sin(time * (9 + speedRatio * 14)));
+
+  // 1. Grounded stepped pixel contact shadow
+  px(-35 + Math.round(shift * 0.08), -3, 70, 3, 'rgba(18, 12, 28, 0.48)');
+  px(-37 + Math.round(shift * 0.08), -2, 74, 2, 'rgba(18, 12, 28, 0.54)');
+  px(-34 + Math.round(shift * 0.08), 0, 68, 1, 'rgba(18, 12, 28, 0.42)');
+
+  // 2. Wide chunky rear tires with animated staggered pixel tread blocks
+  const tireXs = [-31, 18];
+  for (const tx of tireXs) {
+    px(tx, -8, 13, 8, '#0b0c10');
+    px(tx + 1, -1, 11, 1, '#181a22');
+    for (let row = 0; row < 3; row++) {
+      const ty = -6 + row * 2;
+      const off = (row + treadPhase) % 2;
+      px(tx + 1 + off, ty, 3, 1, '#585d6b');
+      px(tx + 6 + off, ty, 3, 1, '#787e8f');
+      px(tx + 10, ty, 2, 1, '#474c59');
     }
-    ctx.closePath();
-    ctx.fill();
+    // Dark wheel-well arch
+    px(tx - 1, -9, 15, 2, '#07080c');
+  }
 
-    // Signature horizontal Testarossa strakes
-    ctx.strokeStyle = '#14151c';
-    ctx.lineWidth = 1.6;
+  // 3. Exposed side flank & iconic Testarossa horizontal side strakes when steering
+  if (Math.abs(steer) > 0.14) {
+    const flankW = Math.min(5, Math.ceil(Math.abs(steer) * 5));
+    const isLeftFlank = steer > 0;
+    const fx = isLeftFlank ? -33 - flankW : 33;
+    px(fx, -21 + Math.round(pitchPx * 0.5), flankW, 13, dark);
+    px(fx + (isLeftFlank ? 0 : flankW - 1), -19 + Math.round(pitchPx * 0.5), 1, 10, deep);
     for (let s = 0; s < 4; s++) {
-      const sy = -39 - s * 5.2;
-      ctx.beginPath();
-      ctx.moveTo(side * 96, sy);
-      ctx.lineTo(side * (96 + flankW * 0.9), sy - 3);
-      ctx.stroke();
+      px(fx, -19 + Math.round(pitchPx * 0.5) + s * 3, flankW, 1, '#12131a');
     }
   }
 
-  // Wide lower haunches & main sculpted body
-  const bodyGrad = ctx.createLinearGradient(0, -78 + pitch, 0, -28);
-  bodyGrad.addColorStop(0, pal.highlight);
-  bodyGrad.addColorStop(0.28, pal.primary);
-  bodyGrad.addColorStop(1, pal.shade);
+  // 4. Lower sculpted rear bumper & haunches
+  px(-32, -16, 64, 9, mid);
+  px(-33, -15, 66, 7, mid);
+  px(-33, -11, 6, 4, dark);
+  px(27, -11, 6, 4, dark);
+  px(-32, -8, 12, 2, deep);
+  px(20, -8, 12, 2, deep);
+  px(-27, -10, 54, 4, dark);
 
-  ctx.fillStyle = bodyGrad;
-  ctx.beginPath();
-  ctx.moveTo(-103, -32);
-  ctx.lineTo(-98, -60 + pitch * 0.5);
-  ctx.lineTo(-82 + shift * 0.4, -74 + pitch);
-  ctx.lineTo(82 + shift * 0.4, -74 + pitch);
-  ctx.lineTo(98, -60 + pitch * 0.5);
-  ctx.lineTo(103, -32);
-  ctx.closePath();
-  ctx.fill();
+  // Retro 16-bit OutRun dithering on lower bumper corners
+  for (let gx = -31; gx <= -10; gx += 2) {
+    px(gx, -15, 1, 1, light);
+    px(gx + 1, -13, 1, 1, dark);
+  }
+  for (let gx = 10; gx <= 30; gx += 2) {
+    px(gx, -15, 1, 1, light);
+    px(gx - 1, -13, 1, 1, dark);
+  }
+  // Crisp specular bumper shelf directly beneath the black tail fascia
+  px(-32, -16, 64, 1, bright);
+  px(-29, -15, 58, 1, light);
 
-  // Rear deck lid / engine louvers
-  ctx.fillStyle = pal.shade;
-  ctx.beginPath();
-  ctx.moveTo(-64 + shift * 0.45, -73 + pitch);
-  ctx.lineTo(-54 + shift * 0.55, -83 + pitch);
-  ctx.lineTo(54 + shift * 0.55, -83 + pitch);
-  ctx.lineTo(64 + shift * 0.45, -73 + pitch);
-  ctx.closePath();
-  ctx.fill();
-
-  // Engine vent slats
-  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-  ctx.lineWidth = 1.8;
-  for (let i = -38; i <= 38; i += 9.5) {
-    ctx.beginPath();
-    ctx.moveTo(i + shift * 0.5, -81 + pitch);
-    ctx.lineTo(i * 1.12 + shift * 0.45, -74 + pitch);
-    ctx.stroke();
+  // 5. Recessed black lower diffuser trough & twin dual-tip chrome exhausts
+  px(-21, -11, 42, 4, '#090a0e');
+  px(-19, -12, 38, 1, '#12141c');
+  const exhaustXs = [-19, -15, 13, 17];
+  for (const ex of exhaustXs) {
+    px(ex, -11, 3, 2, '#d8dfeb');
+    px(ex + 1, -10, 1, 1, '#11131a');
+    if (backfire > 0.08) {
+      const fl = Math.max(1, Math.round(backfire * 4));
+      px(ex, -9, 3, fl, '#ff5514');
+      px(ex + 1, -9, 1, Math.max(1, fl - 1), '#ffe047');
+      if (backfire > 0.5) {
+        px(ex + 1, -9, 1, 1, '#ffffff');
+      }
+    }
   }
 
-  // Open-top Spider cabin: windshield frame + tan interior + driver & blonde passenger!
-  const cabX = shift * 0.7;
-  const cabY = -82 + pitch;
+  // 6. Crisp white centered rear license plate with stylized pixel lettering
+  px(-8, -14, 16, 6, '#14161e');
+  px(-7, -13, 14, 5, '#e8ecf2');
+  px(-7, -13, 14, 1, '#ffffff');
+  px(-5, -12, 2, 1, '#1c1f29');
+  px(-5, -10, 2, 1, '#1c1f29');
+  px(-2, -12, 1, 3, '#1c1f29');
+  px(-1, -10, 1, 1, '#1c1f29');
+  px(1, -12, 2, 3, '#1c1f29');
+  px(2, -11, 1, 1, '#e8ecf2');
+  px(4, -12, 1, 3, '#1c1f29');
 
-  // Windshield glass (angled silver-cyan frame)
-  ctx.fillStyle = 'rgba(130, 215, 255, 0.35)';
-  ctx.strokeStyle = '#d9e3f0';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(-58 + cabX, cabY);
-  ctx.lineTo(-47 + cabX, cabY - 22);
-  ctx.lineTo(47 + cabX, cabY - 22);
-  ctx.lineTo(58 + cabX, cabY);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  // 7. Full-width bold black rear tail fascia
+  const tailY = -22 + Math.round(pitchPx * 0.5);
+  px(-33, tailY, 66, 6, '#0a0b0f');
+  px(-33, tailY, 66, 1, '#1b1d26');
 
-  // Rearview mirror
-  ctx.fillStyle = '#181a22';
-  ctx.fillRect(-7 + cabX, cabY - 19, 14, 4);
+  // 8. High-contrast tri-zone taillights (Red brake / Amber turn / White reverse)
+  const brakeBright = braking ? '#ff2a3c' : '#c4121e';
+  const brakeHot = braking ? '#ff707a' : '#e6222e';
+  const brakeDeep = braking ? '#ff1c30' : '#8f0a13';
+  const amberCol = '#f29411';
+  const amberHi = '#ffc43d';
+  const whiteLens = '#e4eaf2';
 
-  // Driver (left) & Passenger (right) silhouettes + tan headrests
-  const hairWave = Math.sin(time * (10 + speedRatio * 18)) * (1.5 + speedRatio * 3.5);
+  // Left taillight cluster
+  px(-33, tailY + 1, 15, 4, brakeBright);
+  px(-33, tailY + 3, 15, 1, brakeHot);
+  px(-33, tailY + 4, 15, 1, brakeDeep);
+  px(-29, tailY + 1, 7, 2, amberCol);
+  px(-28, tailY + 1, 5, 1, amberHi);
+  px(-22, tailY + 1, 4, 2, whiteLens);
+  px(-22, tailY + 1, 4, 1, '#ffffff');
 
-  // Tan bucket seats
-  ctx.fillStyle = '#c89258';
-  roundRect(ctx, -38 + cabX, cabY - 14, 24, 15, 5);
-  ctx.fill();
-  roundRect(ctx, 14 + cabX, cabY - 14, 24, 15, 5);
-  ctx.fill();
-
-  // Driver head (dark sunglasses hair)
-  ctx.fillStyle = '#3b261b';
-  ctx.beginPath();
-  ctx.arc(-25 + cabX, cabY - 16, 7.5, 0, Math.PI * 2);
-  ctx.fill();
-  // Driver shoulders (white 80s shirt)
-  ctx.fillStyle = '#eef2fa';
-  ctx.beginPath();
-  ctx.ellipse(-25 + cabX, cabY - 4, 12, 6, 0, Math.PI, 0);
-  ctx.fill();
-
-  // Blonde passenger with flowing wind-blown hair (iconic OutRun detail!)
-  ctx.fillStyle = '#f5cc45';
-  ctx.beginPath();
-  ctx.arc(25 + cabX, cabY - 16, 7.2, 0, Math.PI * 2);
-  ctx.fill();
-  // Flowing hair strands
-  ctx.beginPath();
-  ctx.moveTo(20 + cabX, cabY - 17);
-  ctx.quadraticCurveTo(34 + cabX + hairWave, cabY - 18 + hairWave * 0.4, 42 + cabX + hairWave * 1.2, cabY - 10);
-  ctx.quadraticCurveTo(32 + cabX, cabY - 8, 22 + cabX, cabY - 11);
-  ctx.fill();
-  // Passenger top (pastel pink 80s vibe)
-  ctx.fillStyle = '#ff6aa8';
-  ctx.beginPath();
-  ctx.ellipse(25 + cabX, cabY - 4, 11, 5.5, 0, Math.PI, 0);
-  ctx.fill();
-
-  // Signature black louvered Testarossa rear grille panel
-  ctx.fillStyle = '#14151b';
-  roundRect(ctx, -92, -62 + pitch * 0.4, 184, 23, 3);
-  ctx.fill();
-
-  // Taillights glowing behind the black louvers
-  const tailGlow = braking ? '#ff2938' : '#d61c29';
-  ctx.fillStyle = tailGlow;
-  ctx.fillRect(-87, -59 + pitch * 0.4, 34, 16);
-  ctx.fillRect(53, -59 + pitch * 0.4, 34, 16);
-  // Amber turn signal corners
-  ctx.fillStyle = '#ffae2b';
-  ctx.fillRect(-87, -59 + pitch * 0.4, 10, 8);
-  ctx.fillRect(77, -59 + pitch * 0.4, 10, 8);
+  // Right taillight cluster (mirrored)
+  px(18, tailY + 1, 15, 4, brakeBright);
+  px(18, tailY + 3, 15, 1, brakeHot);
+  px(18, tailY + 4, 15, 1, brakeDeep);
+  px(22, tailY + 1, 7, 2, amberCol);
+  px(23, tailY + 1, 5, 1, amberHi);
+  px(18, tailY + 1, 4, 2, whiteLens);
+  px(18, tailY + 1, 4, 1, '#ffffff');
 
   if (braking) {
-    drawBrakeGlow(ctx, -70, -51 + pitch * 0.4, 28);
-    drawBrakeGlow(ctx, 70, -51 + pitch * 0.4, 28);
+    drawBrakeGlow(ctx, -25 * P, (tailY + 3) * P, 34);
+    drawBrakeGlow(ctx, 25 * P, (tailY + 3) * P, 34);
   }
 
-  // Horizontal black louvers crossing the entire rear panel (the Testarossa signature!)
-  ctx.fillStyle = '#111218';
-  for (let ly = -60; ly <= -41; ly += 4.2) {
-    ctx.fillRect(-93, ly + pitch * 0.4, 186, 1.9);
+  // 9. Sculpted 6x7 white/silver Prancing Horse (Cavallino) pixel emblem
+  for (let r = 0; r < CAVALLINO_SPRITE.length; r++) {
+    const rowStr = CAVALLINO_SPRITE[r];
+    for (let col = 0; col < rowStr.length; col++) {
+      if (rowStr[col] === '#') {
+        px(-3 + col, tailY + r, 1, 1, r < 2 ? '#ffffff' : '#dce3f0');
+      }
+    }
   }
 
-  // Central silver Cavallino emblem & license plate
-  ctx.fillStyle = '#f5f7ff';
-  ctx.fillRect(-3.5, -55 + pitch * 0.4, 7, 10);
-  drawPlate(ctx, 0, -35, 'OUTRUN', '#ffd84d', '#151822');
+  // 10. Upper rear deck & rounded Testarossa haunches
+  const deckY = -24 + pitchPx;
+  px(-32, deckY, 64, 2, mid);
+  px(-30 + deckShift, deckY - 2, 60, 2, light);
+  px(-27 + upperShift, deckY - 3, 54, 1, mid);
+  px(-29 + deckShift, deckY - 2, 12, 1, bright);
+  px(17 + deckShift, deckY - 2, 12, 1, bright);
+  for (let gx = -28; gx <= 26; gx += 3) {
+    px(gx + Math.round(cabinX * 0.3), deckY, 1, 1, light);
+    px(gx + 1 + Math.round(cabinX * 0.3), deckY + 1, 1, 1, dark);
+  }
+  for (let gx = -16; gx <= 14; gx += 4) {
+    px(gx + upperShift, deckY - 1, 2, 1, dark);
+  }
 
-  // Top body highlight sheen
-  ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-78 + shift * 0.4, -72 + pitch);
-  ctx.lineTo(78 + shift * 0.4, -72 + pitch);
-  ctx.stroke();
+  // 11. Open convertible cockpit cowl & tan dash rim
+  const cabY = -28 + pitchPx;
+  px(-21 + cabinX, cabY, 42, 2, '#0c0d12');
+  px(-19 + cabinX, cabY - 1, 38, 1, '#1a1c24');
+  px(-18 + cabinX, cabY - 2, 36, 1, '#b5a38d');
+
+  // 12. Body-colored angled convertible windshield frame & side mirrors
+  // Left A-pillar
+  px(-22 + cabinX, cabY, 3, 2, mid);
+  px(-21 + cabinX, cabY - 2, 3, 2, mid);
+  px(-19 + cabinX, cabY - 4, 3, 2, light);
+  px(-18 + cabinX, cabY - 6, 3, 2, mid);
+  px(-16 + cabinX, cabY - 8, 3, 2, mid);
+  px(-19 + cabinX, cabY - 1, 1, 2, dark);
+  px(-17 + cabinX, cabY - 4, 1, 2, dark);
+
+  // Right A-pillar
+  px(19 + cabinX, cabY, 3, 2, mid);
+  px(18 + cabinX, cabY - 2, 3, 2, mid);
+  px(16 + cabinX, cabY - 4, 3, 2, light);
+  px(15 + cabinX, cabY - 6, 3, 2, mid);
+  px(13 + cabinX, cabY - 8, 3, 2, mid);
+  px(18 + cabinX, cabY - 1, 1, 2, dark);
+  px(16 + cabinX, cabY - 4, 1, 2, dark);
+
+  // Top windshield header rail
+  px(-15 + cabinX, cabY - 9, 30, 2, mid);
+  px(-14 + cabinX, cabY - 9, 28, 1, light);
+  px(-13 + cabinX, cabY - 7, 26, 1, dark);
+
+  // Prominent body-colored side mirrors outside the A-pillars
+  px(-28 + cabinX, cabY - 7, 6, 3, mid);
+  px(-29 + cabinX, cabY - 6, 2, 1, light);
+  px(-27 + cabinX, cabY - 6, 4, 1, '#e6ecf5');
+  px(-22 + cabinX, cabY - 5, 2, 1, dark);
+
+  px(22 + cabinX, cabY - 7, 6, 3, mid);
+  px(27 + cabinX, cabY - 6, 2, 1, light);
+  px(23 + cabinX, cabY - 6, 4, 1, '#e6ecf5');
+  px(20 + cabinX, cabY - 5, 2, 1, dark);
+
+  // Interior rearview mirror
+  px(-1 + cabinX, cabY - 7, 2, 1, '#11131a');
+  px(-3 + cabinX, cabY - 6, 6, 2, '#11131a');
+  px(-2 + cabinX, cabY - 6, 4, 2, '#dfe6f2');
+
+  // 13. Driver (left: brown hair + vibrant blue shirt)
+  const dx = -10 + cabinX;
+  px(dx - 5, cabY - 2, 11, 2, '#1d4fd8');
+  px(dx - 4, cabY - 2, 9, 1, '#4c7dff');
+  px(dx - 5, cabY - 1, 11, 1, '#102b8a');
+  px(dx - 6, cabY - 2, 2, 1, '#e8b692');
+  px(dx + 5, cabY - 2, 2, 1, '#e8b692');
+  px(dx - 1, cabY - 3, 3, 1, '#dfa882');
+  px(dx - 2, cabY - 10, 5, 1, '#8c5a12');
+  px(dx - 3, cabY - 9, 7, 4, '#7d4e0d');
+  px(dx - 2, cabY - 9, 4, 2, '#a36b17');
+  px(dx - 2, cabY - 5, 5, 2, '#5e3807');
+  px(dx - 1, cabY - 4, 3, 1, '#4d2d05');
+
+  // 14. Blonde passenger (right: vibrant blonde hair + magenta/purple top)
+  const px0 = 8 + cabinX;
+  px(px0 - 4, cabY - 2, 8, 2, '#a81494');
+  px(px0 - 3, cabY - 2, 6, 1, '#d636c4');
+  px(px0 - 5, cabY - 2, 2, 1, '#ebbc9a');
+  px(px0 + 3, cabY - 2, 2, 1, '#ebbc9a');
+  px(px0 - 1, cabY - 3, 2, 1, '#e5b28e');
+  px(px0 - 2, cabY - 9, 4, 1, '#fff066');
+  px(px0 - 3, cabY - 8, 6, 4, '#ffd914');
+  px(px0 - 2, cabY - 8, 3, 2, '#fff58f');
+  px(px0 - 4, cabY - 6, 8, 2, '#f5c20a');
+  px(px0 + 3, cabY - 6, 2 + Math.max(0, hairStep), 2, '#ffe029');
+  px(px0 - 3, cabY - 4, 6, 1, '#dba200');
 }
 
 /* ==========================================================================
