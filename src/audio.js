@@ -1,352 +1,462 @@
 /**
- * COAST RUN '86 — Studio-Grade Engine Audio (#16) & GTA V-Style Car Radio (#17)
+ * COAST RUN '86 — Engine Audio (#16), Engine Toggle (#15) & GTA V-Style Radio (#17)
  *
- * Engine Audio (#16):
- * - Replaces harsh raw sawtooth drones with custom PeriodicWave cylinder-firing
- *   harmonic tables tailored to each car architecture (Flat-12, V12, Flat-Plane
- *   Twin-Turbo V8, Boxer Flat-6 Twin/Single Turbo, High-Revving S14 I4, Turbo I4).
- * - Routes cylinder oscillators + firing-modulated combustion rumble through
- *   warm soft-clip saturation (tanh) and dual parallel Exhaust Chest + Intake
- *   Formant resonators with strict warm high-end roll-off (zero mosquito buzz!).
- * - Adds live turbo spool whistle, crisp BOV flutter, gear-shift rev drop + exhaust
- *   burble/pop, and subtle high-speed wind rush.
+ * Radio (#17):
+ * - 5 genre-distinct FM stations (+ OFF) playing real CC0-1.0 mastered MP3 tracks
+ *   from ./audio/radio/ synced to a continuous live broadcast clock.
+ * - Analog FM tuning static crackle when switching stations + smooth cross-fade
+ *   & persistent volume control.
  *
- * GTA V-Style Radio (#17):
- * - 5 genre-distinct stations (+ OFF) with multiple rotating multi-section songs
- *   advancing on a shared live broadcast clock.
- * - Warm stereo echo/delay send + bus compressor so synths, FM pianos, brass,
- *   slap bass, funk clavs, and rock guitars sound lush and mastered.
- * - Analog FM tuning static crackle when switching stations + music volume control.
+ * Engine Audio (#16) & Toggle (#15):
+ * - Dual-RPM crossfaded multi-cylinder combustion impulse AudioBuffer loops
+ *   (organic cylinder-by-cylinder firing with subtle per-cylinder strength & timing
+ *   variance — zero buzzy continuous oscillators!).
+ * - Distinct acoustic profiles for all 8 icons: Flat-12, 60° V12, Flat-Plane
+ *   Twin-Turbo V8, Twin-Turbo Flat-6, Single-Turbo Flat-6, S14 Inline-4,
+ *   Turbo Inline-4, and 1.6L DOHC Inline-4 (Miata NA).
+ * - Warm soft-clip saturation, exhaust pipe resonance, throttle-driven lowpass,
+ *   live turbo spool & wastegate flutter, exhaust shift/overrun pops, and a clean
+ *   Engine Audio ON/OFF toggle that silences engine sounds while keeping radio/SFX.
  */
 
 import { RADIO_STATIONS, getLiveBroadcastState } from './radioTracks.js';
 
 export { RADIO_STATIONS };
 
-function midiToFreq(m) {
-  return 440 * Math.pow(2, (m - 69) / 12);
-}
-
-// Per-engine acoustic profile: custom cylinder harmonic weights + exhaust/intake formants
+// Per-engine physical firing-impulse & acoustic tuning across all 8 icons
 const ENGINE_PROFILES = {
-  // 1986 Ferrari Testarossa — 4.9L 180° Flat-12 (silky operatic Italian scream)
+  // 1986 Ferrari Testarossa — 4.9L 180° Flat-12 (silky high-revving Italian wail)
   flat12: {
-    baseFreq: 54,
-    maxFreq: 215,
-    harmonics: [0, 0.35, 0.25, 1.0, 0.18, 0.15, 0.78, 0.12, 0.10, 0.42, 0.08, 0.05, 0.22],
-    subRatio: 0.5,
-    subGain: 0.28,
-    secondRatio: 1.5,
-    secondGain: 0.34,
-    chestHz: 195,
-    chestQ: 2.2,
-    intakeMinHz: 520,
-    intakeMaxHz: 1450,
-    lowpassMin: 720,
-    lowpassMax: 2450,
-    drive: 1.8,
-    rumbleGain: 0.07,
+    cylinders: 12,
+    loopRpm: 2400,
+    idleRpm: 1050,
+    redlineRpm: 7200,
+    strength: [1.0, 0.94, 0.98, 0.92, 0.99, 0.93, 1.0, 0.95, 0.97, 0.92, 0.98, 0.94],
+    jitter: 0.018,
+    lowThumpHz: 88,
+    lowBarkHz: 265,
+    lowRaspHz: 560,
+    highBarkHz: 390,
+    highScreamHz: 780,
+    pipeHz: 185,
+    pipeGain: 4.5,
+    lpMin: 720,
+    lpMax: 2950,
+    drive: 1.7,
+    gain: 0.34,
     turbo: false,
   },
-  // 1988 Lamborghini Countach 5000 QV — 5.2L 60° V12 (deep thunderous baritone roar)
+  // 1988 Lamborghini Countach 5000 QV — 5.2L 60° V12 (deep thunderous baritone howl)
   v12: {
-    baseFreq: 46,
-    maxFreq: 196,
-    harmonics: [0, 0.48, 0.32, 1.0, 0.28, 0.20, 0.65, 0.16, 0.12, 0.30, 0.08, 0.04, 0.14],
-    subRatio: 0.5,
-    subGain: 0.44,
-    secondRatio: 1.333,
-    secondGain: 0.36,
-    chestHz: 150,
-    chestQ: 2.4,
-    intakeMinHz: 420,
-    intakeMaxHz: 1200,
-    lowpassMin: 600,
-    lowpassMax: 2100,
-    drive: 2.3,
-    rumbleGain: 0.11,
+    cylinders: 12,
+    loopRpm: 2100,
+    idleRpm: 920,
+    redlineRpm: 7400,
+    strength: [1.0, 0.86, 0.95, 0.82, 0.98, 0.85, 1.0, 0.88, 0.94, 0.84, 0.97, 0.86],
+    jitter: 0.028,
+    lowThumpHz: 68,
+    lowBarkHz: 205,
+    lowRaspHz: 460,
+    highBarkHz: 325,
+    highScreamHz: 650,
+    pipeHz: 145,
+    pipeGain: 5.8,
+    lpMin: 600,
+    lpMax: 2550,
+    drive: 2.25,
+    gain: 0.37,
     turbo: false,
   },
   // 1987 Ferrari F40 — 2.9L Twin-Turbo Flat-Plane V8 (ferocious exotic bark + twin turbos)
   v8twin: {
-    baseFreq: 52,
-    maxFreq: 210,
-    harmonics: [0, 0.42, 0.95, 0.35, 0.85, 0.40, 0.48, 0.22, 0.26, 0.12, 0.10],
-    subRatio: 0.5,
-    subGain: 0.40,
-    secondRatio: 1.25,
-    secondGain: 0.32,
-    chestHz: 175,
-    chestQ: 2.6,
-    intakeMinHz: 540,
-    intakeMaxHz: 1550,
-    lowpassMin: 740,
-    lowpassMax: 2550,
-    drive: 2.6,
-    rumbleGain: 0.10,
+    cylinders: 8,
+    loopRpm: 2000,
+    idleRpm: 980,
+    redlineRpm: 7600,
+    strength: [1.0, 0.78, 0.96, 0.74, 0.99, 0.77, 0.93, 0.75],
+    jitter: 0.032,
+    lowThumpHz: 74,
+    lowBarkHz: 235,
+    lowRaspHz: 520,
+    highBarkHz: 365,
+    highScreamHz: 730,
+    pipeHz: 165,
+    pipeGain: 5.2,
+    lpMin: 700,
+    lpMax: 2850,
+    drive: 2.45,
+    gain: 0.36,
     turbo: true,
-    turboFreqMin: 1600,
-    turboFreqMax: 4400,
-    turboVol: 0.055,
+    turboFreqMin: 1650,
+    turboFreqMax: 4450,
+    turboVol: 0.052,
   },
-  // 1987 Porsche 959 — 2.85L Twin-Turbo Flat-6 (cultured boxer growl + refined twin turbos)
+  // 1987 Porsche 959 — 2.85L Twin-Turbo Flat-6 (cultured boxer howl + twin turbos)
   flat6turbo: {
-    baseFreq: 45,
-    maxFreq: 185,
-    harmonics: [0, 0.60, 0.42, 0.95, 0.34, 0.45, 0.52, 0.18, 0.14, 0.22],
-    subRatio: 0.5,
-    subGain: 0.42,
-    secondRatio: 1.5,
-    secondGain: 0.44,
-    chestHz: 160,
-    chestQ: 2.3,
-    intakeMinHz: 460,
-    intakeMaxHz: 1320,
-    lowpassMin: 640,
-    lowpassMax: 2150,
-    drive: 2.0,
-    rumbleGain: 0.09,
+    cylinders: 6,
+    loopRpm: 1850,
+    idleRpm: 880,
+    redlineRpm: 7500,
+    strength: [1.0, 0.82, 0.95, 0.78, 0.92, 0.84],
+    jitter: 0.036,
+    lowThumpHz: 76,
+    lowBarkHz: 220,
+    lowRaspHz: 495,
+    highBarkHz: 345,
+    highScreamHz: 690,
+    pipeHz: 158,
+    pipeGain: 4.8,
+    lpMin: 640,
+    lpMax: 2500,
+    drive: 1.95,
+    gain: 0.35,
     turbo: true,
-    turboFreqMin: 1450,
-    turboFreqMax: 3700,
-    turboVol: 0.048,
+    turboFreqMin: 1500,
+    turboFreqMax: 3750,
+    turboVol: 0.044,
   },
-  // 1986 Porsche 911 Turbo 930 — 3.3L Air-Cooled Single-Turbo Flat-6 (raw thumpy boxer + heavy turbo)
+  // 1986 Porsche 911 Turbo 930 — 3.3L Air-Cooled Single-Turbo Flat-6 (raw thumpy boxer + big boost)
   flat6single: {
-    baseFreq: 40,
-    maxFreq: 172,
-    harmonics: [0, 0.72, 0.48, 0.92, 0.42, 0.50, 0.44, 0.20, 0.15],
-    subRatio: 0.5,
-    subGain: 0.52,
-    secondRatio: 1.5,
-    secondGain: 0.48,
-    chestHz: 138,
-    chestQ: 2.6,
-    intakeMinHz: 390,
-    intakeMaxHz: 1120,
-    lowpassMin: 560,
-    lowpassMax: 1920,
-    drive: 2.5,
-    rumbleGain: 0.12,
+    cylinders: 6,
+    loopRpm: 1700,
+    idleRpm: 820,
+    redlineRpm: 6800,
+    strength: [1.0, 0.72, 0.94, 0.69, 0.91, 0.76],
+    jitter: 0.048,
+    lowThumpHz: 66,
+    lowBarkHz: 195,
+    lowRaspHz: 445,
+    highBarkHz: 305,
+    highScreamHz: 605,
+    pipeHz: 138,
+    pipeGain: 5.5,
+    lpMin: 560,
+    lpMax: 2300,
+    drive: 2.35,
+    gain: 0.37,
     turbo: true,
-    turboFreqMin: 1150,
+    turboFreqMin: 1200,
     turboFreqMax: 3100,
-    turboVol: 0.058,
+    turboVol: 0.056,
   },
-  // 1986 BMW M3 E30 — 2.3L S14 Inline-4 (crisp high-revving DTM individual-throttle bark)
+  // 1986 BMW M3 E30 — 2.3L S14 Inline-4 (raspy high-revving DTM intake bark)
   s14i4: {
-    baseFreq: 56,
-    maxFreq: 230,
-    harmonics: [0, 0.52, 1.0, 0.22, 0.74, 0.18, 0.46, 0.12, 0.22],
-    subRatio: 0.5,
-    subGain: 0.24,
-    secondRatio: 2.0,
-    secondGain: 0.28,
-    chestHz: 210,
-    chestQ: 2.0,
-    intakeMinHz: 600,
-    intakeMaxHz: 1650,
-    lowpassMin: 760,
-    lowpassMax: 2400,
-    drive: 1.9,
-    rumbleGain: 0.06,
+    cylinders: 4,
+    loopRpm: 1650,
+    idleRpm: 920,
+    redlineRpm: 7400,
+    strength: [1.0, 0.80, 0.94, 0.76],
+    jitter: 0.042,
+    lowThumpHz: 86,
+    lowBarkHz: 255,
+    lowRaspHz: 565,
+    highBarkHz: 380,
+    highScreamHz: 750,
+    pipeHz: 195,
+    pipeGain: 4.6,
+    lpMin: 720,
+    lpMax: 2750,
+    drive: 2.15,
+    gain: 0.34,
     turbo: false,
   },
-  // 1988 Lotus Esprit Turbo — 2.2L Turbo Inline-4 (zippy mid-engine whistle + crisp 4-cyl)
+  // 1988 Lotus Esprit Turbo — 2.2L Turbo Inline-4 (agile British turbo-4 + spool)
   inline4turbo: {
-    baseFreq: 54,
-    maxFreq: 220,
-    harmonics: [0, 0.55, 0.95, 0.24, 0.68, 0.22, 0.40, 0.14, 0.18],
-    subRatio: 0.5,
-    subGain: 0.26,
-    secondRatio: 2.0,
-    secondGain: 0.26,
-    chestHz: 190,
-    chestQ: 2.1,
-    intakeMinHz: 540,
-    intakeMaxHz: 1480,
-    lowpassMin: 700,
-    lowpassMax: 2250,
-    drive: 2.0,
-    rumbleGain: 0.07,
+    cylinders: 4,
+    loopRpm: 1650,
+    idleRpm: 900,
+    redlineRpm: 7000,
+    strength: [1.0, 0.84, 0.93, 0.81],
+    jitter: 0.036,
+    lowThumpHz: 82,
+    lowBarkHz: 240,
+    lowRaspHz: 520,
+    highBarkHz: 350,
+    highScreamHz: 685,
+    pipeHz: 180,
+    pipeGain: 4.4,
+    lpMin: 680,
+    lpMax: 2550,
+    drive: 1.9,
+    gain: 0.33,
     turbo: true,
-    turboFreqMin: 1700,
-    turboFreqMax: 4100,
-    turboVol: 0.05,
+    turboFreqMin: 1550,
+    turboFreqMax: 3900,
+    turboVol: 0.048,
+  },
+  // 1990 Mazda MX-5 Miata (NA) — 1.6L DOHC Inline-4 (eager, warm twin-cam roadster zip)
+  miatai4: {
+    cylinders: 4,
+    loopRpm: 1700,
+    idleRpm: 900,
+    redlineRpm: 7200,
+    strength: [1.0, 0.86, 0.95, 0.83],
+    jitter: 0.034,
+    lowThumpHz: 92,
+    lowBarkHz: 250,
+    lowRaspHz: 515,
+    highBarkHz: 360,
+    highScreamHz: 700,
+    pipeHz: 192,
+    pipeGain: 4.0,
+    lpMin: 690,
+    lpMax: 2500,
+    drive: 1.65,
+    gain: 0.32,
+    turbo: false,
   },
 };
 
-function makeWarmSaturationCurve(amount = 2.0) {
-  const n = 512;
+function makeWarmSaturationCurve(drive = 2.0) {
+  const n = 1025;
   const curve = new Float32Array(n);
-  const k = Math.max(0.5, amount);
-  const norm = Math.tanh(k);
+  const norm = Math.tanh(drive);
   for (let i = 0; i < n; i++) {
     const x = (i * 2) / (n - 1) - 1;
-    curve[i] = Math.tanh(x * k) / norm;
+    curve[i] = Math.tanh(x * drive) / norm;
   }
   return curve;
+}
+
+// Deterministic pseudo-random so engine buffers sound clean and repeatable per car
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 export class AudioEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
-    this.musicBus = null;
-    this.musicGain = null;
-    this.delaySend = null;
     this.sfxGain = null;
     this.noiseBuffer = null;
-    this.waveCache = new Map();
+    this.engineBufferCache = new Map();
 
-    // Shared GTA V-style continuous broadcast clock
-    this.broadcastStartMs = performance.now();
+    // Radio state (real HTMLAudioElement playing CC0-1.0 MP3 tracks)
     this.stationIndex = 0;
     this.isMusicPlaying = false;
-    this.stepIndex = 0;
-    this.currentTrackKey = '';
-    this.nextNoteTime = 0;
-    this.schedulerTimer = null;
+    this.musicVolume = 0.65;
+    this.musicDucked = false;
+    this.activeTrackIdx = 0;
+    this.radioEl = null;
+    this.radioFadeTimer = null;
+    this.radioCurrentGain = 0;
+    this.radioTargetGain = 0;
     this.onTrackChange = null;
 
-    // Volume preferences
-    this.musicVolume = 0.58;
-    this.engineVolume = 0.56;
-
-    // Continuous realistic engine nodes
+    // Engine state (#16 + #15 ON/OFF toggle)
+    this.engineEnabled = true;
     this.engineRunning = false;
     this.engineProfile = null;
-    this.engOscMain = null;
-    this.engOscSecond = null;
-    this.engOscSub = null;
-    this.engRumbleSrc = null;
-    this.engRumbleFilter = null;
-    this.engRumbleGain = null;
-    this.engChestFilter = null;
-    this.engIntakeFilter = null;
-    this.engLowpass = null;
+    this.engLowSrc = null;
+    this.engHighSrc = null;
+    this.engLowGain = null;
+    this.engHighGain = null;
+    this.engFilter = null;
     this.engMasterGain = null;
-
-    // Turbo spool & wind rush & tire screech
     this.turboOsc = null;
     this.turboGain = null;
     this.windSrc = null;
     this.windGain = null;
     this.screechSource = null;
     this.screechGain = null;
-
-    // Shift dip envelope & throttle history for exhaust lift-off burble
     this.shiftDip = 0;
     this.wasThrottle = false;
     this.lastBurbleTime = 0;
   }
 
   ensureContext() {
+    if (typeof navigator !== 'undefined' && navigator.audioSession) {
+      try {
+        navigator.audioSession.type = 'playback';
+      } catch (_) {}
+    }
+
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       this.ctx = new AC();
 
-      // Master bus with gentle glue compressor so music + engine never clip
-      const comp = this.ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.knee.value = 18;
-      comp.ratio.value = 3.5;
-      comp.attack.value = 0.008;
-      comp.release.value = 0.16;
-
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.72;
-      this.masterGain.connect(comp);
-      comp.connect(this.ctx.destination);
-
-      // Mastered Music Bus + lush warm echo/delay send
-      this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = this.musicVolume * 0.62;
-      this.musicGain.connect(this.masterGain);
-
-      this.musicBus = this.ctx.createGain();
-      this.musicBus.gain.value = 1.0;
-      this.musicBus.connect(this.musicGain);
-
-      // Stereo-ish warm analog delay send for synthwave/city-pop depth
-      const delay = this.ctx.createDelay(1.0);
-      delay.delayTime.value = 0.24;
-      const delayFb = this.ctx.createGain();
-      delayFb.gain.value = 0.26;
-      const delayLp = this.ctx.createBiquadFilter();
-      delayLp.type = 'lowpass';
-      delayLp.frequency.value = 2600;
-      const delayWet = this.ctx.createGain();
-      delayWet.gain.value = 0.28;
-
-      this.delaySend = this.ctx.createGain();
-      this.delaySend.gain.value = 1.0;
-      this.delaySend.connect(delay);
-      delay.connect(delayLp);
-      delayLp.connect(delayFb);
-      delayFb.connect(delay);
-      delayLp.connect(delayWet);
-      delayWet.connect(this.musicGain);
+      this.masterGain.connect(this.ctx.destination);
 
       this.sfxGain = this.ctx.createGain();
-      this.sfxGain.gain.value = 0.68;
+      this.sfxGain.gain.value = 0.72;
       this.sfxGain.connect(this.masterGain);
 
-      // Pre-build white noise buffer
-      const bufSize = this.ctx.sampleRate * 2.0;
+      // Reusable 2s white noise buffer for FM static, tires, exhaust pops, applause
+      const bufSize = Math.floor(this.ctx.sampleRate * 2.0);
       this.noiseBuffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
       const data = this.noiseBuffer.getChannelData(0);
       for (let i = 0; i < bufSize; i++) {
         data[i] = Math.random() * 2 - 1;
       }
     }
+
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return true;
   }
 
-  _getCylinderWave(profileKey, harmonics) {
-    if (this.waveCache.has(profileKey)) return this.waveCache.get(profileKey);
-    const real = new Float32Array(harmonics.length);
-    const imag = new Float32Array(harmonics.length);
-    for (let i = 1; i < harmonics.length; i++) {
-      imag[i] = harmonics[i];
-      // Slight phase variance adds warm mechanical body
-      real[i] = harmonics[i] * ((i % 2 === 0) ? 0.14 : -0.1);
-    }
-    const wave = this.ctx.createPeriodicWave(real, imag, { disableNormalization: false });
-    this.waveCache.set(profileKey, wave);
-    return wave;
+  _ensureRadioElement() {
+    if (this.radioEl) return this.radioEl;
+    const el = new Audio();
+    el.preload = 'auto';
+    el.loop = false;
+    el.volume = 0;
+    el.addEventListener('ended', () => {
+      if (!this.isMusicPlaying) return;
+      const station = RADIO_STATIONS[this.stationIndex];
+      if (!station || !station.tracks.length) return;
+      this.activeTrackIdx = (this.activeTrackIdx + 1) % station.tracks.length;
+      const nextTrack = station.tracks[this.activeTrackIdx];
+      this._loadAndPlayTrack(nextTrack, 0, true);
+      if (this.onTrackChange) {
+        this.onTrackChange(station, nextTrack);
+      }
+    });
+    this.radioEl = el;
+    return el;
   }
+
+  _effectiveRadioVolume(track = null) {
+    const tr = track || this.getNowPlaying().track;
+    const trim = tr && typeof tr.gain === 'number' ? tr.gain : 1.0;
+    const duck = this.musicDucked ? 0.45 : 1.0;
+    return Math.max(0, Math.min(1, this.musicVolume * trim * duck));
+  }
+
+  _fadeRadioTo(targetVol, durationMs = 200, pauseAtZero = false) {
+    const el = this.radioEl;
+    if (!el) return;
+    if (this.radioFadeTimer) {
+      clearInterval(this.radioFadeTimer);
+      this.radioFadeTimer = null;
+    }
+    const startVol = el.volume;
+    const clampedTarget = Math.max(0, Math.min(1, targetVol));
+    if (durationMs <= 16) {
+      el.volume = clampedTarget;
+      if (pauseAtZero && clampedTarget <= 0.001) {
+        try { el.pause(); } catch (_) {}
+      }
+      return;
+    }
+    const steps = Math.max(1, Math.round(durationMs / 16));
+    let step = 0;
+    this.radioFadeTimer = setInterval(() => {
+      step++;
+      const frac = Math.min(1, step / steps);
+      el.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * frac));
+      if (frac >= 1) {
+        clearInterval(this.radioFadeTimer);
+        this.radioFadeTimer = null;
+        if (pauseAtZero && clampedTarget <= 0.001) {
+          try { el.pause(); } catch (_) {}
+        }
+      }
+    }, 16);
+  }
+
+  _loadAndPlayTrack(track, seekOffsetSec = 0, smoothFadeIn = true) {
+    if (!track || !track.src) return;
+    const el = this._ensureRadioElement();
+    const targetVol = this._effectiveRadioVolume(track);
+
+    const resolvedSrc = new URL(track.src, window.location.href).href;
+    const sameTrack = el.src === resolvedSrc;
+
+    const startPlayback = () => {
+      if (!this.isMusicPlaying) return;
+      const dur = Number.isFinite(el.duration) && el.duration > 1 ? el.duration : track.durationSec;
+      const safeOffset = dur > 1 ? (seekOffsetSec % dur) : 0;
+      if (!sameTrack || Math.abs((el.currentTime || 0) - safeOffset) > 2.5) {
+        try {
+          el.currentTime = safeOffset;
+        } catch (_) {}
+      }
+      if (smoothFadeIn) {
+        el.volume = 0.01;
+      }
+      const p = el.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {});
+      }
+      this._fadeRadioTo(targetVol, smoothFadeIn ? 220 : 60, false);
+    };
+
+    if (!sameTrack) {
+      el.pause();
+      el.volume = 0;
+      el.src = track.src;
+      el.load();
+      if (el.readyState >= 1) {
+        startPlayback();
+      } else {
+        const onMeta = () => {
+          el.removeEventListener('loadedmetadata', onMeta);
+          startPlayback();
+        };
+        el.addEventListener('loadedmetadata', onMeta);
+        // Kick off play immediately so iOS/Chrome honors the user gesture token
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } else {
+      startPlayback();
+    }
+  }
+
+  /* ========================================================================
+     GTA V-STYLE CAR RADIO CONTROLS (#17)
+     ======================================================================== */
 
   setMusicVolume(vol) {
     this.musicVolume = Math.max(0, Math.min(1, vol));
-    if (this.ctx && this.musicGain) {
-      this.musicGain.gain.setTargetAtTime(this.musicVolume * 0.62, this.ctx.currentTime, 0.04);
+    if (this.radioEl && this.isMusicPlaying) {
+      this._fadeRadioTo(this._effectiveRadioVolume(), 40, false);
     }
   }
 
-  setEngineVolume(vol) {
-    this.engineVolume = Math.max(0, Math.min(1, vol));
-  }
-
-  getBroadcastTimeSec() {
-    return (performance.now() - this.broadcastStartMs) / 1000;
+  setMusicDucked(ducked) {
+    this.musicDucked = Boolean(ducked);
+    if (this.radioEl && this.isMusicPlaying) {
+      this._fadeRadioTo(this._effectiveRadioVolume(), 150, false);
+    }
   }
 
   getNowPlaying(stationIdx = this.stationIndex) {
-    const station = RADIO_STATIONS[stationIdx] || RADIO_STATIONS[0];
-    const live = getLiveBroadcastState(station, this.getBroadcastTimeSec());
-    return {
-      station,
-      track: live ? live.track : null,
-      live,
-    };
+    const live = getLiveBroadcastState(stationIdx);
+    // If querying active playing station, return currently loaded track for accurate HUD
+    if (
+      stationIdx === this.stationIndex &&
+      this.isMusicPlaying &&
+      live.station.tracks &&
+      live.station.tracks[this.activeTrackIdx]
+    ) {
+      return {
+        station: live.station,
+        track: live.station.tracks[this.activeTrackIdx],
+        trackIdx: this.activeTrackIdx,
+        offsetSec: this.radioEl ? (this.radioEl.currentTime || 0) : live.offsetSec,
+      };
+    }
+    return live;
   }
 
-  setStation(index, { withStatic = false } = {}) {
+  getCurrentStation() {
+    return RADIO_STATIONS[this.stationIndex];
+  }
+
+  setStation(index, { withStatic = true } = {}) {
     const nextIdx = ((index % RADIO_STATIONS.length) + RADIO_STATIONS.length) % RADIO_STATIONS.length;
     const changed = nextIdx !== this.stationIndex;
     this.stationIndex = nextIdx;
@@ -358,32 +468,27 @@ export class AudioEngine {
 
     if (station.id === 'off') {
       this.stopMusic();
-      this.currentTrackKey = '';
       return this.getNowPlaying();
     }
 
-    // Sync immediately to the live broadcast track & step!
-    const live = getLiveBroadcastState(station, this.getBroadcastTimeSec());
-    if (live) {
-      this.stepIndex = live.totalSteps;
-      this.currentTrackKey = `${station.id}:${live.trackIdx}`;
+    const live = getLiveBroadcastState(this.stationIndex);
+    this.activeTrackIdx = live.trackIdx;
+
+    if (this.isMusicPlaying || this.engineRunning) {
+      this.isMusicPlaying = true;
+      this._loadAndPlayTrack(live.track, live.offsetSec, true);
     }
 
-    if (this.isMusicPlaying) {
-      if (this.ctx) this.nextNoteTime = this.ctx.currentTime + (withStatic ? 0.12 : 0.04);
-    } else if (this.engineRunning) {
-      this.startMusic();
-    }
-
-    return this.getNowPlaying();
+    return {
+      station: live.station,
+      track: live.track,
+      trackIdx: live.trackIdx,
+      offsetSec: live.offsetSec,
+    };
   }
 
-  cycleStation({ withStatic = true } = {}) {
-    return this.setStation(this.stationIndex + 1, { withStatic });
-  }
-
-  getCurrentStation() {
-    return RADIO_STATIONS[this.stationIndex];
+  cycleStation(opts = { withStatic: true }) {
+    return this.setStation(this.stationIndex + 1, opts);
   }
 
   startMusic() {
@@ -392,26 +497,23 @@ export class AudioEngine {
       this.stopMusic();
       return;
     }
-    if (!this.ensureContext()) return;
-    const live = getLiveBroadcastState(station, this.getBroadcastTimeSec());
-    if (live) {
-      this.stepIndex = live.totalSteps;
-      this.currentTrackKey = `${station.id}:${live.trackIdx}`;
-    }
-    if (this.isMusicPlaying) return;
+    this.ensureContext();
+    const live = getLiveBroadcastState(this.stationIndex);
+    this.activeTrackIdx = live.trackIdx;
     this.isMusicPlaying = true;
-    this.nextNoteTime = this.ctx.currentTime + 0.06;
-    this.schedulerTimer = setInterval(() => this._scheduleMusic(), 32);
+    this._loadAndPlayTrack(live.track, live.offsetSec, true);
   }
 
   stopMusic() {
     this.isMusicPlaying = false;
-    if (this.schedulerTimer) {
-      clearInterval(this.schedulerTimer);
-      this.schedulerTimer = null;
+    if (this.radioEl) {
+      this._fadeRadioTo(0, 140, true);
     }
   }
 
+  /**
+   * Brief authentic analog FM tuning static crackle when switching stations
+   */
   playRadioStatic() {
     if (!this.ensureContext() || !this.noiseBuffer) return;
     const t = this.ctx.currentTime;
@@ -420,294 +522,128 @@ export class AudioEngine {
 
     const bp = this.ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(2400, t);
-    bp.frequency.exponentialRampToValueAtTime(1100, t + 0.16);
-    bp.Q.value = 1.6;
+    bp.frequency.setValueAtTime(2100, t);
+    bp.frequency.exponentialRampToValueAtTime(1150, t + 0.12);
+    bp.Q.value = 1.4;
 
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.14, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+    g.gain.linearRampToValueAtTime(0.11, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
 
     src.connect(bp);
     bp.connect(g);
     g.connect(this.sfxGain);
     src.start(t);
-    src.stop(t + 0.18);
+    src.stop(t + 0.14);
   }
 
   /* ========================================================================
-     MULTI-SECTION MASTERED RADIO SEQUENCER (#17)
+     ENGINE AUDIO ON/OFF TOGGLE (#15) & MULTI-CYLINDER IMPULSE SYNTH (#16)
      ======================================================================== */
 
-  _scheduleMusic() {
-    if (!this.ctx || !this.isMusicPlaying) return;
-    const station = RADIO_STATIONS[this.stationIndex];
-    if (!station || !station.tracks || station.tracks.length === 0) return;
-
-    const live = getLiveBroadcastState(station, this.getBroadcastTimeSec());
-    if (!live) return;
-
-    const trackKey = `${station.id}:${live.trackIdx}`;
-    if (trackKey !== this.currentTrackKey) {
-      this.currentTrackKey = trackKey;
-      this.stepIndex = live.totalSteps;
-      this.onTrackChange?.(station, live.track);
+  setEngineEnabled(enabled) {
+    this.engineEnabled = Boolean(enabled);
+    if (!this.engineEnabled && this.ctx) {
+      const now = this.ctx.currentTime;
+      if (this.engMasterGain) this.engMasterGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      if (this.turboGain) this.turboGain.gain.setTargetAtTime(0.0001, now, 0.03);
+      if (this.windGain) this.windGain.gain.setTargetAtTime(0.0001, now, 0.04);
     }
-
-    const track = live.track;
-    const stepDur = 60 / track.bpm / 4;
-
-    // Catch up cleanly if browser tab was backgrounded
-    if (this.nextNoteTime < this.ctx.currentTime - 0.25) {
-      this.nextNoteTime = this.ctx.currentTime + 0.04;
-    }
-
-    while (this.nextNoteTime < this.ctx.currentTime + 0.14) {
-      const sectionIdx = Math.floor(this.stepIndex / 32) % track.sections.length;
-      const stepInSec = this.stepIndex % 32;
-      const section = track.sections[sectionIdx];
-      this._playTrackStep(track, section, stepInSec, this.nextNoteTime, stepDur);
-      this.nextNoteTime += stepDur;
-      this.stepIndex += 1;
-    }
+    return this.engineEnabled;
   }
 
-  _playTrackStep(track, section, step, t, stepDur) {
-    const chordIdx = Math.floor(step / 8) % section.chords.length;
-    const chord = section.chords[chordIdx];
-    const style = track.style;
-
-    // 1. Genre-Authentic Drum Kit + Bar-End Drum Fills
-    const isFill = step >= 28;
-    if (style === 'lofi') {
-      if (step % 8 === 0 || step === 14 || step === 30) this._playKick(t, 0.24, 115);
-      if (step % 8 === 4) this._playSnare(t, 0.11, 1100, false);
-      if (step % 2 === 0) this._playHat(t, step % 4 === 2 ? 0.04 : 0.022);
-    } else if (style === 'funk') {
-      if (step % 4 === 0 || step === 10 || step === 26) this._playKick(t, 0.34, 145);
-      if (step % 8 === 4) this._playClap(t, 0.17);
-      if (step % 2 === 0) this._playHat(t, step % 4 === 2 ? 0.09 : 0.045);
-      if (isFill && step === 30) this._playTom(t, 165, 0.16);
-    } else if (style === 'rock') {
-      if (step % 4 === 0 || step === 6 || step === 22) this._playKick(t, 0.36, 155);
-      if (step % 8 === 4) this._playSnare(t, 0.21, 1850, true);
-      if (step % 2 === 0) this._playHat(t, 0.075);
-      if (isFill && (step === 29 || step === 30 || step === 31)) {
-        this._playTom(t, 220 - (step - 29) * 42, 0.18);
-      }
-    } else if (style === 'synthwave') {
-      if (step % 4 === 0) this._playKick(t, 0.36, 150);
-      if (step % 8 === 4) this._playSnare(t, 0.22, 1650, true); // iconic gated 80s snare!
-      if (step % 2 === 0) this._playHat(t, step % 4 === 2 ? 0.07 : 0.035);
-      if (step === 30) this._playTom(t, 155, 0.16);
-      if (step === 31) this._playTom(t, 118, 0.18);
-    } else {
-      // City-pop / OutRun jazz-fusion
-      if (step % 4 === 0 || step === 14) this._playKick(t, 0.31, 138);
-      if (step % 8 === 4) this._playSnare(t, 0.16, 1700, false);
-      this._playHat(t, step % 2 === 0 ? 0.065 : 0.032);
-      if (step === 31) this._playTom(t, 190, 0.14);
-    }
-
-    // 2. Bass Instrument
-    const bassMidi = section.bass[step];
-    if (bassMidi > 0) {
-      const f = midiToFreq(bassMidi);
-      if (track.bassInstr === 'slap') {
-        this._playVoice(f, t, stepDur * 0.9, 'sawtooth', 0.17, 1350, 260, 0.005, 0.04);
-        this._playVoice(f * 2, t, stepDur * 0.25, 'triangle', 0.07, 2200, 700, 0.003, 0);
-      } else if (track.bassInstr === 'sub') {
-        this._playVoice(f, t, stepDur * 2.2, 'sine', 0.22, 320, 180, 0.015, 0);
-      } else if (track.bassInstr === 'rockbass') {
-        this._playVoice(f, t, stepDur * 0.85, 'sawtooth', 0.18, 880, 260, 0.006, 0.02);
-      } else {
-        // Pulsing Juno synthwave bass
-        this._playVoice(f, t, stepDur * 0.82, 'sawtooth', 0.17, 740, 220, 0.006, 0.06);
-      }
-    }
-
-    // 3. Harmonic Chords / Pads / Funk Stabs
-    if (style === 'funk' && (step % 8 === 2 || step % 8 === 6)) {
-      for (const n of chord) {
-        this._playVoice(midiToFreq(n), t, stepDur * 0.75, 'sawtooth', 0.055, 2100, 500, 0.005, 0.12);
-      }
-    } else if (step % 8 === 0) {
-      const padDur = stepDur * 7.6;
-      const padVol = style === 'lofi' ? 0.052 : 0.046;
-      const padWave = track.padInstr === 'warmpad' ? 'sawtooth' : 'triangle';
-      const padCut = style === 'lofi' ? 980 : 1650;
-      for (const n of chord) {
-        this._playVoice(midiToFreq(n), t, padDur, padWave, padVol, padCut, 450, 0.045, 0.16);
-      }
-    }
-
-    // 4. Sparkling Arpeggio Layer (Synthwave & Fusion)
-    if ((style === 'synthwave' || style === 'fusion') && step % 2 === 1) {
-      const arpNote = chord[step % chord.length] + 12;
-      this._playVoice(midiToFreq(arpNote), t, stepDur * 0.65, 'triangle', 0.042, 2600, 900, 0.005, 0.22);
-    }
-
-    // 5. Expressive Melodic Lead Instrument (with lush echo send!)
-    const leadMidi = section.lead[step];
-    if (leadMidi > 0) {
-      const f = midiToFreq(leadMidi);
-      if (track.leadInstr === 'epiano') {
-        // Warm Yamaha DX7-style FM electric piano
-        this._playVoice(f, t, stepDur * 1.9, 'sine', 0.13, 3200, 1400, 0.006, 0.28);
-        this._playVoice(f * 2, t, stepDur * 0.55, 'sine', 0.055, 3600, 1600, 0.004, 0.22);
-      } else if (track.leadInstr === 'bell') {
-        this._playVoice(f, t, stepDur * 2.4, 'sine', 0.11, 3400, 1200, 0.008, 0.38);
-        this._playVoice(f * 3, t, stepDur * 0.45, 'triangle', 0.032, 3400, 1000, 0.004, 0.30);
-      } else if (track.leadInstr === 'clav') {
-        this._playVoice(f, t, stepDur * 0.85, 'square', 0.095, 2500, 620, 0.004, 0.18);
-      } else if (track.leadInstr === 'guitar') {
-        // Singing 80s rock lead (detuned dual sawtooth + vibrato)
-        this._playVoice(f, t, stepDur * 1.65, 'sawtooth', 0.095, 2700, 950, 0.01, 0.26, 5);
-        this._playVoice(f, t, stepDur * 1.65, 'sawtooth', 0.075, 2300, 820, 0.01, 0.22, -6);
-      } else if (track.leadInstr === 'brass') {
-        this._playVoice(f, t, stepDur * 1.55, 'sawtooth', 0.09, 2100, 720, 0.022, 0.24, 4);
-        this._playVoice(f, t, stepDur * 1.55, 'triangle', 0.08, 1900, 680, 0.022, 0.18, -4);
-      } else {
-        // Detuned Juno-106 synthwave lead
-        this._playVoice(f, t, stepDur * 1.7, 'sawtooth', 0.085, 2200, 680, 0.014, 0.34, 7);
-        this._playVoice(f, t, stepDur * 1.7, 'sawtooth', 0.075, 2000, 620, 0.014, 0.30, -7);
-      }
-    }
+  toggleEngineEnabled() {
+    return this.setEngineEnabled(!this.engineEnabled);
   }
-
-  _playVoice(freq, t, dur, wave, peakGain, cutStart, cutEnd, attack = 0.008, delayAmt = 0.12, detuneCents = 0) {
-    const osc = this.ctx.createOscillator();
-    const filter = this.ctx.createBiquadFilter();
-    const gain = this.ctx.createGain();
-
-    osc.type = wave;
-    osc.frequency.setValueAtTime(freq, t);
-    if (detuneCents) osc.detune.setValueAtTime(detuneCents, t);
-
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(cutStart, t);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(160, cutEnd), t + dur);
-
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(peakGain, t + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.musicBus);
-
-    if (delayAmt > 0 && this.delaySend) {
-      const send = this.ctx.createGain();
-      send.gain.value = delayAmt;
-      gain.connect(send);
-      send.connect(this.delaySend);
-    }
-
-    osc.start(t);
-    osc.stop(t + dur + 0.025);
-  }
-
-  _playKick(t, vol = 0.34, startHz = 148) {
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.frequency.setValueAtTime(startHz, t);
-    osc.frequency.exponentialRampToValueAtTime(38, t + 0.12);
-    gain.gain.setValueAtTime(vol, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-    osc.connect(gain);
-    gain.connect(this.musicBus);
-    osc.start(t);
-    osc.stop(t + 0.17);
-  }
-
-  _playSnare(t, vol = 0.18, freq = 1600, gated = false) {
-    if (!this.noiseBuffer) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(freq, t);
-    const dur = gated ? 0.21 : 0.12;
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(vol, t);
-    if (gated) {
-      gain.gain.setValueAtTime(vol * 0.72, t + 0.13);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    } else {
-      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    }
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.musicBus);
-    if (gated && this.delaySend) {
-      const s = this.ctx.createGain();
-      s.gain.value = 0.16;
-      gain.connect(s);
-      s.connect(this.delaySend);
-    }
-    src.start(t);
-    src.stop(t + dur + 0.02);
-  }
-
-  _playClap(t, vol = 0.16) {
-    if (!this.noiseBuffer) return;
-    for (const offset of [0, 0.012, 0.024]) {
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1450, t + offset);
-      bp.Q.value = 2.2;
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(vol * (offset === 0.024 ? 1.0 : 0.6), t + offset);
-      g.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.09);
-      src.connect(bp);
-      bp.connect(g);
-      g.connect(this.musicBus);
-      src.start(t + offset);
-      src.stop(t + offset + 0.1);
-    }
-  }
-
-  _playTom(t, startHz, vol = 0.16) {
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(startHz, t);
-    osc.frequency.exponentialRampToValueAtTime(startHz * 0.45, t + 0.16);
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    osc.connect(g);
-    g.connect(this.musicBus);
-    osc.start(t);
-    osc.stop(t + 0.19);
-  }
-
-  _playHat(t, vol) {
-    if (!this.noiseBuffer) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(6800, t);
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(vol, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.musicBus);
-    src.start(t);
-    src.stop(t + 0.05);
-  }
-
-  /* ========================================================================
-     REALISTIC MULTI-CYLINDER EXHAUST & TURBO ENGINE AUDIO (#16)
-     ======================================================================== */
 
   _resolveEngineProfile(carAudioCfg) {
-    const key = carAudioCfg?.type || 'flat12';
-    return { key, ...(ENGINE_PROFILES[key] || ENGINE_PROFILES.s14i4) };
+    const key = (carAudioCfg && carAudioCfg.type) || 'flat12';
+    const profile = ENGINE_PROFILES[key] || ENGINE_PROFILES.flat12;
+    return { key, ...profile };
+  }
+
+  /**
+   * Generates a seamless pair of multi-cylinder combustion impulse loops
+   * (low/mid RPM throaty growl + high-RPM screaming exhaust/intake howl)
+   * cached per engine profile so starting a race is instantaneous!
+   */
+  _getEngineBuffers(profile) {
+    if (this.engineBufferCache.has(profile.key)) {
+      return this.engineBufferCache.get(profile.key);
+    }
+
+    const rate = this.ctx.sampleRate;
+    const cyls = profile.cylinders;
+    const rand = mulberry32(profile.cylinders * 9973 + Math.round(profile.lowBarkHz * 31));
+
+    // In a 4-stroke engine, all cylinders fire once every 2 revolutions
+    // Firings/sec = (RPM / 60) * (cyls / 2)
+    const buildBand = (isHighBand) => {
+      const refRpm = isHighBand ? profile.loopRpm * 1.9 : profile.loopRpm;
+      const firingsPerSec = (refRpm / 60) * (cyls / 2);
+      const spacing = rate / firingsPerSec;
+      // Multiple full engine cycles so per-cylinder variation stays organic without robotic periodicity
+      const cycles = cyls >= 8 ? 6 : 10;
+      const totalFirings = cyls * cycles;
+      const len = Math.max(2048, Math.round(totalFirings * spacing));
+      const buffer = this.ctx.createBuffer(1, len, rate);
+      const data = buffer.getChannelData(0);
+
+      const pulseDur = isHighBand ? 0.045 : 0.085;
+      const pulseSamples = Math.min(len, Math.floor(rate * pulseDur));
+
+      for (let i = 0; i < totalFirings; i++) {
+        const cIdx = i % cyls;
+        const jitterOffset = (rand() - 0.5) * 2 * profile.jitter;
+        const start = Math.round((i + jitterOffset) * spacing);
+        const level =
+          (profile.strength[cIdx] || 0.9) * (0.9 + rand() * 0.2);
+
+        for (let j = 0; j < pulseSamples; j++) {
+          const t = j / rate;
+          const attack = Math.min(1, t / (isHighBand ? 0.0009 : 0.0016));
+          let sample;
+          if (!isHighBand) {
+            // Warm exhaust chest thump + throaty bark + mechanical rasp + subtle combustion air
+            const thump = Math.sin(2 * Math.PI * profile.lowThumpHz * t) * Math.exp(-t * 34) * 0.68;
+            const bark = Math.sin(2 * Math.PI * profile.lowBarkHz * t) * Math.exp(-t * 54) * 0.72;
+            const rasp = Math.sin(2 * Math.PI * profile.lowRaspHz * t) * Math.exp(-t * 82) * 0.40;
+            const air = (rand() * 2 - 1) * Math.exp(-t * 95) * 0.28;
+            sample = attack * level * (thump + bark + rasp + air);
+          } else {
+            // High-RPM motorsport howl: tighter exhaust bark + upper induction scream + crisp harmonic
+            const body = Math.sin(2 * Math.PI * (profile.lowBarkHz * 1.15) * t) * Math.exp(-t * 48) * 0.50;
+            const howl = Math.sin(2 * Math.PI * profile.highBarkHz * t) * Math.exp(-t * 62) * 0.74;
+            const scream = Math.sin(2 * Math.PI * profile.highScreamHz * t) * Math.exp(-t * 90) * 0.44;
+            const air = (rand() * 2 - 1) * Math.exp(-t * 120) * 0.22;
+            sample = attack * level * (body + howl + scream + air);
+          }
+          data[(start + j + len) % len] += sample;
+        }
+      }
+
+      // Normalize buffer cleanly to -3 dB peak so all 8 cars sit at balanced loudness
+      let peak = 0.001;
+      for (let i = 0; i < len; i++) {
+        const a = Math.abs(data[i]);
+        if (a > peak) peak = a;
+      }
+      const norm = 0.72 / peak;
+      for (let i = 0; i < len; i++) {
+        data[i] *= norm;
+      }
+      return buffer;
+    };
+
+    const pair = {
+      low: buildBand(false),
+      high: buildBand(true),
+      lowRefRpm: profile.loopRpm,
+      highRefRpm: profile.loopRpm * 1.9,
+    };
+    this.engineBufferCache.set(profile.key, pair);
+    return pair;
   }
 
   startEngine(carAudioCfg) {
@@ -719,96 +655,64 @@ export class AudioEngine {
     this.engineRunning = true;
     this.shiftDip = 0;
     this.wasThrottle = false;
-
     const now = this.ctx.currentTime;
-    const cylWave = this._getCylinderWave(p.key, p.harmonics);
 
-    // 1. Custom cylinder firing-order oscillators (zero harsh raw sawtooth buzz!)
-    this.engOscMain = this.ctx.createOscillator();
-    this.engOscMain.setPeriodicWave(cylWave);
-    this.engOscMain.frequency.setValueAtTime(p.baseFreq, now);
+    const bufs = this._getEngineBuffers(p);
 
-    this.engOscSecond = this.ctx.createOscillator();
-    this.engOscSecond.setPeriodicWave(cylWave);
-    this.engOscSecond.frequency.setValueAtTime(p.baseFreq * p.secondRatio, now);
-    this.engOscSecond.detune.setValueAtTime(4, now);
+    // 1. Dual-RPM Crossfaded Combustion Loops (low/mid growl + high-RPM scream)
+    this.engLowSrc = this.ctx.createBufferSource();
+    this.engLowSrc.buffer = bufs.low;
+    this.engLowSrc.loop = true;
+    this.engLowSrc.playbackRate.setValueAtTime(p.idleRpm / bufs.lowRefRpm, now);
 
-    this.engOscSub = this.ctx.createOscillator();
-    this.engOscSub.type = 'sine';
-    this.engOscSub.frequency.setValueAtTime(p.baseFreq * p.subRatio, now);
+    this.engHighSrc = this.ctx.createBufferSource();
+    this.engHighSrc.buffer = bufs.high;
+    this.engHighSrc.loop = true;
+    this.engHighSrc.playbackRate.setValueAtTime(p.idleRpm / bufs.highRefRpm, now);
+
+    this.engLowGain = this.ctx.createGain();
+    this.engLowGain.gain.setValueAtTime(1.0, now);
+    this.engHighGain = this.ctx.createGain();
+    this.engHighGain.gain.setValueAtTime(0.0, now);
 
     const mixIn = this.ctx.createGain();
-    mixIn.gain.value = 0.85;
+    mixIn.gain.value = 1.0;
 
-    const secondGain = this.ctx.createGain();
-    secondGain.gain.value = p.secondGain;
-    const subGain = this.ctx.createGain();
-    subGain.gain.value = p.subGain;
+    this.engLowSrc.connect(this.engLowGain);
+    this.engLowGain.connect(mixIn);
+    this.engHighSrc.connect(this.engHighGain);
+    this.engHighGain.connect(mixIn);
 
-    this.engOscMain.connect(mixIn);
-    this.engOscSecond.connect(secondGain);
-    secondGain.connect(mixIn);
-    this.engOscSub.connect(subGain);
-    subGain.connect(mixIn);
-
-    // 2. Warm combustion rumble noise (bandpassed low exhaust texture)
-    if (this.noiseBuffer) {
-      this.engRumbleSrc = this.ctx.createBufferSource();
-      this.engRumbleSrc.buffer = this.noiseBuffer;
-      this.engRumbleSrc.loop = true;
-
-      this.engRumbleFilter = this.ctx.createBiquadFilter();
-      this.engRumbleFilter.type = 'bandpass';
-      this.engRumbleFilter.frequency.setValueAtTime(p.chestHz * 1.15, now);
-      this.engRumbleFilter.Q.value = 1.8;
-
-      this.engRumbleGain = this.ctx.createGain();
-      this.engRumbleGain.gain.setValueAtTime(p.rumbleGain, now);
-
-      this.engRumbleSrc.connect(this.engRumbleFilter);
-      this.engRumbleFilter.connect(this.engRumbleGain);
-      this.engRumbleGain.connect(mixIn);
-      this.engRumbleSrc.start(now);
-    }
-
-    // 3. Warm soft-clip tube/exhaust saturation
+    // 2. Warm Soft-Clip Exhaust Saturation
     const shaper = this.ctx.createWaveShaper();
     shaper.curve = makeWarmSaturationCurve(p.drive);
     shaper.oversample = '2x';
-    mixIn.connect(shaper);
 
-    // 4. Dual Formant Exhaust Body (warm chest + dynamic intake snarl) + warm roll-off
-    this.engChestFilter = this.ctx.createBiquadFilter();
-    this.engChestFilter.type = 'peaking';
-    this.engChestFilter.frequency.setValueAtTime(p.chestHz, now);
-    this.engChestFilter.Q.value = p.chestQ;
-    this.engChestFilter.gain.value = 6.5;
+    // 3. Exhaust Pipe Body Resonance + Throttle-Controlled Lowpass
+    const pipe = this.ctx.createBiquadFilter();
+    pipe.type = 'peaking';
+    pipe.frequency.setValueAtTime(p.pipeHz, now);
+    pipe.Q.value = 1.3;
+    pipe.gain.value = p.pipeGain;
 
-    this.engIntakeFilter = this.ctx.createBiquadFilter();
-    this.engIntakeFilter.type = 'peaking';
-    this.engIntakeFilter.frequency.setValueAtTime(p.intakeMinHz, now);
-    this.engIntakeFilter.Q.value = 1.9;
-    this.engIntakeFilter.gain.value = 3.5;
-
-    this.engLowpass = this.ctx.createBiquadFilter();
-    this.engLowpass.type = 'lowpass';
-    this.engLowpass.frequency.setValueAtTime(p.lowpassMin, now);
-    this.engLowpass.Q.value = 0.85;
+    this.engFilter = this.ctx.createBiquadFilter();
+    this.engFilter.type = 'lowpass';
+    this.engFilter.frequency.setValueAtTime(p.lpMin, now);
+    this.engFilter.Q.value = 0.75;
 
     this.engMasterGain = this.ctx.createGain();
-    this.engMasterGain.gain.setValueAtTime(0.05, now);
+    this.engMasterGain.gain.setValueAtTime(this.engineEnabled ? 0.08 : 0.0001, now);
 
-    shaper.connect(this.engChestFilter);
-    this.engChestFilter.connect(this.engIntakeFilter);
-    this.engIntakeFilter.connect(this.engLowpass);
-    this.engLowpass.connect(this.engMasterGain);
+    mixIn.connect(shaper);
+    shaper.connect(pipe);
+    pipe.connect(this.engFilter);
+    this.engFilter.connect(this.engMasterGain);
     this.engMasterGain.connect(this.sfxGain);
 
-    this.engOscMain.start(now);
-    this.engOscSecond.start(now);
-    this.engOscSub.start(now);
+    this.engLowSrc.start(now);
+    this.engHighSrc.start(now);
 
-    // 5. Live Turbo Spool Whistle (only on turbocharged legends!)
+    // 4. Live Turbo Spool Whistle (turbocharged legends only)
     if (p.turbo) {
       this.turboOsc = this.ctx.createOscillator();
       this.turboOsc.type = 'sine';
@@ -822,19 +726,19 @@ export class AudioEngine {
       this.turboOsc.start(now);
     }
 
-    // 6. Subtle Aerodynamic Wind Rush & Tire Screech
+    // 5. Subtle Aerodynamic Wind Rush & Cornering Tire Screech
     if (this.noiseBuffer) {
       this.windSrc = this.ctx.createBufferSource();
       this.windSrc.buffer = this.noiseBuffer;
       this.windSrc.loop = true;
-      const windLp = this.ctx.createBiquadFilter();
-      windLp.type = 'bandpass';
-      windLp.frequency.setValueAtTime(420, now);
-      windLp.Q.value = 0.9;
+      const windBp = this.ctx.createBiquadFilter();
+      windBp.type = 'bandpass';
+      windBp.frequency.setValueAtTime(380, now);
+      windBp.Q.value = 0.8;
       this.windGain = this.ctx.createGain();
       this.windGain.gain.setValueAtTime(0.0001, now);
-      this.windSrc.connect(windLp);
-      windLp.connect(this.windGain);
+      this.windSrc.connect(windBp);
+      windBp.connect(this.windGain);
       this.windGain.connect(this.sfxGain);
       this.windSrc.start(now);
 
@@ -844,7 +748,7 @@ export class AudioEngine {
       const bp = this.ctx.createBiquadFilter();
       bp.type = 'bandpass';
       bp.frequency.setValueAtTime(1480, now);
-      bp.Q.value = 7.0;
+      bp.Q.value = 6.8;
       this.screechGain = this.ctx.createGain();
       this.screechGain.gain.setValueAtTime(0.0001, now);
       this.screechSource.connect(bp);
@@ -858,8 +762,9 @@ export class AudioEngine {
     if (!this.ctx || !this.engineRunning || !this.engineProfile) return;
     const now = this.ctx.currentTime;
     const p = this.engineProfile;
+    const bufs = this._getEngineBuffers(p);
 
-    if (isPaused || this.engineVolume <= 0.005) {
+    if (isPaused) {
       this.engMasterGain.gain.setTargetAtTime(0.0001, now, 0.05);
       if (this.turboGain) this.turboGain.gain.setTargetAtTime(0.0001, now, 0.04);
       if (this.windGain) this.windGain.gain.setTargetAtTime(0.0001, now, 0.05);
@@ -867,114 +772,118 @@ export class AudioEngine {
       return;
     }
 
-    // Subtle lift-off exhaust overrun burble when releasing gas at high RPM!
+    // Tire screech still plays during hard drifts even if engine audio is muted
+    if (this.screechGain) {
+      const screechVol = driftIntensity > 0.32 ? Math.min(0.10, (driftIntensity - 0.32) * 0.16) : 0.0001;
+      this.screechGain.gain.setTargetAtTime(screechVol, now, 0.04);
+    }
+
+    if (!this.engineEnabled) {
+      this.engMasterGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      if (this.turboGain) this.turboGain.gain.setTargetAtTime(0.0001, now, 0.03);
+      if (this.windGain) this.windGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      return;
+    }
+
+    // Off-throttle exhaust overrun pop when lifting off at high RPM
     if (this.wasThrottle && !throttle && rpmRatio > 0.62 && now - this.lastBurbleTime > 0.55) {
       this.lastBurbleTime = now;
-      this._playExhaustPop(0.65);
+      this._playExhaustPop(0.6);
     }
     this.wasThrottle = throttle;
 
-    // Smooth decay of shift throttle-cut dip
-    this.shiftDip *= 0.86;
-    const clampedRpm = Math.max(0, Math.min(1.06, rpmRatio - this.shiftDip * 0.16));
+    // Smooth rev dip during gear shift
+    this.shiftDip *= 0.84;
+    const clampedRpm = Math.max(0, Math.min(1.05, rpmRatio - this.shiftDip * 0.16));
+    const rpm = p.idleRpm + (p.redlineRpm - p.idleRpm) * clampedRpm;
 
-    // Nonlinear realistic RPM pitch sweep
-    const freq = p.baseFreq + (p.maxFreq - p.baseFreq) * Math.pow(clampedRpm, 1.08);
-    this.engOscMain.frequency.setTargetAtTime(freq, now, 0.032);
-    this.engOscSecond.frequency.setTargetAtTime(freq * p.secondRatio, now, 0.032);
-    this.engOscSub.frequency.setTargetAtTime(freq * p.subRatio, now, 0.032);
+    // Playback rates mapped cleanly to physical RPM
+    const lowRate = Math.max(0.35, Math.min(3.6, rpm / bufs.lowRefRpm));
+    const highRate = Math.max(0.28, Math.min(2.6, rpm / bufs.highRefRpm));
+    this.engLowSrc.playbackRate.setTargetAtTime(lowRate, now, 0.03);
+    this.engHighSrc.playbackRate.setTargetAtTime(highRate, now, 0.03);
 
-    // Dynamic load filtering: intake opens wide under gas, warms & muffles on lift-off
-    const loadBoost = throttle ? 1.0 : 0.45;
-    const intakeHz = p.intakeMinHz + (p.intakeMaxHz - p.intakeMinHz) * clampedRpm;
-    const lpHz = p.lowpassMin + (p.lowpassMax - p.lowpassMin) * clampedRpm * (0.68 + 0.32 * loadBoost);
+    // Equal-power crossfade from throaty low/mid combustion loop to screaming high-RPM loop
+    const xf = Math.max(0, Math.min(1, (clampedRpm - 0.30) / 0.45));
+    this.engLowGain.gain.setTargetAtTime(Math.cos(xf * Math.PI * 0.5), now, 0.04);
+    this.engHighGain.gain.setTargetAtTime(Math.sin(xf * Math.PI * 0.5), now, 0.04);
 
-    this.engIntakeFilter.frequency.setTargetAtTime(intakeHz, now, 0.045);
-    this.engIntakeFilter.gain.setTargetAtTime(throttle ? 5.2 : 1.5, now, 0.05);
-    this.engLowpass.frequency.setTargetAtTime(lpHz, now, 0.045);
+    // Throttle opens the exhaust/intake filter; coasting warms and muffles it
+    const loadMult = throttle ? 1.0 : 0.56;
+    const cutoff = (p.lpMin + (p.lpMax - p.lpMin) * clampedRpm) * loadMult;
+    this.engFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
 
-    if (this.engRumbleFilter && this.engRumbleGain) {
-      this.engRumbleFilter.frequency.setTargetAtTime(p.chestHz * (0.85 + clampedRpm * 1.1), now, 0.05);
-      this.engRumbleGain.gain.setTargetAtTime(p.rumbleGain * (0.6 + clampedRpm * 0.9), now, 0.05);
-    }
+    // Balanced cabin volume that blends naturally underneath the FM radio
+    const shiftCut = 1 - this.shiftDip * 0.40;
+    const targetGain = p.gain * (0.42 + clampedRpm * 0.40 + (throttle ? 0.18 : 0)) * shiftCut;
+    this.engMasterGain.gain.setTargetAtTime(targetGain, now, 0.045);
 
-    // Balanced warm master engine level (never drowns out the radio!)
-    const shiftCut = 1 - this.shiftDip * 0.42;
-    const vol = (0.065 + clampedRpm * 0.095 + (throttle ? 0.032 : 0)) * shiftCut * this.engineVolume;
-    this.engMasterGain.gain.setTargetAtTime(vol, now, 0.04);
-
-    // Live Turbo Spool Whine under throttle
+    // Live turbo spool whistle
     if (this.turboOsc && this.turboGain) {
-      const boost = throttle ? Math.max(0, (clampedRpm - 0.32) / 0.68) : 0;
+      const boost = throttle ? Math.max(0, (clampedRpm - 0.34) / 0.66) : 0;
       const tFreq = p.turboFreqMin + (p.turboFreqMax - p.turboFreqMin) * boost;
       this.turboOsc.frequency.setTargetAtTime(tFreq, now, 0.08);
-      this.turboGain.gain.setTargetAtTime(boost * p.turboVol * this.engineVolume, now, 0.07);
+      this.turboGain.gain.setTargetAtTime(boost * p.turboVol, now, 0.07);
     }
 
-    // Subtle high-speed coastal wind rush
+    // Gentle high-speed coastal wind rush
     if (this.windGain) {
-      const wind = speedRatio > 0.55 ? (speedRatio - 0.55) * 0.075 : 0.0001;
+      const wind = speedRatio > 0.55 ? (speedRatio - 0.55) * 0.06 : 0.0001;
       this.windGain.gain.setTargetAtTime(wind, now, 0.08);
-    }
-
-    // Tire screech on aggressive cornering
-    if (this.screechGain) {
-      const screechVol = driftIntensity > 0.32 ? Math.min(0.11, (driftIntensity - 0.32) * 0.17) : 0.0001;
-      this.screechGain.gain.setTargetAtTime(screechVol, now, 0.04);
     }
   }
 
-  /**
-   * Brief authentic exhaust pop + rev-dip on gear upshift (plus turbo flutter on turbo cars!)
-   */
   playGearShift(isTurbo = false) {
-    if (!this.ctx || this.engineVolume <= 0.005) return;
+    if (!this.ctx || !this.engineEnabled) return;
     this.shiftDip = 0.85;
-    this._playExhaustPop(0.85);
+    this._playExhaustPop(0.8);
     if (isTurbo) {
       this.playTurboBlowoff();
     }
   }
 
   /**
-   * Short signature exhaust blip when browsing supercars in the Garage!
+   * Authentic signature engine rev blip when switching supercars in the Garage!
    */
   playGarageRev(carAudioCfg) {
-    if (!this.ctx || this.ctx.state !== 'running' || this.engineVolume <= 0.005) return;
+    if (!this.engineEnabled || !this.ensureContext() || this.ctx.state !== 'running') return;
     const p = this._resolveEngineProfile(carAudioCfg);
+    const bufs = this._getEngineBuffers(p);
     const now = this.ctx.currentTime;
-    const wave = this._getCylinderWave(p.key, p.harmonics);
 
-    const osc = this.ctx.createOscillator();
-    osc.setPeriodicWave(wave);
-    osc.frequency.setValueAtTime(p.baseFreq * 1.15, now);
-    osc.frequency.exponentialRampToValueAtTime(p.maxFreq * 0.72, now + 0.19);
-    osc.frequency.exponentialRampToValueAtTime(p.baseFreq * 1.05, now + 0.48);
+    const src = this.ctx.createBufferSource();
+    src.buffer = bufs.low;
+    src.loop = true;
+    const idleRate = p.idleRpm / bufs.lowRefRpm;
+    const blipRate = (p.redlineRpm * 0.64) / bufs.lowRefRpm;
+    src.playbackRate.setValueAtTime(idleRate * 1.1, now);
+    src.playbackRate.exponentialRampToValueAtTime(blipRate, now + 0.19);
+    src.playbackRate.exponentialRampToValueAtTime(idleRate * 1.05, now + 0.52);
 
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(p.lowpassMin, now);
-    lp.frequency.exponentialRampToValueAtTime(p.lowpassMax * 0.85, now + 0.19);
-    lp.frequency.exponentialRampToValueAtTime(p.lowpassMin * 0.9, now + 0.48);
+    lp.frequency.setValueAtTime(p.lpMin, now);
+    lp.frequency.exponentialRampToValueAtTime(p.lpMax * 0.85, now + 0.19);
+    lp.frequency.exponentialRampToValueAtTime(p.lpMin * 0.85, now + 0.52);
 
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.11 * this.engineVolume, now + 0.06);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.50);
+    g.gain.linearRampToValueAtTime(p.gain * 0.72, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
 
-    osc.connect(lp);
+    src.connect(lp);
     lp.connect(g);
     g.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.52);
+    src.start(now);
+    src.stop(now + 0.56);
 
     if (p.turbo) {
-      setTimeout(() => this.playTurboBlowoff(p.turboFreqMax * 0.8), 200);
+      setTimeout(() => this.playTurboBlowoff(p.turboFreqMax * 0.82), 210);
     }
   }
 
   _playExhaustPop(intensity = 0.8) {
-    if (!this.ctx || !this.noiseBuffer) return;
+    if (!this.ctx || !this.noiseBuffer || !this.engineEnabled) return;
     const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
@@ -982,26 +891,24 @@ export class AudioEngine {
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.setValueAtTime(420, t);
-    lp.frequency.exponentialRampToValueAtTime(110, t + 0.09);
+    lp.frequency.exponentialRampToValueAtTime(110, t + 0.085);
 
     const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.12 * intensity * this.engineVolume, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+    g.gain.setValueAtTime(0.11 * intensity, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
 
     src.connect(lp);
     lp.connect(g);
     g.connect(this.sfxGain);
     src.start(t);
-    src.stop(t + 0.1);
+    src.stop(t + 0.095);
   }
 
   stopEngine() {
     this.engineRunning = false;
     const nodes = [
-      this.engOscMain,
-      this.engOscSecond,
-      this.engOscSub,
-      this.engRumbleSrc,
+      this.engLowSrc,
+      this.engHighSrc,
       this.turboOsc,
       this.windSrc,
       this.screechSource,
@@ -1012,16 +919,17 @@ export class AudioEngine {
         try { n.disconnect(); } catch (_) {}
       }
     }
-    this.engOscMain = null;
-    this.engOscSecond = null;
-    this.engOscSub = null;
-    this.engRumbleSrc = null;
+    this.engLowSrc = null;
+    this.engHighSrc = null;
+    this.engLowGain = null;
+    this.engHighGain = null;
+    this.engFilter = null;
+    this.engMasterGain = null;
     this.turboOsc = null;
     this.turboGain = null;
     this.windSrc = null;
     this.windGain = null;
     this.screechSource = null;
-    this.engMasterGain = null;
     this.screechGain = null;
   }
 
@@ -1030,26 +938,25 @@ export class AudioEngine {
      ======================================================================== */
 
   playTurboBlowoff(startFreq = 3200) {
-    if (!this.ctx || !this.noiseBuffer || this.engineVolume <= 0.005) return;
+    if (!this.ctx || !this.noiseBuffer || !this.engineEnabled) return;
     const now = this.ctx.currentTime;
-    // Authentic 2-pulse wastegate flutter ("pssshh-tu-tu")
-    [0, 0.07].forEach((offset, idx) => {
+    [0, 0.068].forEach((offset, idx) => {
       const t = now + offset;
       const src = this.ctx.createBufferSource();
       src.buffer = this.noiseBuffer;
       const bp = this.ctx.createBiquadFilter();
       bp.type = 'bandpass';
       bp.frequency.setValueAtTime(startFreq * (idx === 0 ? 1 : 0.82), t);
-      bp.frequency.exponentialRampToValueAtTime(1250, t + 0.085);
+      bp.frequency.exponentialRampToValueAtTime(1250, t + 0.08);
       bp.Q.value = 4.2;
       const g = this.ctx.createGain();
-      g.gain.setValueAtTime((idx === 0 ? 0.09 : 0.055) * this.engineVolume, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      g.gain.setValueAtTime(idx === 0 ? 0.085 : 0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
       src.connect(bp);
       bp.connect(g);
       g.connect(this.sfxGain);
       src.start(t);
-      src.stop(t + 0.1);
+      src.stop(t + 0.095);
     });
   }
 
@@ -1204,7 +1111,7 @@ export class AudioEngine {
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(740, t);
     osc.frequency.exponentialRampToValueAtTime(980, t + 0.04);
-    g.gain.setValueAtTime(0.1, t);
+    g.gain.setValueAtTime(0.09, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
     osc.connect(g);
     g.connect(this.sfxGain);

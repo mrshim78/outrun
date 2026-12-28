@@ -182,8 +182,10 @@ export class OutRunEngine {
       this._prePauseMode = this.mode;
       this.mode = 'paused';
       this.audio.updateEngine(0.1, false, 0, true);
+      this.audio.setMusicDucked(true);
     } else if (!paused && this.mode === 'paused') {
       this.mode = this._prePauseMode || 'racing';
+      this.audio.setMusicDucked(false);
     }
   }
 

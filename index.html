@@ -50,6 +50,10 @@
               <span class="btn-emoji" aria-hidden="true">♫</span>
               <span id="hud-radio-label" class="hud-btn-text">88.6</span>
             </button>
+            <button id="btn-hud-engine" class="hud-icon-btn active" type="button" title="Toggle Engine Audio (E)" aria-label="Toggle Engine Audio" aria-pressed="true">
+              <span id="hud-engine-icon" class="btn-emoji" aria-hidden="true">🔊</span>
+              <span id="hud-engine-label" class="hud-btn-text">ENG</span>
+            </button>
             <button id="btn-hud-autogas" class="hud-icon-btn" type="button" title="Toggle Auto-Gas" aria-label="Toggle Auto Gas">
               <span class="btn-emoji" aria-hidden="true">⚡</span>
               <span class="hud-btn-text">AUTO</span>
@@ -147,9 +151,12 @@
           <span id="wheel-artist" class="wheel-hub-artist">The Palms</span>
           <label class="wheel-vol-row">
             <span>VOL</span>
-            <input id="wheel-music-vol" type="range" min="0" max="100" value="58" aria-label="Radio Volume">
+            <input id="wheel-music-vol" type="range" min="0" max="100" value="65" aria-label="Radio Volume">
           </label>
-          <button id="btn-wheel-close" class="wheel-close-btn" type="button">DONE (Q)</button>
+          <div class="wheel-hub-actions">
+            <button id="btn-wheel-engine" class="wheel-engine-btn active" type="button" aria-pressed="true" title="Toggle Engine Audio (E)">🔊 ENG: ON</button>
+            <button id="btn-wheel-close" class="wheel-close-btn" type="button">DONE</button>
+          </div>
         </div>
       </div>
     </section>
@@ -237,7 +244,7 @@
         </button>
 
         <div class="title-open-meta">
-          <span class="title-lineup">FERRARI • PORSCHE • LAMBORGHINI • BMW • LOTUS</span>
+          <span class="title-lineup">FERRARI • PORSCHE • LAMBORGHINI • BMW • LOTUS • MAZDA</span>
           <span id="title-highscore" class="hs-chip-open">BEST SCORE: 00000000</span>
         </div>
       </div>
@@ -250,7 +257,7 @@
           <button id="btn-select-back" class="mini-btn" type="button" aria-label="Back to Title">◀ BACK</button>
           <div class="select-title-wrap">
             <h2 class="select-title">CHOOSE YOUR SUPERCAR</h2>
-            <span class="select-sub">1986–1988 SUPERCAR ICONS</span>
+            <span class="select-sub">1986–1990 ARCADE ICONS</span>
           </div>
           <div class="select-header-spacer"></div>
         </header>
@@ -264,7 +271,7 @@
           </div>
           <div class="car-carousel-meta">
             <nav id="car-carousel-markers" class="carousel-markers" aria-label="Choose a supercar"></nav>
-            <span id="car-carousel-counter" class="carousel-counter" aria-hidden="true">1 / 7</span>
+            <span id="car-carousel-counter" class="carousel-counter" aria-hidden="true">1 / 8</span>
           </div>
           <p id="car-carousel-status" class="visually-hidden" role="status" aria-live="polite"></p>
         </div>
@@ -323,6 +330,10 @@
         <footer class="select-footer">
           <div class="select-prefs">
             <label class="autogas-check">
+              <input type="checkbox" id="chk-engine-audio" checked>
+              <span>ENGINE AUDIO</span>
+            </label>
+            <label class="autogas-check">
               <input type="checkbox" id="chk-autogas">
               <span>AUTO-GAS <small>(Mobile)</small></span>
             </label>
@@ -345,6 +356,10 @@
         <div class="modal-radio-row">
           <span>RADIO:</span>
           <button id="btn-pause-radio" class="mini-btn" type="button">88.6 FM — COASTAL BREEZE</button>
+        </div>
+        <div class="modal-radio-row">
+          <span>ENGINE:</span>
+          <button id="btn-pause-engine" class="mini-btn" type="button">🔊 ENGINE AUDIO: ON</button>
         </div>
         <div class="modal-actions">
           <button id="btn-resume" class="arcade-btn arcade-btn-primary" type="button">RESUME</button>
