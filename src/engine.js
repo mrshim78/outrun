@@ -397,6 +397,7 @@ export class OutRunEngine {
     if (g > this.prevGear && speedNorm > 0.18) {
       this.backfireTimer = 0.22;
       this.audio.playGearShift(Boolean(this.car.audio.turbo));
+      this.callbacks.onGearShift?.(g);
     }
     this.prevGear = g;
     this.gear = g;
@@ -526,6 +527,7 @@ export class OutRunEngine {
         this.nearMisses += 1;
         this.score += 500;
         this.audio.playNearMiss();
+        this.callbacks.onNearMiss?.();
         this.callbacks.onToast?.('CLOSE CALL! +500');
       }
     }
@@ -540,6 +542,7 @@ export class OutRunEngine {
     this.shakeTimer = 0.24;
     this.shakeAmp = 7;
     this.audio.playCrash();
+    this.callbacks.onCollision?.();
 
     for (let i = 0; i < 16; i++) {
       this.particles.push({
@@ -580,6 +583,7 @@ export class OutRunEngine {
       this.timeLeft = Math.min(99, this.timeLeft + bonus);
       this.score += 2500;
       this.audio.playCheckpoint();
+      this.callbacks.onCheckpoint?.(nextStage, bonus);
 
       const isFinal = this.stageIndex >= 2;
       this._loadStage(nextId, isFinal);

@@ -5,6 +5,7 @@
 import { CARS, drawGaragePreview } from './cars.js';
 import { AudioEngine, RADIO_STATIONS } from './audio.js';
 import { OutRunEngine, formatLapTime } from './engine.js';
+import { HapticsController, TiltSteeringController } from './mobile.js';
 
 const STORAGE_KEY_BEST = 'outrun86_best_score_v1';
 const STORAGE_KEY_UNIT = 'outrun86_speed_unit_v1';
@@ -79,6 +80,8 @@ const garageNowPlaying = document.getElementById('garage-now-playing');
 
 const touchControls = document.getElementById('touch-controls');
 const touchSteerPad = document.getElementById('touch-steer-pad');
+const touchTiltHud = document.getElementById('touch-tilt-hud');
+const tiltIndicatorDot = document.getElementById('tilt-indicator-dot');
 const steerKnob = document.getElementById('steer-knob');
 const steerIndLeft = document.getElementById('steer-ind-left');
 const steerIndRight = document.getElementById('steer-ind-right');
@@ -110,6 +113,14 @@ const statGripVal = document.getElementById('stat-grip-val');
 const radioOptionsEl = document.getElementById('radio-options');
 const chkEngineAudio = document.getElementById('chk-engine-audio');
 const chkAutogas = document.getElementById('chk-autogas');
+const chkHaptics = document.getElementById('chk-haptics');
+const btnSteerPad = document.getElementById('btn-steer-pad');
+const btnSteerTilt = document.getElementById('btn-steer-tilt');
+const selectTiltBar = document.getElementById('select-tilt-bar');
+const selectTiltSens = document.getElementById('select-tilt-sens');
+const selectTiltSensVal = document.getElementById('select-tilt-sens-val');
+const btnSelectRecenter = document.getElementById('btn-select-recenter');
+const selectTiltNotice = document.getElementById('select-tilt-notice');
 const btnUnitKmh = document.getElementById('btn-unit-kmh');
 const btnUnitMph = document.getElementById('btn-unit-mph');
 const titleHighscoreEl = document.getElementById('title-highscore');
@@ -117,6 +128,14 @@ const titleHighscoreEl = document.getElementById('title-highscore');
 // Pause & Finish elements
 const btnPauseRadio = document.getElementById('btn-pause-radio');
 const btnPauseEngine = document.getElementById('btn-pause-engine');
+const btnPauseSteerPad = document.getElementById('btn-pause-steer-pad');
+const btnPauseSteerTilt = document.getElementById('btn-pause-steer-tilt');
+const chkPauseHaptics = document.getElementById('chk-pause-haptics');
+const pauseTiltBar = document.getElementById('pause-tilt-bar');
+const pauseTiltSens = document.getElementById('pause-tilt-sens');
+const pauseTiltSensVal = document.getElementById('pause-tilt-sens-val');
+const btnPauseRecenter = document.getElementById('btn-pause-recenter');
+const pauseTiltNotice = document.getElementById('pause-tilt-notice');
 const finishTrophy = document.getElementById('finish-trophy');
 const finishBadge = document.getElementById('finish-badge');
 const finishTitle = document.getElementById('finish-title');
@@ -131,6 +150,15 @@ const resTopSpeed = document.getElementById('res-top-speed');
 
 // App State
 const audio = new AudioEngine();
+const haptics = new HapticsController();
+const tilt = new TiltSteeringController({
+  onStateChange() {
+    syncMobileControlUI();
+  },
+  onTiltUpdate(steerVal) {
+    updateTiltHudIndicator(steerVal);
+  },
+});
 let uiState = 'title'; // 'title' | 'select' | 'racing' | 'paused' | 'finish'
 let selectedCarIndex = 0;
 let selectedColorIndices = CARS.map(() => 0);
@@ -142,6 +170,7 @@ let bannerTimeout = null;
 let toastTimeout = null;
 let nowPlayingTimeout = null;
 let finishOverlayTimeout = null;
+let tiltNoticeTimeout = null;
 let radioWheelOpen = false;
 
 // Restore saved music volume & engine audio toggle, and subscribe to live song transitions
@@ -171,6 +200,18 @@ const engine = new OutRunEngine(canvas, audio, {
   onToast(text) {
     showToast(text);
   },
+  onGearShift() {
+    haptics.gearShift();
+  },
+  onNearMiss() {
+    haptics.nearMiss();
+  },
+  onCheckpoint() {
+    haptics.checkpoint();
+  },
+  onCollision() {
+    haptics.collision();
+  },
   onForkPrompt(visible, leftLabel = '', rightLabel = '', selected = 'left') {
     if (!visible) {
       hudForkPrompt.classList.add('hidden');
@@ -183,6 +224,9 @@ const engine = new OutRunEngine(canvas, audio, {
     forkRightPill.classList.toggle('selected', selected === 'right');
   },
   onRaceEnd(summary) {
+    if (summary.finished) {
+      haptics.victory();
+    }
     if (summary.score > bestScore) {
       bestScore = summary.score;
       saveBestScore(bestScore);
@@ -725,6 +769,39 @@ function buildSelectUI() {
     syncAutoGasUI();
   });
 
+  // Steering Mode (PAD | TILT), Sensitivity, Re-center & Haptics (Garage + Pause)
+  btnSteerPad.addEventListener('click', () => switchToPadSteering());
+  btnPauseSteerPad.addEventListener('click', () => switchToPadSteering());
+  btnSteerTilt.addEventListener('click', () => requestTiltSteering());
+  btnPauseSteerTilt.addEventListener('click', () => requestTiltSteering());
+
+  const onSensChange = (e) => {
+    tilt.setSensitivity(parseFloat(e.target.value));
+    syncMobileControlUI();
+  };
+  selectTiltSens.addEventListener('input', onSensChange);
+  pauseTiltSens.addEventListener('input', onSensChange);
+
+  const onRecenter = () => {
+    audio.playClick();
+    haptics.tap();
+    tilt.calibrateCenter();
+    updateTiltHudIndicator(0);
+    showTiltNotice('Tilt center calibrated!', 'ok');
+    if (uiState === 'racing') showToast('◎ TILT CENTERED');
+  };
+  btnSelectRecenter.addEventListener('click', onRecenter);
+  btnPauseRecenter.addEventListener('click', onRecenter);
+  touchTiltHud.addEventListener('click', onRecenter);
+
+  const onHapticsChange = (e) => {
+    haptics.setEnabled(e.target.checked);
+    if (haptics.enabled) haptics.tap();
+    syncMobileControlUI();
+  };
+  chkHaptics.addEventListener('change', onHapticsChange);
+  chkPauseHaptics.addEventListener('change', onHapticsChange);
+
   btnUnitKmh.addEventListener('click', () => setSpeedUnit(false));
   btnUnitMph.addEventListener('click', () => setSpeedUnit(true));
   btnHudUnit.addEventListener('click', () => {
@@ -737,6 +814,87 @@ function buildSelectUI() {
   syncEngineAudioUI();
   syncAutoGasUI();
   syncSpeedUnitUI();
+  syncMobileControlUI();
+}
+
+function showTiltNotice(message, tone = 'warn') {
+  clearTimeout(tiltNoticeTimeout);
+  for (const el of [selectTiltNotice, pauseTiltNotice]) {
+    if (!el) continue;
+    el.textContent = message;
+    el.classList.remove('hidden', 'is-ok', 'is-warn');
+    el.classList.add(tone === 'ok' ? 'is-ok' : 'is-warn');
+  }
+  tiltNoticeTimeout = setTimeout(() => {
+    selectTiltNotice?.classList.add('hidden');
+    pauseTiltNotice?.classList.add('hidden');
+  }, 3800);
+}
+
+function hideTiltNotice() {
+  clearTimeout(tiltNoticeTimeout);
+  selectTiltNotice?.classList.add('hidden');
+  pauseTiltNotice?.classList.add('hidden');
+}
+
+function switchToPadSteering() {
+  audio.playClick();
+  haptics.tap();
+  tilt.enablePad();
+  hideTiltNotice();
+  syncMobileControlUI();
+}
+
+async function requestTiltSteering() {
+  audio.playClick();
+  const res = await tilt.enableTilt();
+  syncMobileControlUI();
+  if (res.ok) {
+    haptics.tap();
+    showTiltNotice('Tilt steering ready — hold comfortably & steer!', 'ok');
+  } else {
+    showTiltNotice(res.message, 'warn');
+  }
+}
+
+function updateTiltHudIndicator(steerVal) {
+  if (!tiltIndicatorDot) return;
+  const pct = 50 + Math.max(-1, Math.min(1, steerVal)) * 44;
+  tiltIndicatorDot.style.left = `${pct}%`;
+  touchTiltHud?.classList.toggle('tilting', Math.abs(steerVal) > 0.14);
+}
+
+function syncMobileControlUI() {
+  const isTilt = tilt.mode === 'tilt';
+  const sensStr = tilt.sensitivity.toFixed(1);
+
+  for (const btn of [btnSteerPad, btnPauseSteerPad]) {
+    btn.classList.toggle('active', !isTilt);
+    btn.setAttribute('aria-pressed', String(!isTilt));
+  }
+  for (const btn of [btnSteerTilt, btnPauseSteerTilt]) {
+    btn.classList.toggle('active', isTilt);
+    btn.setAttribute('aria-pressed', String(isTilt));
+  }
+
+  selectTiltBar.classList.toggle('hidden', !isTilt);
+  pauseTiltBar.classList.toggle('hidden', !isTilt);
+
+  selectTiltSens.value = sensStr;
+  pauseTiltSens.value = sensStr;
+  selectTiltSensVal.textContent = `${sensStr}×`;
+  pauseTiltSensVal.textContent = `${sensStr}×`;
+
+  chkHaptics.checked = haptics.enabled;
+  chkPauseHaptics.checked = haptics.enabled;
+
+  // Swap left touch steering widget between Touch Pad and Tilt Horizon Indicator
+  touchSteerPad.classList.toggle('hidden', isTilt);
+  touchTiltHud.classList.toggle('hidden', !isTilt);
+  shell.classList.toggle('tilt-mode-active', isTilt);
+  if (!isTilt) {
+    updateTiltHudIndicator(0);
+  }
 }
 
 function setSpeedUnit(mph) {
@@ -848,9 +1006,14 @@ function setScreen(next) {
   const inHud = next === 'racing' || next === 'paused';
   hud.classList.toggle('hidden', !inHud);
 
-  const showTouch = next === 'racing' && isCoarsePointer();
+  const showTouch = next === 'racing' && (isCoarsePointer() || tilt.mode === 'tilt');
   touchControls.classList.toggle('hidden', !showTouch);
   shell.classList.toggle('has-touch-controls', showTouch);
+
+  if (next === 'racing' && tilt.mode === 'tilt') {
+    tilt.calibrateCenter();
+    updateTiltHudIndicator(0);
+  }
 
   if (next === 'select') {
     requestAnimationFrame(() => scrollSelectedTabIntoTrack(true));
@@ -1163,7 +1326,7 @@ function handleResize() {
   engine.resize(window.innerWidth, window.innerHeight);
   if (radioWheelOpen) positionRadioWheelNodes();
   if (uiState === 'racing') {
-    const showTouch = isCoarsePointer();
+    const showTouch = isCoarsePointer() || tilt.mode === 'tilt';
     touchControls.classList.toggle('hidden', !showTouch);
     shell.classList.toggle('has-touch-controls', showTouch);
   }
@@ -1174,7 +1337,14 @@ window.addEventListener('orientationchange', () => setTimeout(handleResize, 80))
 
 function syncInputs() {
   const keySteer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-  const steer = touchState.steerPointerId !== null ? touchState.steer : keySteer;
+  let steer = keySteer;
+  if (keySteer === 0) {
+    if (tilt.mode === 'tilt') {
+      steer = tilt.getSteer();
+    } else if (touchState.steerPointerId !== null) {
+      steer = touchState.steer;
+    }
+  }
   engine.setInput({
     steer,
     gas: keys.gas || touchState.gas,

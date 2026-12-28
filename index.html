@@ -172,6 +172,16 @@
         <span class="steer-hint">SLIDE OR TAP</span>
       </div>
 
+      <!-- Live Tilt Steering Indicator + Tap-to-Recenter (shown when Tilt mode is active) -->
+      <button id="touch-tilt-hud" class="touch-tilt-hud hidden" type="button" aria-label="Tilt steering active, tap to re-center">
+        <span class="tilt-badge">TILT STEER</span>
+        <div class="tilt-meter" aria-hidden="true">
+          <div class="tilt-center-tick"></div>
+          <div id="tilt-indicator-dot" class="tilt-dot"></div>
+        </div>
+        <span class="tilt-hint">TAP TO RE-CENTER</span>
+      </button>
+
       <div class="touch-pedals">
         <button id="touch-brake" class="pedal-btn pedal-brake" type="button" aria-label="Brake and Drift">
           <span class="pedal-title">BRAKE</span>
@@ -327,15 +337,33 @@
           <div id="radio-options" class="radio-options" role="radiogroup" aria-label="Radio Station"></div>
         </div>
 
+        <div id="select-tilt-bar" class="tilt-settings-bar hidden" aria-label="Tilt Steering Calibration">
+          <div class="tilt-bar-left">
+            <span class="tilt-bar-title">TILT SENS</span>
+            <input id="select-tilt-sens" class="tilt-slider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" aria-label="Tilt steering sensitivity">
+            <span id="select-tilt-sens-val" class="tilt-sens-val">1.0×</span>
+          </div>
+          <button id="btn-select-recenter" class="mini-btn tilt-recenter-btn" type="button">◎ RE-CENTER</button>
+        </div>
+        <p id="select-tilt-notice" class="tilt-notice hidden" role="status" aria-live="polite"></p>
+
         <footer class="select-footer">
           <div class="select-prefs">
             <label class="autogas-check">
-              <input type="checkbox" id="chk-engine-audio" checked>
-              <span>ENGINE AUDIO</span>
+              <input type="checkbox" id="chk-engine-audio" switch checked>
+              <span>ENGINE</span>
             </label>
             <label class="autogas-check">
-              <input type="checkbox" id="chk-autogas">
-              <span>AUTO-GAS <small>(Mobile)</small></span>
+              <input type="checkbox" id="chk-autogas" switch>
+              <span>AUTO-GAS</span>
+            </label>
+            <div class="unit-switch" role="group" aria-label="Mobile Steering Mode">
+              <button id="btn-steer-pad" class="unit-pill active" type="button" aria-pressed="true">PAD</button>
+              <button id="btn-steer-tilt" class="unit-pill" type="button" aria-pressed="false">TILT</button>
+            </div>
+            <label class="autogas-check haptics-check">
+              <input type="checkbox" id="chk-haptics" switch>
+              <span>HAPTICS</span>
             </label>
             <div class="unit-switch" role="group" aria-label="Speed Units">
               <button id="btn-unit-kmh" class="unit-pill active" type="button">KM/H</button>
@@ -360,6 +388,28 @@
         <div class="modal-radio-row">
           <span>ENGINE:</span>
           <button id="btn-pause-engine" class="mini-btn" type="button">🔊 ENGINE AUDIO: ON</button>
+        </div>
+        <div class="modal-mobile-controls">
+          <div class="modal-setting-row">
+            <span class="modal-setting-lbl">STEERING</span>
+            <div class="unit-switch" role="group" aria-label="Steering Mode">
+              <button id="btn-pause-steer-pad" class="unit-pill active" type="button" aria-pressed="true">PAD</button>
+              <button id="btn-pause-steer-tilt" class="unit-pill" type="button" aria-pressed="false">TILT</button>
+            </div>
+            <label class="autogas-check haptics-check">
+              <input type="checkbox" id="chk-pause-haptics" switch>
+              <span>HAPTICS</span>
+            </label>
+          </div>
+          <div id="pause-tilt-bar" class="tilt-settings-bar tilt-settings-compact hidden" aria-label="Tilt Sensitivity">
+            <div class="tilt-bar-left">
+              <span class="tilt-bar-title">SENS</span>
+              <input id="pause-tilt-sens" class="tilt-slider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" aria-label="Tilt steering sensitivity">
+              <span id="pause-tilt-sens-val" class="tilt-sens-val">1.0×</span>
+            </div>
+            <button id="btn-pause-recenter" class="mini-btn tilt-recenter-btn" type="button">◎ CENTER</button>
+          </div>
+          <p id="pause-tilt-notice" class="tilt-notice hidden" role="status" aria-live="polite"></p>
         </div>
         <div class="modal-actions">
           <button id="btn-resume" class="arcade-btn arcade-btn-primary" type="button">RESUME</button>
