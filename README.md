@@ -5,8 +5,8 @@ A mobile-friendly, retro 1986 coastal arcade racing game inspired by classic Seg
 ## Period-Correct Supercars & Roadsters
 Choose from eight 1986–1990 icons, each with 3 selectable period paint colors, distinct rear-chase artwork, unique handling physics, and custom-synthesized engine audio:
 
-- **1986 Ferrari Testarossa Spider** — *Rosso Corsa, Giallo Modena, Bianco Miami*  
-  4.9L Flat-12 (390 HP). Iconic black rear louvers, side strakes, and open-top coastal style with balanced handling.
+- **1986 Classic Outrun Ferrari** — *Rosso Corsa, Giallo Modena, Bianco Miami*  
+  4.9L Flat-12 (390 HP). Classic 16-bit OutRun pixel-art styling with body-colored windshield & side mirrors, full-width black tail fascia, sculpted Cavallino emblem, tri-zone taillights, and balanced handling.
 - **1987 Porsche 959 Komfort** — *Polar Silver, Guards Red, Prussian Blue*  
   2.85L Twin-Turbo Flat-6 AWD (450 HP). Integrated arched hoop wing, full-width taillight bar, turbo blow-off on upshifts, and unmatched cornering & off-road grip.
 - **1988 Lamborghini Countach 5000 QV** — *Giallo Fly, Bianco Polo, Nero Tenebre*  
