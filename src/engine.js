@@ -21,6 +21,14 @@ const CAMERA_DEPTH = 1 / Math.tan((FIELD_OF_VIEW / 2) * (Math.PI / 180));
 const DRAW_DISTANCE = 175;
 const LANES = 3;
 
+export function formatLapTime(sec) {
+  const safe = Math.max(0, sec || 0);
+  const mins = Math.floor(safe / 60);
+  const secs = Math.floor(safe % 60);
+  const hundredths = Math.floor((safe * 100) % 100);
+  return `${String(mins).padStart(2, '0')}'${String(secs).padStart(2, '0')}"${String(hundredths).padStart(2, '0')}`;
+}
+
 export class OutRunEngine {
   constructor(canvas, audio, callbacks = {}) {
     this.canvas = canvas;
@@ -62,6 +70,9 @@ export class OutRunEngine {
     // Race scoring & timer
     this.timeLeft = 65;
     this.score = 0;
+    this.stageLapTime = 0;
+    this.lapSplits = [];
+    this.routeIds = ['beach'];
     this.totalDistance = 0;
     this.topSpeedKmh = 0;
     this.nearMisses = 0;
@@ -129,6 +140,9 @@ export class OutRunEngine {
 
     this.stageIndex = 0;
     this.stageHistory = ['MIAMI BEACH'];
+    this.routeIds = ['beach'];
+    this.lapSplits = [];
+    this.stageLapTime = 0;
     this._loadStage('beach', false);
 
     this.position = 0;
@@ -158,8 +172,8 @@ export class OutRunEngine {
     this.audio.startEngine(car.audio);
     this.audio.startMusic();
 
-    this.callbacks.onStageChange?.(this.stageData.stage, this.stageIndex);
-    this.callbacks.onBanner?.('GET READY', `${car.year} ${car.brand} ${car.shortModel}`, 1.1);
+    this.callbacks.onStageChange?.(this.stageData.stage, this.stageIndex, [...this.routeIds]);
+    this.callbacks.onBanner?.('GET READY', `${car.year} ${car.brand} ${car.shortModel}`, 1.1, 'countdown');
   }
 
   setPaused(paused) {
@@ -239,7 +253,7 @@ export class OutRunEngine {
       if (num !== this.lastCountdownNum && num >= 1 && num <= 3) {
         this.lastCountdownNum = num;
         this.audio.playCountdown(false);
-        this.callbacks.onBanner?.(`${num}`, 'REV YOUR ENGINE', 0.85);
+        this.callbacks.onBanner?.(`${num}`, 'WATCH THE LIGHTS', 0.8, 'countdown');
       }
       // Allow engine revving during countdown!
       const revving = this.input.gas || this.input.autoGas;
@@ -249,7 +263,7 @@ export class OutRunEngine {
       if (this.countdownTimer <= 0) {
         this.mode = 'racing';
         this.audio.playCountdown(true);
-        this.callbacks.onBanner?.('GO!!', this.stageData.stage.name, 1.0);
+        this.callbacks.onBanner?.('GO!!', this.stageData.stage.name, 1.0, 'go');
       }
       return;
     }
@@ -292,12 +306,14 @@ export class OutRunEngine {
     const playerSeg = segs[playerSegIdx] || segs[0];
     const speedRatio = Math.min(1, this.speed / phys.maxSpeed);
 
-    // Timer countdown
+    // Timer & live stage LAP stopwatch
     this.timeLeft -= clampedDt;
+    this.stageLapTime += clampedDt;
     if (this.timeLeft <= 0) {
       this.timeLeft = 0;
       this.mode = 'timeout';
       this.audio.updateEngine(0.1, false, 0, false);
+      const splits = [...this.lapSplits, { stage: this.stageData.stage.name, time: this.stageLapTime }];
       this.callbacks.onRaceEnd?.({
         finished: false,
         score: Math.floor(this.score),
@@ -306,6 +322,9 @@ export class OutRunEngine {
         topSpeedKmh: Math.round(this.topSpeedKmh),
         distanceKm: (this.totalDistance / 12000).toFixed(1),
         route: [...this.stageHistory],
+        routeIds: [...this.routeIds],
+        lapSplits: splits,
+        totalTimeSec: splits.reduce((a, b) => a + b.time, 0),
         stageName: this.stageData.stage.name,
       });
       return;
@@ -538,11 +557,17 @@ export class OutRunEngine {
     }
 
     if (stage.forkLeft) {
+      // Record completed stage lap split!
+      const completedLap = this.stageLapTime;
+      this.lapSplits.push({ stage: stage.name, time: completedLap });
+      this.stageLapTime = 0;
+
       // Transition into chosen next stage!
       const nextId = this.playerX <= 0 ? stage.forkLeft : stage.forkRight;
       const nextStage = STAGES[nextId];
       this.stageIndex += 1;
       this.stageHistory.push(nextStage.name);
+      this.routeIds.push(nextId);
 
       const bonus = stage.timeBonus || 28;
       this.timeLeft = Math.min(99, this.timeLeft + bonus);
@@ -554,18 +579,21 @@ export class OutRunEngine {
       // Smoothly bring car back toward center of new highway
       this.playerX = Math.max(-0.65, Math.min(0.65, this.playerX * 0.4));
 
-      this.callbacks.onStageChange?.(nextStage, this.stageIndex);
-      this.callbacks.onBanner?.('CHECKPOINT!', `+${bonus}s • ${nextStage.name}`, 2.1);
+      this.callbacks.onStageChange?.(nextStage, this.stageIndex, [...this.routeIds]);
+      this.callbacks.onBanner?.('EXTENDED PLAY!', `LAP ${formatLapTime(completedLap)}  •  +${bonus}s  •  ${nextStage.name}`, 2.4, 'checkpoint');
     } else {
       // FINAL GOAL REACHED — F1 GRAND PRIX VICTORY CELEBRATION!
       this.mode = 'finished';
+      const completedLap = this.stageLapTime;
+      this.lapSplits.push({ stage: stage.name, time: completedLap });
       const timeBonus = Math.floor(this.timeLeft * 250);
       this.score += 5000 + timeBonus;
       this.audio.playVictory();
-      this.callbacks.onBanner?.('CHECKERED FLAG!!', `${stage.name} GRAND PRIX WINNER`, 3.0);
+      this.callbacks.onBanner?.('CONGRATULATIONS!!', `${stage.name} GOAL  •  LAP ${formatLapTime(completedLap)}`, 3.2, 'goal');
       for (let i = 0; i < 4; i++) this._spawnFirework();
       for (let i = 0; i < 28; i++) this._spawnConfetti();
 
+      const totalTimeSec = this.lapSplits.reduce((a, b) => a + b.time, 0);
       this.callbacks.onRaceEnd?.({
         finished: true,
         score: Math.floor(this.score),
@@ -574,6 +602,9 @@ export class OutRunEngine {
         topSpeedKmh: Math.round(this.topSpeedKmh),
         distanceKm: (this.totalDistance / 12000).toFixed(1),
         route: [...this.stageHistory],
+        routeIds: [...this.routeIds],
+        lapSplits: [...this.lapSplits],
+        totalTimeSec,
         stageName: stage.name,
       });
     }
@@ -664,12 +695,14 @@ export class OutRunEngine {
     return {
       timeLeft: Math.ceil(this.timeLeft),
       score: Math.floor(this.score),
+      lapTimeSec: this.stageLapTime,
       kmh,
       gear: this.gear,
       rpm: this.rpm,
       progress,
       stageName: this.stageData ? this.stageData.stage.name : '',
       stageIndex: this.stageIndex,
+      routeIds: [...this.routeIds],
     };
   }
 
@@ -726,7 +759,7 @@ export class OutRunEngine {
     const camX = this.playerX * ROAD_WIDTH;
     const camY = playerY + CAMERA_HEIGHT;
 
-    const visibleSegments = [];
+    const spriteSegments = [];
 
     for (let n = 0; n < DRAW_DISTANCE; n++) {
       const idx = baseIndex + n;
@@ -741,8 +774,15 @@ export class OutRunEngine {
       x += dx;
       dx += seg.curve;
 
+      if (seg.p1.camera.z <= camDepth) {
+        continue;
+      }
+
+      // Always retain segment for sprite/traffic rendering (clipped by seg.clip = maxy)
+      // so tall palm trees rise smoothly over hills and NEVER flicker when a road slice is < 1px!
+      spriteSegments.push(seg);
+
       if (
-        seg.p1.camera.z <= camDepth ||
         seg.p2.screen.y >= seg.p1.screen.y ||
         seg.p2.screen.y >= maxy
       ) {
@@ -750,26 +790,36 @@ export class OutRunEngine {
       }
 
       this._drawRoadSegment(ctx, W, seg, theme);
-      visibleSegments.push(seg);
       maxy = seg.p2.screen.y;
     }
 
-    // 3. Back-to-front Sprites & Traffic Cars (properly clipped behind hills!)
-    for (let i = visibleSegments.length - 1; i >= 0; i--) {
-      const seg = visibleSegments[i];
-      const scale = seg.p1.screen.scale;
+    // 3. Back-to-front Sprites & Traffic Cars (continuous distance fade-in, zero flicker!)
+    for (let i = spriteSegments.length - 1; i >= 0; i--) {
+      const seg = spriteSegments[i];
+      const distSegs = (seg.p1.world.z - safePos) / SEGMENT_LENGTH;
+      // Smooth continuous fade-in over outer 45 segments so objects glide in gently from horizon
+      const horizonFade = Math.max(0, Math.min(1, (DRAW_DISTANCE - distSegs) / 45));
+      if (horizonFade <= 0.02) continue;
+
       const sx = seg.p1.screen.x;
       const sy = seg.p1.screen.y;
       const sw = seg.p1.screen.w;
 
-      // Roadside scenery & arches (with live cheering crowd & flag marshal animations!)
+      // Roadside scenery & arches (with live cheering crowd, flag marshal & 3-light start signal!)
       const animToggle = Math.floor(this.elapsed * 5.5) % 2 === 0;
+      const signalPhase = this.mode === 'countdown'
+        ? (this.countdownTimer > 1.7 ? 0 : this.countdownTimer > 0.85 ? 1 : 2)
+        : 3;
       for (const sp of seg.sprites) {
         let spriteKey = sp.type;
         if (spriteKey === 'grandstand') {
           spriteKey = (animToggle ^ (seg.index % 2 === 0)) ? 'grandstand_a' : 'grandstand_b';
         } else if (spriteKey === 'flag_marshal') {
           spriteKey = animToggle ? 'flag_marshal_a' : 'flag_marshal_b';
+        } else if (spriteKey === 'start_crowd') {
+          spriteKey = (animToggle ^ (seg.index % 2 === 0)) ? 'start_crowd_a' : 'start_crowd_b';
+        } else if (spriteKey === 'start_signal') {
+          spriteKey = `start_signal_${signalPhase}`;
         }
         const spriteObj = this.sprites[spriteKey];
         if (!spriteObj) continue;
@@ -777,13 +827,13 @@ export class OutRunEngine {
         if (sp.type.endsWith('_arch')) {
           const archW = sw * 2.55 * (seg.forkWidth || 1);
           const archH = archW * (spriteObj.h / spriteObj.w);
-          this._drawClippedSprite(ctx, spriteObj.canvas, sx - archW * 0.5, sy - archH, archW, archH, seg.clip);
+          this._drawClippedSprite(ctx, spriteObj.canvas, sx - archW * 0.5, sy - archH, archW, archH, seg.clip, horizonFade);
         } else {
           const destW = sw * (spriteObj.w / 220) * sp.scale;
           const destH = destW * (spriteObj.h / spriteObj.w);
           const destX = sx + sp.offset * sw - destW * 0.5;
           const destY = sy - destH;
-          this._drawClippedSprite(ctx, spriteObj.canvas, destX, destY, destW, destH, seg.clip);
+          this._drawClippedSprite(ctx, spriteObj.canvas, destX, destY, destW, destH, seg.clip, horizonFade);
         }
       }
 
@@ -800,7 +850,7 @@ export class OutRunEngine {
         const destH = destW * (spriteObj.h / spriteObj.w);
         const drawX = cX + car.offset * cW - destW * 0.5;
         const drawY = cY - destH;
-        this._drawClippedSprite(ctx, spriteObj.canvas, drawX, drawY, destW, destH, seg.clip);
+        this._drawClippedSprite(ctx, spriteObj.canvas, drawX, drawY, destW, destH, seg.clip, horizonFade);
       }
     }
 
@@ -889,27 +939,30 @@ export class OutRunEngine {
     p.camera.z = (p.world.z || 0) - camZ;
     const z = Math.max(1, p.camera.z);
     p.screen.scale = camDepth / z;
-    p.screen.x = Math.round(width * 0.5 + p.screen.scale * p.camera.x * width * 0.5);
-    p.screen.y = Math.round(horizonY - p.screen.scale * p.camera.y * height * 0.5);
-    p.screen.w = Math.round(p.screen.scale * ROAD_WIDTH * width * 0.5);
+    // Keep floating-point precision so distant segments never quantize to 0px height and flicker sprites
+    p.screen.x = width * 0.5 + p.screen.scale * p.camera.x * width * 0.5;
+    p.screen.y = horizonY - p.screen.scale * p.camera.y * height * 0.5;
+    p.screen.w = p.screen.scale * ROAD_WIDTH * width * 0.5;
   }
 
   _drawRoadSegment(ctx, width, seg, theme) {
     const x1 = seg.p1.screen.x;
-    const y1 = seg.p1.screen.y;
+    const y1 = Math.min(seg.p1.screen.y, seg.clip);
     const w1 = seg.p1.screen.w * (seg.forkWidth || 1);
     const x2 = seg.p2.screen.x;
     const y2 = seg.p2.screen.y;
     const w2 = seg.p2.screen.w * (seg.forkWidth || 1);
+
+    if (y1 <= y2) return;
 
     const r1 = w1 * 0.14;
     const r2 = w2 * 0.14;
     const l1 = Math.max(1, w1 * 0.028);
     const l2 = Math.max(1, w2 * 0.028);
 
-    // Grass / Sand strip (strict height so distant sand never paints over closer asphalt)
+    // Grass / Sand strip strictly bounded by [y2, y1] so it never bleeds over closer asphalt
     ctx.fillStyle = seg.isDark ? theme.grassDark : theme.grassLight;
-    ctx.fillRect(0, y2, width, Math.max(1, y1 - y2));
+    ctx.fillRect(0, y2, width, y1 - y2);
 
     // Optional Synthwave Neon Horizon Grid lines on roadside terrain
     if (theme.neonGrid && !seg.isDark) {
@@ -975,13 +1028,20 @@ export class OutRunEngine {
     ctx.fill();
   }
 
-  _drawClippedSprite(ctx, img, x, y, w, h, clipY) {
-    if (w < 2 || h < 2) return;
+  _drawClippedSprite(ctx, img, x, y, w, h, clipY, alpha = 1) {
+    if (w < 2 || h < 2 || alpha <= 0.02) return;
     const clipH = Math.max(0, y + h - clipY);
     if (clipH >= h) return;
     const srcH = img.height * (1 - clipH / h);
     const destH = h - clipH;
-    ctx.drawImage(img, 0, 0, img.width, srcH, x, y, w, destH);
+    if (alpha < 0.99) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(img, 0, 0, img.width, srcH, x, y, w, destH);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, 0, 0, img.width, srcH, x, y, w, destH);
+    }
   }
 
   _renderBackdrop(ctx, W, H, horizonY, theme) {
