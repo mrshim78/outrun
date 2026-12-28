@@ -32,6 +32,6 @@
   <polygon points="252,336 260,336 266,386 246,386" fill="#ffd447"/>
   <polygon points="244,412 268,412 278,496 234,496" fill="#ffd447"/>
   <!-- Arcade '86 Badge -->
-  <text x="256" y="138" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-style="italic" font-size="68" fill="#ffffff" stroke="#18082c" stroke-width="6">OUTRUN</text>
+  <text x="256" y="136" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-style="italic" font-size="56" fill="#ffffff" stroke="#18082c" stroke-width="6">COAST RUN</text>
   <text x="256" y="182" text-anchor="middle" font-family="monospace" font-weight="900" font-size="34" letter-spacing="6" fill="#3bf0ff">'86</text>
 </svg>

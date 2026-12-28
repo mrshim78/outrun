@@ -1,6 +1,6 @@
-# OUTRUN '86 — Coastal Supercar Grand Prix
+# COAST RUN '86 — Coastal Supercar Grand Prix
 
-A mobile-friendly, retro 1986 Sega *Out Run*-inspired pseudo-3D arcade racing game built with pure HTML5 Canvas and procedural Web Audio (zero external dependencies).
+A mobile-friendly, retro 1986 coastal arcade racing game inspired by classic Sega highway racers, built with pure HTML5 Canvas and procedural Web Audio (zero external dependencies).
 
 ## Period-Correct Supercars
 Choose from three 1986–1988 icons, each with selectable period paint colors, distinct handling physics, and custom-synthesized engine notes:
@@ -12,7 +12,7 @@ Choose from three 1986–1988 icons, each with selectable period paint colors, d
 - **1988 Lamborghini Countach 5000 QV** — *Giallo Fly, Bianco Polo, Nero Tenebre*  
   5.2L V12 (455 HP). Sharp Gandini wedge, giant V-wing, massive rear Pirelli tires, highest top speed, and playful tail-out drifts.
 
-## Branching OutRun Route Pyramid
+## Branching Highway Route Pyramid
 Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** at highway forks across 6 iconic city & coastal stages:
 - **Stage 1:** Miami Beach *(South Beach Art Deco Coast)*
 - **Stage 2:** Santa Monica *(Easy — Hollywood Hills & Pier)* or Las Vegas Strip *(Hard — Mojave Sunset)*
@@ -30,7 +30,7 @@ Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** 
 Play directly in your browser on **GitHub Pages**:  
 **https://mrshim78.github.io/outrun/**
 
-> **Mobile Tip:** On iOS Safari or Android Chrome, tap **Share → Add to Home Screen** (or **Install App**) to launch OUTRUN '86 full-screen like a native arcade app.
+> **Mobile Tip:** On iOS Safari or Android Chrome, tap **Share → Add to Home Screen** (or **Install App**) to launch **COAST RUN '86** full-screen like a native arcade app.
 
 ### Run Locally
 Start a local static server from this folder:

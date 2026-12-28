@@ -1,5 +1,5 @@
 /**
- * OUTRUN '86 — Branching City & Coastal Stage Pyramid
+ * COAST RUN '86 — Branching City & Coastal Stage Pyramid
  *
  * Classic 3-stage OutRun route pyramid inspired by Sega's OutRun & Turbo OutRun:
  *   Stage 1: Miami Beach (Sunny Tropical Art Deco Coast)

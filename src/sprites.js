@@ -1,5 +1,5 @@
 /**
- * OUTRUN '86 — Pre-rendered Offscreen Sprite Library
+ * COAST RUN '86 — Pre-rendered Offscreen Sprite Library
  *
  * Pre-renders crisp roadside scenery, retro 80s billboards, road arches,
  * curve warning chevrons, and period-correct 80s traffic vehicles to offscreen
@@ -237,13 +237,13 @@ function drawBillboard(ctx, w, h, title, sub, bg1, bg2, accent) {
   ctx.fillRect(16, h * 0.43, w - 32, 7);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'italic 900 32px Impact, Arial Black, sans-serif';
+  ctx.font = 'italic 900 30px Impact, Arial Black, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(title, w * 0.5, h * 0.30);
+  ctx.fillText(title, w * 0.5, h * 0.30, w - 42);
 
   ctx.fillStyle = accent;
   ctx.font = 'bold 14px monospace';
-  ctx.fillText(sub, w * 0.5, h * 0.40);
+  ctx.fillText(sub, w * 0.5, h * 0.40, w - 42);
 }
 
 function drawArch(ctx, w, h, topText, subText, accent1, accent2, checkered = false) {
@@ -724,7 +724,7 @@ export function createSpriteLibrary() {
 
   // Retro 80s Billboards
   lib.billboard_outrun = makeCanvas(210, 165, (ctx, w, h) =>
-    drawBillboard(ctx, w, h, "OUTRUN '86", 'COASTAL GRAND PRIX', '#191240', '#701a66', '#ffd447')
+    drawBillboard(ctx, w, h, "COAST RUN '86", 'COASTAL GRAND PRIX', '#191240', '#701a66', '#ffd447')
   );
   lib.billboard_synth = makeCanvas(210, 165, (ctx, w, h) =>
     drawBillboard(ctx, w, h, 'SYNTH FM', '88.6 • 94.2 • 101.8', '#0a1f44', '#087f8c', '#3bf0ff')
@@ -971,7 +971,7 @@ export function createSpriteLibrary() {
       ctx.fillStyle = '#ffd447';
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText("OUTRUN '86  •  GRAND PRIX  •  FINISH", w * 0.5, h - 11);
+      ctx.fillText("COAST RUN '86  •  GRAND PRIX  •  FINISH", w * 0.5, h - 11);
 
       // Tiered stadium bleachers
       const rows = [
