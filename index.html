@@ -46,9 +46,13 @@
           </div>
 
           <div class="hud-actions">
-            <button id="btn-hud-radio" class="hud-icon-btn" type="button" title="Switch Radio Station (M)" aria-label="Switch Radio Station">
+            <button id="btn-hud-radio" class="hud-icon-btn" type="button" title="Open Radio Wheel (Q) • Quick Cycle (M)" aria-label="Open Radio Wheel">
               <span class="btn-emoji" aria-hidden="true">♫</span>
-              <span id="hud-radio-label" class="hud-btn-text">88.6</span>
+              <span id="hud-radio-label" class="hud-btn-text">86.0</span>
+            </button>
+            <button id="btn-hud-engine" class="hud-icon-btn active" type="button" title="Toggle Engine Audio (E)" aria-label="Toggle Engine Audio" aria-pressed="true">
+              <span id="hud-engine-icon" class="btn-emoji" aria-hidden="true">🔊</span>
+              <span id="hud-engine-label" class="hud-btn-text">ENG</span>
             </button>
             <button id="btn-hud-autogas" class="hud-icon-btn" type="button" title="Toggle Auto-Gas" aria-label="Toggle Auto Gas">
               <span class="btn-emoji" aria-hidden="true">⚡</span>
@@ -120,6 +124,41 @@
       </div>
 
       <div id="hud-toast" class="hud-toast hidden" aria-live="polite">CLOSE CALL! +500</div>
+
+      <!-- GTA-Style "Now Playing" Car Stereo Ticker -->
+      <div id="hud-now-playing" class="hud-now-playing hidden" aria-live="polite">
+        <span id="np-icon" class="np-icon" aria-hidden="true">🌴</span>
+        <div class="np-meta">
+          <div class="np-station-row">
+            <span id="np-freq" class="np-freq">88.6 FM</span>
+            <span id="np-station" class="np-station">COASTAL BREEZE</span>
+          </div>
+          <div id="np-track" class="np-track">South Beach Horizon — The Palms</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GTA V-STYLE INTERACTIVE RADIO WHEEL OVERLAY -->
+    <section id="radio-wheel-overlay" class="radio-wheel-overlay hidden" role="dialog" aria-modal="true" aria-label="Car Radio Wheel">
+      <div class="radio-wheel-stage">
+        <div id="radio-wheel-ring" class="radio-wheel-ring" role="radiogroup" aria-label="Radio Stations"></div>
+        <div class="radio-wheel-hub">
+          <span id="wheel-icon" class="wheel-hub-icon" aria-hidden="true">🌴</span>
+          <span id="wheel-freq" class="wheel-hub-freq">88.6 FM</span>
+          <span id="wheel-station" class="wheel-hub-station">COASTAL BREEZE</span>
+          <span id="wheel-genre" class="wheel-hub-genre">CITY-POP • FUSION</span>
+          <span id="wheel-track" class="wheel-hub-track">South Beach Horizon</span>
+          <span id="wheel-artist" class="wheel-hub-artist">The Palms</span>
+          <label class="wheel-vol-row">
+            <span>VOL</span>
+            <input id="wheel-music-vol" type="range" min="0" max="100" value="65" aria-label="Radio Volume">
+          </label>
+          <div class="wheel-hub-actions">
+            <button id="btn-wheel-engine" class="wheel-engine-btn active" type="button" aria-pressed="true" title="Toggle Engine Audio (E)">🔊 ENG: ON</button>
+            <button id="btn-wheel-close" class="wheel-close-btn" type="button">DONE</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- TOUCH CONTROLS (Mobile / Tablet) -->
@@ -282,13 +321,18 @@
         <div class="radio-tuner">
           <div class="radio-tuner-head">
             <span class="radio-icon" aria-hidden="true">📻</span>
-            <span class="radio-title">CAR RADIO — SELECT SOUNDTRACK</span>
+            <span class="radio-title">CAR RADIO — 6 GENRE STATIONS</span>
+            <span id="garage-now-playing" class="radio-tuner-np">♫ Sunny Coast Shower — Coast Run Sound Team</span>
           </div>
           <div id="radio-options" class="radio-options" role="radiogroup" aria-label="Radio Station"></div>
         </div>
 
         <footer class="select-footer">
           <div class="select-prefs">
+            <label class="autogas-check">
+              <input type="checkbox" id="chk-engine-audio" checked>
+              <span>ENGINE AUDIO</span>
+            </label>
             <label class="autogas-check">
               <input type="checkbox" id="chk-autogas">
               <span>AUTO-GAS <small>(Mobile)</small></span>
@@ -312,6 +356,10 @@
         <div class="modal-radio-row">
           <span>RADIO:</span>
           <button id="btn-pause-radio" class="mini-btn" type="button">88.6 FM — COASTAL BREEZE</button>
+        </div>
+        <div class="modal-radio-row">
+          <span>ENGINE:</span>
+          <button id="btn-pause-engine" class="mini-btn" type="button">🔊 ENGINE AUDIO: ON</button>
         </div>
         <div class="modal-actions">
           <button id="btn-resume" class="arcade-btn arcade-btn-primary" type="button">RESUME</button>

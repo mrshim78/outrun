@@ -89,6 +89,7 @@ export class OutRunEngine {
     this.skyOffset = 0;
     this.hillOffset = 0;
     this.elapsed = 0;
+    this.timeScale = 1.0;
 
     // Input state
     this.input = {
@@ -181,8 +182,10 @@ export class OutRunEngine {
       this._prePauseMode = this.mode;
       this.mode = 'paused';
       this.audio.updateEngine(0.1, false, 0, true);
+      this.audio.setMusicDucked(true);
     } else if (!paused && this.mode === 'paused') {
       this.mode = this._prePauseMode || 'racing';
+      this.audio.setMusicDucked(false);
     }
   }
 
@@ -236,8 +239,12 @@ export class OutRunEngine {
     }
   }
 
+  setTimeScale(scale) {
+    this.timeScale = Math.max(0.05, Math.min(1, scale));
+  }
+
   update(dt) {
-    const clampedDt = Math.max(0, Math.min(dt, 0.05));
+    const clampedDt = Math.max(0, Math.min(dt, 0.05)) * (this.mode === 'racing' ? this.timeScale : 1);
     this.elapsed += clampedDt;
 
     if (this.mode === 'paused') return;
@@ -389,7 +396,7 @@ export class OutRunEngine {
     }
     if (g > this.prevGear && speedNorm > 0.18) {
       this.backfireTimer = 0.22;
-      if (this.car.audio.turbo) this.audio.playTurboBlowoff();
+      this.audio.playGearShift(Boolean(this.car.audio.turbo));
     }
     this.prevGear = g;
     this.gear = g;
@@ -420,8 +427,8 @@ export class OutRunEngine {
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - clampedDt);
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - clampedDt);
 
-    // Update audio
-    this.audio.updateEngine(this.rpm, isGas, offRoad ? 0.15 : this.driftIntensity, false);
+    // Update audio (realistic per-car engine + turbo spool + high-speed wind rush)
+    this.audio.updateEngine(this.rpm, isGas, offRoad ? 0.15 : this.driftIntensity, false, speedRatio);
 
     // Update Traffic AI + Collisions + Near Misses
     this._updateTraffic(clampedDt, playerSegIdx, speedRatio);

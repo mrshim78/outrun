@@ -1,6 +1,6 @@
 # COAST RUN '86 — Coastal Supercar Grand Prix
 
-A mobile-friendly, retro 1986 coastal arcade racing game inspired by classic Sega highway racers, built with pure HTML5 Canvas and procedural Web Audio (zero external dependencies).
+A mobile-friendly, retro 1986 coastal arcade racing game inspired by classic Sega highway racers, built with pure HTML5 Canvas, multi-cylinder Web Audio engine synthesis, and CC0-1.0 mastered FM radio soundtracks (zero build step).
 
 ## Period-Correct Supercars & Roadsters
 Choose from eight 1986–1990 icons, each with 3 selectable period paint colors, distinct rear-chase artwork, unique handling physics, and custom-synthesized engine audio:
@@ -28,11 +28,19 @@ Race against the checkpoint timer and steer **Left (Easy)** or **Right (Hard)** 
 - **Stage 2:** Santa Monica *(Easy — Hollywood Hills & Pier)* or Las Vegas Strip *(Hard — Mojave Sunset)*
 - **Stage 3 Goals:** San Francisco *(Goal A — Golden Gate Bay)*, Monaco Riviera *(Goal B — Monte Carlo)*, or Tokyo Bay *(Goal C — Tokyo Tower & Shuto Night)*
 
-## Car Radio (Procedural 80s FM Synth)
-- **88.6 FM** — *Coastal Breeze*
-- **94.2 FM** — *Pacific Wave*
-- **101.8 FM** — *Midnight Horizon*
-- **OFF** — Pure engine & tire audio
+## Car Radio (6 GTA-Style Genre Stations + Interactive Radio Wheel)
+Original 1986 Sega FM-fusion soundtracks plus curated **CC0-1.0 public-domain MP3 tracks** on a live continuous broadcast clock (see [audio/CREDITS.md](./audio/CREDITS.md) for full provenance):
+- **86.0 FM** — *Arcade '86* *(Original 1986 YM2151/DX7 FM Latin Jazz-Fusion & Arcade Synth-Rock)*
+- **88.6 FM** — *Coastal Breeze* *(Tropical & Coastal Groove)*
+- **94.2 FM** — *Nightdrive FM* *(80s Synthwave)*
+- **98.5 FM** — *Boulevard Funk* *(Synth Electro & Groove)*
+- **101.8 FM** — *Redline Rock* *(High-Octane Highway Rock)*
+- **106.4 FM** — *Bay Cruise* *(Sunset Jazz & Saxophone)*
+- **OFF** — Pure engine & coastal road audio
+
+## Engine Audio & Toggle
+- **8 Per-Car Multi-Cylinder Engine Profiles** (dual-RPM crossfaded combustion impulse loops for Flat-12, 60° V12, Twin-Turbo V8, Twin/Single-Turbo Flat-6, S14 I4, Turbo I4, and 1.6L DOHC Miata I4) with turbo spool/BOV flutter and gear-shift exhaust pops.
+- **Engine Audio ON/OFF Toggle** available directly on the racing HUD (`🔊 ENG`), inside the Radio Wheel hub, in the Garage preferences, in the Pause menu, or via keyboard (`E`) — saved automatically in `localStorage`.
 
 ## How to Play
 
@@ -58,4 +66,4 @@ Then open **http://localhost:8080** in your browser.
 
 ## Controls
 - **Mobile / Touch:** Slide or tap the left steering pad; hold **GAS** or enable **AUTO-GAS** (enabled by default on mobile), and tap **BRAKE / DRIFT** for sharp corners.
-- **Desktop:** `←`/`→` or `A`/`D` to steer, `↑`/`W` for gas, `↓`/`S`/`Space` to brake/drift, `M` to switch radio station, `P`/`Esc` to pause.
+- **Desktop:** `←`/`→` or `A`/`D` to steer, `↑`/`W` for gas, `↓`/`S`/`Space` to brake/drift, `Q` to open the **GTA-style Radio Wheel**, `M` to quick-cycle radio station, `E` to toggle **Engine Audio ON/OFF**, `P`/`Esc` to pause.

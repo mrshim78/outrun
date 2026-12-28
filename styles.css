@@ -244,6 +244,12 @@ body {
   background: rgba(14, 52, 46, 0.85);
 }
 
+.hud-icon-btn.muted {
+  border-color: rgba(255, 112, 128, 0.55);
+  color: #fda4af;
+  background: rgba(58, 16, 26, 0.78);
+}
+
 /* Row 2: Classic Genesis Speed/Gear/Tachometer + Stage/Mini-Pyramid */
 .hud-row-2 {
   display: flex;
@@ -1207,25 +1213,263 @@ body {
 .stat-num { font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: var(--gold); text-align: right; }
 
 .radio-tuner { background: rgba(0, 0, 0, 0.34); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; padding: 10px 12px; }
-.radio-tuner-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); }
-.radio-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.radio-tuner-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--gold); flex-wrap: wrap; }
+.radio-tuner-np { margin-left: auto; font-size: 10px; font-weight: 700; color: var(--cyan); letter-spacing: 0.04em; }
+.radio-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .radio-btn {
   appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.05);
   color: var(--muted);
-  border-radius: 8px;
-  padding: 7px 6px;
+  border-radius: 9px;
+  padding: 6px 6px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   font-family: var(--font-mono);
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
 }
-.radio-btn .freq { font-size: 11px; font-weight: 900; color: #fff; }
-.radio-btn .track { font-size: 9px; letter-spacing: 0.04em; text-align: center; }
-.radio-btn.selected { border-color: var(--cyan); background: rgba(59, 240, 255, 0.16); color: var(--cyan); }
+.radio-btn:hover { background: rgba(255, 255, 255, 0.09); }
+.radio-btn .freq { font-size: 10px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 4px; }
+.radio-btn .track { font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em; text-align: center; color: #e2e8f0; }
+.radio-btn .genre { font-size: 8px; letter-spacing: 0.05em; opacity: 0.78; text-align: center; }
+.radio-btn.featured {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 12px;
+  background: linear-gradient(90deg, rgba(255, 59, 154, 0.16), rgba(59, 240, 255, 0.12));
+  border-color: rgba(255, 59, 154, 0.48);
+}
+.radio-btn.featured .freq { font-size: 11px; color: var(--gold); }
+.radio-btn.featured .track { font-size: 11px; color: #fff; }
+.radio-btn.featured .genre { font-size: 9px; color: var(--cyan); opacity: 0.95; }
+.radio-btn.selected {
+  border-color: var(--station-color, var(--cyan));
+  background: rgba(59, 240, 255, 0.14);
+  color: #fff;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--station-color, var(--cyan)) 40%, transparent);
+}
+
+/* ==========================================================================
+   GTA V-STYLE "NOW PLAYING" TICKER & INTERACTIVE RADIO WHEEL (#17)
+   ========================================================================== */
+
+.hud-now-playing {
+  position: absolute;
+  top: max(76px, calc(env(safe-area-inset-top) + 66px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: rgba(10, 14, 38, 0.9);
+  border: 2px solid var(--station-color, var(--cyan));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  max-width: min(360px, 88vw);
+  animation: np-slide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+@keyframes np-slide {
+  from { opacity: 0; transform: translate(-50%, -10px) scale(0.94); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.np-icon {
+  font-size: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.np-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.np-station-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.np-freq {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--station-color, var(--cyan));
+  letter-spacing: 0.08em;
+}
+
+.np-station {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  color: #fff;
+}
+
+.np-track {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.radio-wheel-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(10, 14, 38, 0.58), rgba(6, 8, 22, 0.82));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.radio-wheel-stage {
+  position: relative;
+  width: min(424px, 94vw);
+  height: min(424px, 94vw);
+  max-height: calc(100dvh - 32px);
+  max-width: calc(100dvh - 32px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.radio-wheel-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: radial-gradient(circle at center, transparent 42%, rgba(12, 18, 48, 0.65) 43%, rgba(12, 18, 48, 0.82) 100%);
+  box-shadow: 0 18px 52px rgba(0, 0, 0, 0.65);
+}
+
+.wheel-node {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 88px;
+  padding: 6px 5px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: rgba(14, 18, 46, 0.92);
+  color: #e2e8f0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-mono);
+  transform: translate(-50%, -50%) translate(var(--wx, 0px), var(--wy, 0px));
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.wheel-node:hover,
+.wheel-node.selected {
+  border-color: var(--station-color, var(--cyan));
+  background: rgba(24, 30, 74, 0.98);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--station-color, var(--cyan)) 55%, transparent);
+  transform: translate(-50%, -50%) translate(var(--wx, 0px), var(--wy, 0px)) scale(1.08);
+  z-index: 2;
+}
+
+.wheel-node-icon { font-size: 18px; line-height: 1; }
+.wheel-node-freq { font-size: 10px; font-weight: 900; color: var(--station-color, var(--cyan)); }
+.wheel-node-name { font-size: 8.5px; font-weight: 900; text-align: center; letter-spacing: 0.04em; color: #fff; }
+
+.radio-wheel-hub {
+  position: relative;
+  z-index: 3;
+  width: 184px;
+  min-height: 184px;
+  padding: 12px 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, rgba(24, 30, 68, 0.96), rgba(10, 12, 32, 0.98));
+  border: 2.5px solid var(--station-color, var(--cyan));
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.wheel-hub-icon { font-size: 22px; line-height: 1; }
+.wheel-hub-freq { font-family: var(--font-mono); font-size: 11px; font-weight: 900; color: var(--station-color, var(--cyan)); }
+.wheel-hub-station { font-family: var(--font-display); font-size: 13px; letter-spacing: 0.05em; color: #fff; }
+.wheel-hub-genre { font-family: var(--font-mono); font-size: 8px; color: var(--muted); letter-spacing: 0.08em; }
+.wheel-hub-track { margin-top: 3px; font-family: var(--font-mono); font-size: 10px; font-weight: 800; color: var(--gold); max-width: 145px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wheel-hub-artist { font-family: var(--font-mono); font-size: 9px; color: #cbd5e1; }
+
+.wheel-vol-row {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  color: var(--muted);
+}
+
+.wheel-vol-row input[type="range"] {
+  width: 78px;
+  accent-color: var(--cyan);
+}
+
+.wheel-hub-actions {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.wheel-engine-btn {
+  appearance: none;
+  border: 1px solid rgba(77, 255, 184, 0.55);
+  background: rgba(14, 52, 46, 0.85);
+  color: var(--mint);
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wheel-engine-btn.muted {
+  border-color: rgba(255, 112, 128, 0.55);
+  background: rgba(58, 16, 26, 0.82);
+  color: #fda4af;
+}
+
+.wheel-close-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
 
 .select-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .select-prefs { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -1384,7 +1628,8 @@ body {
 .cell-val { font-family: var(--font-mono); font-size: 15px; font-weight: 900; color: #fff; }
 .cell-val.accent { color: var(--gold); }
 
-.modal-radio-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.modal-radio-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.modal-radio-row:last-of-type { margin-bottom: 16px; }
 .modal-actions { display: flex; flex-direction: column; gap: 10px; }
 .finish-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
@@ -1483,6 +1728,13 @@ body {
   #car-preview-canvas { max-width: 280px; }
   .select-header-spacer { display: none; }
   .radio-options { grid-template-columns: repeat(2, 1fr); }
+  .radio-tuner-np { display: none; }
+  .wheel-node { width: 74px; padding: 5px 4px; }
+  .wheel-node-icon { font-size: 16px; }
+  .wheel-node-name { font-size: 7px; }
+  .radio-wheel-hub { width: 152px; min-height: 152px; padding: 8px; }
+  .wheel-vol-row input[type="range"] { width: 64px; }
+  .wheel-engine-btn, .wheel-close-btn { padding: 3px 7px; font-size: 8px; }
   .select-footer { justify-content: center; gap: 8px; }
   .select-footer .arcade-btn { width: 100%; padding: 12px 20px; }
 
