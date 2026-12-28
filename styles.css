@@ -305,6 +305,9 @@ body {
 }
 
 .genesis-gear-box {
+  pointer-events: auto;
+  appearance: none;
+  padding: 0;
   width: 28px;
   height: 28px;
   border-radius: 4px;
@@ -314,14 +317,104 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+}
+
+.genesis-gear-box.manual-lo {
+  border-color: var(--gold);
+  background: rgba(58, 38, 10, 0.9);
+}
+
+.genesis-gear-box.manual-hi {
+  border-color: var(--cyan);
+  background: rgba(10, 42, 66, 0.9);
 }
 
 .genesis-gear-val {
   font-family: var(--font-mono);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 900;
   color: var(--gold);
   line-height: 1;
+}
+
+.genesis-gear-box.manual-hi .genesis-gear-val {
+  color: var(--cyan);
+}
+
+.genesis-rpm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hud-sub-meters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 14px;
+}
+
+.hud-shift-cue {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  background: rgba(255, 59, 79, 0.92);
+  color: #fff;
+  border: 1px solid #fff;
+  animation: pulse-urgent 0.36s infinite alternate;
+}
+
+.hud-shift-cue.shift-down {
+  background: rgba(255, 196, 36, 0.94);
+  color: #0c1438;
+}
+
+.hud-draft-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(10, 18, 44, 0.78);
+  border: 1px solid rgba(59, 240, 255, 0.6);
+}
+
+.hud-draft-wrap.boost-active {
+  border-color: var(--gold);
+  background: rgba(48, 22, 72, 0.88);
+  box-shadow: 0 0 12px rgba(255, 224, 71, 0.55);
+}
+
+.hud-draft-lbl {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+}
+
+.hud-draft-wrap.boost-active .hud-draft-lbl {
+  color: var(--gold);
+}
+
+.hud-draft-track {
+  width: 56px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.hud-draft-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--mint), var(--gold));
+  border-radius: 999px;
 }
 
 /* Iconic Genesis Blue -> Green -> Red Segmented RPM Bar */
@@ -823,6 +916,23 @@ body {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   transition: transform 0.06s ease, filter 0.08s ease;
+}
+
+.pedal-shifter {
+  width: 58px;
+  height: 66px;
+  background: rgba(255, 196, 36, 0.34);
+  border-color: rgba(255, 224, 71, 0.85);
+}
+
+.pedal-shifter.gear-hi {
+  background: rgba(59, 240, 255, 0.34);
+  border-color: rgba(59, 240, 255, 0.85);
+}
+
+.pedal-shifter.shift-prompt {
+  box-shadow: 0 0 18px rgba(255, 224, 71, 0.85);
+  animation: pulse-urgent 0.35s infinite alternate;
 }
 
 .pedal-brake {
@@ -2141,7 +2251,24 @@ body {
     padding: 6px 10px;
   }
 
-  .pedal-brake {
+  .pedal-shifter {
+  width: 58px;
+  height: 66px;
+  background: rgba(255, 196, 36, 0.34);
+  border-color: rgba(255, 224, 71, 0.85);
+}
+
+.pedal-shifter.gear-hi {
+  background: rgba(59, 240, 255, 0.34);
+  border-color: rgba(59, 240, 255, 0.85);
+}
+
+.pedal-shifter.shift-prompt {
+  box-shadow: 0 0 18px rgba(255, 224, 71, 0.85);
+  animation: pulse-urgent 0.35s infinite alternate;
+}
+
+.pedal-brake {
     height: 58px;
     width: 64px;
   }

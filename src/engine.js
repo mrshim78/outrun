@@ -60,7 +60,14 @@ export class OutRunEngine {
     this.steerVisual = 0;   // smoothed -1..1
     this.gear = 1;
     this.prevGear = 1;
+    this.transmission = 'auto'; // 'auto' | 'manual'
+    this.manualGear = 'LO';     // 'LO' | 'HI' (classic OutRun 2-range manual)
+    this.shiftCue = '';         // '' | 'up' | 'down'
     this.rpm = 0.2;
+    this.draftCharge = 0;       // 0..1 slipstream build-up
+    this.draftBoostTimer = 0;   // >0 active +20 km/h slipstream boost
+    this.draftCooldown = 0;
+    this.isDrafting = false;
     this.backfireTimer = 0;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
@@ -129,6 +136,37 @@ export class OutRunEngine {
     Object.assign(this.input, patch);
   }
 
+  setTransmission(mode) {
+    this.transmission = mode === 'manual' ? 'manual' : 'auto';
+    if (this.transmission === 'manual') {
+      const speedNorm = this.car ? this.speed / this.car.physics.maxSpeed : 0;
+      this.manualGear = speedNorm > 0.56 ? 'HI' : 'LO';
+    } else {
+      this.shiftCue = '';
+    }
+  }
+
+  toggleManualGear() {
+    if (this.transmission !== 'manual') return this.manualGear;
+    if (this.mode !== 'racing' && this.mode !== 'countdown') return this.manualGear;
+
+    const phys = this.car.physics;
+    const speedNorm = this.speed / phys.maxSpeed;
+    const nextGear = this.manualGear === 'LO' ? 'HI' : 'LO';
+    this.manualGear = nextGear;
+    this.backfireTimer = 0.22;
+    this.audio.playGearShift(Boolean(this.car.audio.turbo));
+    this.callbacks.onGearShift?.(nextGear);
+
+    // Reward clean OutRun redline upshift from LO -> HI with a crisp arcade torque kick!
+    if (nextGear === 'HI' && this.mode === 'racing' && speedNorm >= 0.48 && speedNorm <= 0.68) {
+      this.speed = Math.min(phys.maxSpeed * 1.03, this.speed + 480);
+      this.score += 200;
+      this.callbacks.onToast?.('PERFECT SHIFT! +200');
+    }
+    return this.manualGear;
+  }
+
   enterAttractMode() {
     this.mode = 'attract';
     this.audio.stopEngine();
@@ -159,7 +197,13 @@ export class OutRunEngine {
     this.steerVisual = 0;
     this.gear = 1;
     this.prevGear = 1;
+    this.manualGear = 'LO';
+    this.shiftCue = '';
     this.rpm = 0.25;
+    this.draftCharge = 0;
+    this.draftBoostTimer = 0;
+    this.draftCooldown = 0;
+    this.isDrafting = false;
     this.backfireTimer = 0;
     this.invulnTimer = 0;
     this.shakeTimer = 0;
@@ -238,7 +282,37 @@ export class OutRunEngine {
         hitBoostTimer: 0,
       });
     }
+    if (!passive) {
+      const wasDrafting = this.isDrafting;
+      this.isDrafting = draftingNow;
+      if (draftingNow) {
+        this.draftCharge = Math.min(1, this.draftCharge + dt * 1.05);
+        if (this.draftCharge >= 1) {
+          this._triggerSlipstreamBoost();
+        }
+      } else {
+        // Pulling out to overtake when draft is mostly charged immediately triggers boost!
+        if (wasDrafting && this.draftCharge >= 0.72 && this.draftBoostTimer <= 0 && this.draftCooldown <= 0) {
+          this._triggerSlipstreamBoost();
+        } else {
+          this.draftCharge = Math.max(0, this.draftCharge - dt * 0.85);
+        }
+      }
+    }
+
     this._rebuildSegmentCars();
+  }
+
+  _triggerSlipstreamBoost() {
+    this.draftCharge = 0;
+    this.isDrafting = false;
+    this.draftBoostTimer = 2.2;
+    this.draftCooldown = 1.2;
+    this.score += 300;
+    this.backfireTimer = 0.24;
+    this.audio.playDraftBoost();
+    this.callbacks.onNearMiss?.();
+    this.callbacks.onToast?.('SLIPSTREAM BOOST! +300');
   }
 
   _rebuildSegmentCars() {
@@ -246,6 +320,9 @@ export class OutRunEngine {
     for (let i = 0; i < segs.length; i++) {
       if (segs[i].cars.length > 0) segs[i].cars.length = 0;
     }
+    let draftingNow = false;
+    const isGasPressed = (this.input.gas || this.input.autoGas) && !this.input.brake;
+
     for (const car of this.traffic) {
       const idx = Math.floor(car.z / SEGMENT_LENGTH);
       if (idx >= 0 && idx < segs.length) {
@@ -371,14 +448,33 @@ export class OutRunEngine {
     const maxLateral = roadLimit + 1.05;
     this.playerX = Math.max(-maxLateral, Math.min(maxLateral, this.playerX));
 
-    // Gas / Brake / Coasting / Off-road deceleration
+    // Gas / Brake / Coasting / Off-road deceleration + Manual HI/LO & Slipstream Boost!
     const isGas = (this.input.gas || this.input.autoGas) && !this.input.brake;
     const isBrake = this.input.brake;
+    const isManual = this.transmission === 'manual';
+
+    if (this.draftBoostTimer > 0) this.draftBoostTimer = Math.max(0, this.draftBoostTimer - clampedDt);
+    if (this.draftCooldown > 0) this.draftCooldown = Math.max(0, this.draftCooldown - clampedDt);
+
+    const draftBonusSpeed = this.draftBoostTimer > 0 ? phys.maxSpeed * (20 / Math.max(180, phys.topKmh)) : 0;
+    let effectiveMaxSpeed = phys.maxSpeed * (isManual && this.manualGear === 'HI' ? 1.02 : 1.0) + draftBonusSpeed;
+    let gearAccelMult = 1.0;
+
+    if (isManual) {
+      if (this.manualGear === 'LO') {
+        effectiveMaxSpeed = phys.maxSpeed * 0.64 + draftBonusSpeed * 0.45;
+        gearAccelMult = speedRatio < 0.56 ? 1.26 : 0.72;
+      } else {
+        gearAccelMult = speedRatio < 0.38 ? 0.56 : 1.06;
+      }
+    }
+    if (this.draftBoostTimer > 0) {
+      gearAccelMult *= 1.28;
+    }
 
     if (isGas) {
-      // Slightly faster acceleration at low speed, smooth pull near top speed
       const torqueCurve = 1.25 - 0.52 * speedRatio;
-      this.speed += phys.accel * torqueCurve * clampedDt;
+      this.speed += phys.accel * torqueCurve * gearAccelMult * clampedDt;
     } else if (isBrake) {
       this.speed -= phys.braking * clampedDt;
     } else {
@@ -390,7 +486,11 @@ export class OutRunEngine {
     if (offRoad && this.speed > phys.maxSpeed * phys.offRoadLimit) {
       this.speed -= phys.offRoadDecel * clampedDt;
     }
-    this.speed = Math.max(0, Math.min(phys.maxSpeed, this.speed));
+    if (this.speed > effectiveMaxSpeed) {
+      // Soft glide back down when boost ends or LO rev-limiter engages
+      this.speed = Math.max(effectiveMaxSpeed, this.speed - 2400 * clampedDt);
+    }
+    this.speed = Math.max(0, this.speed);
 
     // Advance forward
     const dz = this.speed * clampedDt;
@@ -402,25 +502,39 @@ export class OutRunEngine {
     if (currentKmh > this.topSpeedKmh) this.topSpeedKmh = currentKmh;
     this.score += (dz * 0.028) * (1 + speedRatio * 0.65);
 
-    // Gear & RPM calculation (5-speed gearbox)
+    // Gear & RPM calculation (Auto 5-speed OR Classic OutRun Manual HI/LO)
     const speedNorm = this.speed / phys.maxSpeed;
-    const gearThresholds = [0, 0.22, 0.42, 0.62, 0.82, 1.05];
-    let g = 1;
-    for (let i = 1; i <= 5; i++) {
-      if (speedNorm >= gearThresholds[i - 1]) g = i;
-    }
-    if (g > this.prevGear && speedNorm > 0.18) {
-      this.backfireTimer = 0.22;
-      this.audio.playGearShift(Boolean(this.car.audio.turbo));
-      this.callbacks.onGearShift?.(g);
-    }
-    this.prevGear = g;
-    this.gear = g;
+    if (isManual) {
+      this.gear = this.manualGear;
+      if (this.manualGear === 'LO') {
+        const loRatio = Math.min(1.04, speedNorm / 0.62);
+        this.rpm = 0.22 + loRatio * 0.78;
+        this.shiftCue = speedNorm >= 0.52 ? 'up' : '';
+      } else {
+        const hiRatio = Math.max(0, Math.min(1.04, (speedNorm - 0.30) / 0.72));
+        this.rpm = 0.20 + hiRatio * 0.78;
+        this.shiftCue = speedNorm > 0.08 && speedNorm < 0.36 ? 'down' : '';
+      }
+    } else {
+      this.shiftCue = '';
+      const gearThresholds = [0, 0.22, 0.42, 0.62, 0.82, 1.05];
+      let g = 1;
+      for (let i = 1; i <= 5; i++) {
+        if (speedNorm >= gearThresholds[i - 1]) g = i;
+      }
+      if (g > this.prevGear && speedNorm > 0.18) {
+        this.backfireTimer = 0.22;
+        this.audio.playGearShift(Boolean(this.car.audio.turbo));
+        this.callbacks.onGearShift?.(g);
+      }
+      this.prevGear = g;
+      this.gear = g;
 
-    const gMin = gearThresholds[g - 1];
-    const gMax = gearThresholds[g];
-    const gearLocal = Math.max(0, Math.min(1, (speedNorm - gMin) / (gMax - gMin)));
-    this.rpm = 0.22 + gearLocal * 0.76;
+      const gMin = gearThresholds[g - 1];
+      const gMax = gearThresholds[g];
+      const gearLocal = Math.max(0, Math.min(1, (speedNorm - gMin) / (gMax - gMin)));
+      this.rpm = 0.22 + gearLocal * 0.76;
+    }
 
     // Drift detection (subtle tire squeal only on genuinely sharp corners or hard braking turns)
     const lateralStress = Math.abs(this.steerVisual) * speedRatio * (0.22 + Math.abs(playerSeg.curve) * 0.16 + (isBrake ? 0.48 : 0));
@@ -536,6 +650,9 @@ export class OutRunEngine {
     const playerZ = this.position + metrics.playerZOffset;
     const trackLen = this.stageData.trackLength;
 
+    let draftingNow = false;
+    const isGasPressed = (this.input.gas || this.input.autoGas) && !this.input.brake;
+
     for (const car of this.traffic) {
       // Traffic forward motion (with brief momentum transfer if recently rear-ended)
       let moveSpeed = car.speed;
@@ -575,6 +692,18 @@ export class OutRunEngine {
       const hitDx = Math.max(0.18, Math.min(0.56, visualHitDx));
       const directDx = hitDx * 0.56;
 
+      // Slipstream / Draft zone behind a traffic car ahead
+      if (
+        isGasPressed &&
+        speedRatio > 0.42 &&
+        this.draftBoostTimer <= 0 &&
+        this.draftCooldown <= 0 &&
+        dz >= 150 && dz <= 980 &&
+        dx < Math.max(0.24, hitDx * 1.15)
+      ) {
+        draftingNow = true;
+      }
+
       if (dz > -95 && dz < 145 && dx < hitDx) {
         if (this.invulnTimer <= 0) {
           const closingSpeed = Math.max(0, this.speed - car.speed);
@@ -611,7 +740,37 @@ export class OutRunEngine {
       }
     }
 
+    if (!passive) {
+      const wasDrafting = this.isDrafting;
+      this.isDrafting = draftingNow;
+      if (draftingNow) {
+        this.draftCharge = Math.min(1, this.draftCharge + dt * 1.05);
+        if (this.draftCharge >= 1) {
+          this._triggerSlipstreamBoost();
+        }
+      } else {
+        // Pulling out to overtake when draft is mostly charged immediately triggers boost!
+        if (wasDrafting && this.draftCharge >= 0.72 && this.draftBoostTimer <= 0 && this.draftCooldown <= 0) {
+          this._triggerSlipstreamBoost();
+        } else {
+          this.draftCharge = Math.max(0, this.draftCharge - dt * 0.85);
+        }
+      }
+    }
+
     this._rebuildSegmentCars();
+  }
+
+  _triggerSlipstreamBoost() {
+    this.draftCharge = 0;
+    this.isDrafting = false;
+    this.draftBoostTimer = 2.2;
+    this.draftCooldown = 1.2;
+    this.score += 300;
+    this.backfireTimer = 0.24;
+    this.audio.playDraftBoost();
+    this.callbacks.onNearMiss?.();
+    this.callbacks.onToast?.('SLIPSTREAM BOOST! +300');
   }
 
   _triggerCrash(opts) {
@@ -626,6 +785,9 @@ export class OutRunEngine {
 
     this.speed *= speedKeepRatio;
     this.playerX += lateralKick;
+    this.draftCharge = 0;
+    this.draftBoostTimer = 0;
+    this.isDrafting = false;
     this.invulnTimer = isHeavy ? 1.15 : 0.78;
     this.shakeTimer = isHeavy ? 0.34 : 0.18;
     this.shakeAmp = isHeavy ? 12 : 6;
@@ -821,6 +983,11 @@ export class OutRunEngine {
       lapTimeSec: this.stageLapTime,
       kmh,
       gear: this.gear,
+      transmission: this.transmission,
+      shiftCue: this.shiftCue,
+      draftCharge: this.draftBoostTimer > 0 ? this.draftBoostTimer / 2.2 : this.draftCharge,
+      draftActive: this.draftBoostTimer > 0,
+      isDrafting: this.isDrafting,
       rpm: this.rpm,
       progress,
       stageName: this.stageData ? this.stageData.stage.name : '',
@@ -997,9 +1164,14 @@ export class OutRunEngine {
     // 4. Particles (tire smoke, beach sand, sparks, fireworks)
     this._renderParticles(ctx);
 
-    // 5. High-speed wind lines above ~225 km/h
-    if (this.mode === 'racing' && speedRatio > 0.78) {
-      this._renderSpeedLines(ctx, W, H, (speedRatio - 0.78) / 0.22);
+    // 5. High-speed wind lines above ~225 km/h OR vibrant cyan/gold slipstream wind streaks!
+    if (this.mode === 'racing' && (speedRatio > 0.78 || this.draftBoostTimer > 0 || this.isDrafting)) {
+      const boostIntensity = this.draftBoostTimer > 0
+        ? 1.0
+        : this.isDrafting
+          ? 0.45 + this.draftCharge * 0.45
+          : (speedRatio - 0.78) / 0.22;
+      this._renderSpeedLines(ctx, W, H, boostIntensity, this.draftBoostTimer > 0 || this.isDrafting);
     }
 
     // 6. Player Supercar! (Always solid & visible — with damped skid wobble on impact!)
@@ -1315,14 +1487,17 @@ export class OutRunEngine {
     }
   }
 
-  _renderSpeedLines(ctx, W, H, intensity) {
+  _renderSpeedLines(ctx, W, H, intensity, isSlipstream = false) {
     ctx.save();
-    ctx.strokeStyle = `rgba(255, 255, 255, ${0.14 * intensity})`;
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 10; i++) {
-      const ang = ((i * 0.628) + this.elapsed * 2) % (Math.PI * 2);
-      const r1 = Math.min(W, H) * 0.38;
-      const r2 = Math.max(W, H) * 0.72;
+    ctx.strokeStyle = isSlipstream
+      ? `rgba(59, 240, 255, ${(0.22 * intensity).toFixed(3)})`
+      : `rgba(255, 255, 255, ${(0.14 * intensity).toFixed(3)})`;
+    ctx.lineWidth = isSlipstream ? 2.5 : 2;
+    const count = isSlipstream ? 14 : 10;
+    for (let i = 0; i < count; i++) {
+      const ang = ((i * (Math.PI * 2 / count)) + this.elapsed * (isSlipstream ? 3.2 : 2)) % (Math.PI * 2);
+      const r1 = Math.min(W, H) * (isSlipstream ? 0.30 : 0.38);
+      const r2 = Math.max(W, H) * 0.74;
       ctx.beginPath();
       ctx.moveTo(W * 0.5 + Math.cos(ang) * r1, H * 0.5 + Math.sin(ang) * r1);
       ctx.lineTo(W * 0.5 + Math.cos(ang) * r2, H * 0.5 + Math.sin(ang) * r2);

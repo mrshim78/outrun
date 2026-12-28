@@ -1011,6 +1011,43 @@ export class AudioEngine {
     osc.stop(t + 0.17);
   }
 
+  playDraftBoost() {
+    if (!this.ensureContext()) return;
+    const t = this.ctx.currentTime;
+    // Airy slipstream wind whoosh
+    if (this.noiseBuffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(420, t);
+      bp.frequency.exponentialRampToValueAtTime(2200, t + 0.24);
+      bp.frequency.exponentialRampToValueAtTime(700, t + 0.55);
+      bp.Q.value = 2.2;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.001, t);
+      ng.gain.linearRampToValueAtTime(0.22, t + 0.08);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.sfxGain);
+      src.start(t);
+      src.stop(t + 0.60);
+    }
+    // Subtle rising synth boost chime
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(380, t);
+    osc.frequency.exponentialRampToValueAtTime(920, t + 0.22);
+    g.gain.setValueAtTime(0.09, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    osc.connect(g);
+    g.connect(this.sfxGain);
+    osc.start(t);
+    osc.stop(t + 0.28);
+  }
+
   playCrash(severity = 'heavy') {
     if (!this.ensureContext() || !this.noiseBuffer) return;
     const t = this.ctx.currentTime;
