@@ -738,15 +738,15 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 10px;
+  gap: 5px 8px;
   margin: 0 auto 22px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   color: #f3ecff;
 }
 
@@ -937,6 +937,7 @@ body {
 }
 
 .car-tabs {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
