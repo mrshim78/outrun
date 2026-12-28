@@ -21,6 +21,14 @@ const CAMERA_DEPTH = 1 / Math.tan((FIELD_OF_VIEW / 2) * (Math.PI / 180));
 const DRAW_DISTANCE = 175;
 const LANES = 3;
 
+export function formatLapTime(sec) {
+  const safe = Math.max(0, sec || 0);
+  const mins = Math.floor(safe / 60);
+  const secs = Math.floor(safe % 60);
+  const hundredths = Math.floor((safe * 100) % 100);
+  return `${String(mins).padStart(2, '0')}'${String(secs).padStart(2, '0')}"${String(hundredths).padStart(2, '0')}`;
+}
+
 export class OutRunEngine {
   constructor(canvas, audio, callbacks = {}) {
     this.canvas = canvas;
@@ -62,6 +70,9 @@ export class OutRunEngine {
     // Race scoring & timer
     this.timeLeft = 65;
     this.score = 0;
+    this.stageLapTime = 0;
+    this.lapSplits = [];
+    this.routeIds = ['beach'];
     this.totalDistance = 0;
     this.topSpeedKmh = 0;
     this.nearMisses = 0;
@@ -129,6 +140,9 @@ export class OutRunEngine {
 
     this.stageIndex = 0;
     this.stageHistory = ['MIAMI BEACH'];
+    this.routeIds = ['beach'];
+    this.lapSplits = [];
+    this.stageLapTime = 0;
     this._loadStage('beach', false);
 
     this.position = 0;
@@ -158,8 +172,8 @@ export class OutRunEngine {
     this.audio.startEngine(car.audio);
     this.audio.startMusic();
 
-    this.callbacks.onStageChange?.(this.stageData.stage, this.stageIndex);
-    this.callbacks.onBanner?.('GET READY', `${car.year} ${car.brand} ${car.shortModel}`, 1.1);
+    this.callbacks.onStageChange?.(this.stageData.stage, this.stageIndex, [...this.routeIds]);
+    this.callbacks.onBanner?.('GET READY', `${car.year} ${car.brand} ${car.shortModel}`, 1.1, 'countdown');
   }
 
   setPaused(paused) {
@@ -239,7 +253,7 @@ export class OutRunEngine {
       if (num !== this.lastCountdownNum && num >= 1 && num <= 3) {
         this.lastCountdownNum = num;
         this.audio.playCountdown(false);
-        this.callbacks.onBanner?.(`${num}`, 'REV YOUR ENGINE', 0.85);
+        this.callbacks.onBanner?.(`${num}`, 'WATCH THE LIGHTS', 0.8, 'countdown');
       }
       // Allow engine revving during countdown!
       const revving = this.input.gas || this.input.autoGas;
@@ -249,7 +263,7 @@ export class OutRunEngine {
       if (this.countdownTimer <= 0) {
         this.mode = 'racing';
         this.audio.playCountdown(true);
-        this.callbacks.onBanner?.('GO!!', this.stageData.stage.name, 1.0);
+        this.callbacks.onBanner?.('GO!!', this.stageData.stage.name, 1.0, 'go');
       }
       return;
     }
@@ -292,12 +306,14 @@ export class OutRunEngine {
     const playerSeg = segs[playerSegIdx] || segs[0];
     const speedRatio = Math.min(1, this.speed / phys.maxSpeed);
 
-    // Timer countdown
+    // Timer & live stage LAP stopwatch
     this.timeLeft -= clampedDt;
+    this.stageLapTime += clampedDt;
     if (this.timeLeft <= 0) {
       this.timeLeft = 0;
       this.mode = 'timeout';
       this.audio.updateEngine(0.1, false, 0, false);
+      const splits = [...this.lapSplits, { stage: this.stageData.stage.name, time: this.stageLapTime }];
       this.callbacks.onRaceEnd?.({
         finished: false,
         score: Math.floor(this.score),
@@ -306,6 +322,9 @@ export class OutRunEngine {
         topSpeedKmh: Math.round(this.topSpeedKmh),
         distanceKm: (this.totalDistance / 12000).toFixed(1),
         route: [...this.stageHistory],
+        routeIds: [...this.routeIds],
+        lapSplits: splits,
+        totalTimeSec: splits.reduce((a, b) => a + b.time, 0),
         stageName: this.stageData.stage.name,
       });
       return;
@@ -538,11 +557,17 @@ export class OutRunEngine {
     }
 
     if (stage.forkLeft) {
+      // Record completed stage lap split!
+      const completedLap = this.stageLapTime;
+      this.lapSplits.push({ stage: stage.name, time: completedLap });
+      this.stageLapTime = 0;
+
       // Transition into chosen next stage!
       const nextId = this.playerX <= 0 ? stage.forkLeft : stage.forkRight;
       const nextStage = STAGES[nextId];
       this.stageIndex += 1;
       this.stageHistory.push(nextStage.name);
+      this.routeIds.push(nextId);
 
       const bonus = stage.timeBonus || 28;
       this.timeLeft = Math.min(99, this.timeLeft + bonus);
@@ -554,18 +579,21 @@ export class OutRunEngine {
       // Smoothly bring car back toward center of new highway
       this.playerX = Math.max(-0.65, Math.min(0.65, this.playerX * 0.4));
 
-      this.callbacks.onStageChange?.(nextStage, this.stageIndex);
-      this.callbacks.onBanner?.('CHECKPOINT!', `+${bonus}s • ${nextStage.name}`, 2.1);
+      this.callbacks.onStageChange?.(nextStage, this.stageIndex, [...this.routeIds]);
+      this.callbacks.onBanner?.('EXTENDED PLAY!', `LAP ${formatLapTime(completedLap)}  •  +${bonus}s  •  ${nextStage.name}`, 2.4, 'checkpoint');
     } else {
       // FINAL GOAL REACHED — F1 GRAND PRIX VICTORY CELEBRATION!
       this.mode = 'finished';
+      const completedLap = this.stageLapTime;
+      this.lapSplits.push({ stage: stage.name, time: completedLap });
       const timeBonus = Math.floor(this.timeLeft * 250);
       this.score += 5000 + timeBonus;
       this.audio.playVictory();
-      this.callbacks.onBanner?.('CHECKERED FLAG!!', `${stage.name} GRAND PRIX WINNER`, 3.0);
+      this.callbacks.onBanner?.('CONGRATULATIONS!!', `${stage.name} GOAL  •  LAP ${formatLapTime(completedLap)}`, 3.2, 'goal');
       for (let i = 0; i < 4; i++) this._spawnFirework();
       for (let i = 0; i < 28; i++) this._spawnConfetti();
 
+      const totalTimeSec = this.lapSplits.reduce((a, b) => a + b.time, 0);
       this.callbacks.onRaceEnd?.({
         finished: true,
         score: Math.floor(this.score),
@@ -574,6 +602,9 @@ export class OutRunEngine {
         topSpeedKmh: Math.round(this.topSpeedKmh),
         distanceKm: (this.totalDistance / 12000).toFixed(1),
         route: [...this.stageHistory],
+        routeIds: [...this.routeIds],
+        lapSplits: [...this.lapSplits],
+        totalTimeSec,
         stageName: stage.name,
       });
     }
@@ -664,12 +695,14 @@ export class OutRunEngine {
     return {
       timeLeft: Math.ceil(this.timeLeft),
       score: Math.floor(this.score),
+      lapTimeSec: this.stageLapTime,
       kmh,
       gear: this.gear,
       rpm: this.rpm,
       progress,
       stageName: this.stageData ? this.stageData.stage.name : '',
       stageIndex: this.stageIndex,
+      routeIds: [...this.routeIds],
     };
   }
 
@@ -762,14 +795,21 @@ export class OutRunEngine {
       const sy = seg.p1.screen.y;
       const sw = seg.p1.screen.w;
 
-      // Roadside scenery & arches (with live cheering crowd & flag marshal animations!)
+      // Roadside scenery & arches (with live cheering crowd, flag marshal & 3-light start signal!)
       const animToggle = Math.floor(this.elapsed * 5.5) % 2 === 0;
+      const signalPhase = this.mode === 'countdown'
+        ? (this.countdownTimer > 1.7 ? 0 : this.countdownTimer > 0.85 ? 1 : 2)
+        : 3;
       for (const sp of seg.sprites) {
         let spriteKey = sp.type;
         if (spriteKey === 'grandstand') {
           spriteKey = (animToggle ^ (seg.index % 2 === 0)) ? 'grandstand_a' : 'grandstand_b';
         } else if (spriteKey === 'flag_marshal') {
           spriteKey = animToggle ? 'flag_marshal_a' : 'flag_marshal_b';
+        } else if (spriteKey === 'start_crowd') {
+          spriteKey = (animToggle ^ (seg.index % 2 === 0)) ? 'start_crowd_a' : 'start_crowd_b';
+        } else if (spriteKey === 'start_signal') {
+          spriteKey = `start_signal_${signalPhase}`;
         }
         const spriteObj = this.sprites[spriteKey];
         if (!spriteObj) continue;

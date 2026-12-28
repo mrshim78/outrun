@@ -199,13 +199,24 @@ function buildMiamiBackdrop() {
     drawSailboat(ctx, 1260, h - 25, 0.85);
     drawSailboat(ctx, 1410, h - 19, 1.1);
 
-    // Low beach palm silhouettes along shoreline clusters
-    ctx.fillStyle = '#187d4e';
-    for (const bx of [80, 115, 395, 420, 825, 1110, 1145]) {
-      ctx.fillRect(bx, h - 46, 3, 18);
+    // Feathered palm silhouettes along distant Miami shoreline
+    for (const [bx, lean] of [[80, 1], [115, -1], [395, 1], [420, -1], [825, 1], [1110, -1], [1145, 1]]) {
+      const topX = bx + lean * 5;
+      const topY = h - 50;
+      ctx.strokeStyle = '#3d2817';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(bx + 1, h - 47, 10, Math.PI, 0);
-      ctx.fill();
+      ctx.moveTo(bx, h - 28);
+      ctx.quadraticCurveTo(bx + lean * 2, h - 40, topX, topY);
+      ctx.stroke();
+      ctx.strokeStyle = '#187d4e';
+      ctx.lineWidth = 2;
+      for (const a of [-2.7, -2.1, -1.4, -0.7, -0.1, 0.4]) {
+        ctx.beginPath();
+        ctx.moveTo(topX, topY);
+        ctx.quadraticCurveTo(topX + Math.cos(a) * 8, topY + Math.sin(a) * 8 - 3, topX + Math.cos(a) * 14, topY + Math.sin(a) * 12 + 5);
+        ctx.stroke();
+      }
     }
   });
 

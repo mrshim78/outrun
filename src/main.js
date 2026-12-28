@@ -1,14 +1,14 @@
 /**
- * OUTRUN '86 — Main Controller, Garage UI, Mobile Touch & Keyboard Input
+ * OUTRUN '86 — Main Controller, Genesis Arcade HUD, Course Map, Garage & Controls
  */
 
 import { CARS, drawGaragePreview } from './cars.js';
 import { AudioEngine, RADIO_STATIONS } from './audio.js';
-import { OutRunEngine } from './engine.js';
+import { OutRunEngine, formatLapTime } from './engine.js';
 
 const STORAGE_KEY_BEST = 'outrun86_best_score_v1';
+const STORAGE_KEY_UNIT = 'outrun86_speed_unit_v1';
 
-// Detect touch/mobile devices for sensible defaults
 const isCoarsePointer = () =>
   window.matchMedia('(pointer: coarse)').matches ||
   navigator.maxTouchPoints > 0 ||
@@ -19,6 +19,10 @@ const shell = document.getElementById('game-shell');
 const canvas = document.getElementById('game-canvas');
 const previewCanvas = document.getElementById('car-preview-canvas');
 const previewCtx = previewCanvas.getContext('2d');
+const minimapCanvas = document.getElementById('hud-minimap');
+const minimapCtx = minimapCanvas.getContext('2d');
+const courseMapCanvas = document.getElementById('finish-course-map');
+const courseMapCtx = courseMapCanvas.getContext('2d');
 
 const screenTitle = document.getElementById('screen-title');
 const screenSelect = document.getElementById('screen-select');
@@ -28,11 +32,13 @@ const screenFinish = document.getElementById('screen-finish');
 const hud = document.getElementById('hud');
 const hudTime = document.getElementById('hud-time');
 const hudScore = document.getElementById('hud-score');
+const hudLap = document.getElementById('hud-lap');
+const hudStageNum = document.getElementById('hud-stage-num');
 const hudStage = document.getElementById('hud-stage');
 const hudProgressFill = document.getElementById('hud-progress-fill');
-const hudRouteDots = Array.from(document.querySelectorAll('#hud-route-dots .route-dot'));
 const hudGear = document.getElementById('hud-gear');
 const hudSpeed = document.getElementById('hud-speed');
+const btnHudUnit = document.getElementById('btn-hud-unit');
 const hudRpmSegments = Array.from(document.querySelectorAll('#hud-rpm-bar span'));
 const hudRadioLabel = document.getElementById('hud-radio-label');
 const btnHudRadio = document.getElementById('btn-hud-radio');
@@ -75,20 +81,23 @@ const statGrip = document.getElementById('stat-grip');
 const statGripVal = document.getElementById('stat-grip-val');
 const radioOptionsEl = document.getElementById('radio-options');
 const chkAutogas = document.getElementById('chk-autogas');
+const btnUnitKmh = document.getElementById('btn-unit-kmh');
+const btnUnitMph = document.getElementById('btn-unit-mph');
 const titleHighscoreEl = document.getElementById('title-highscore');
 
-// Pause & Finish buttons/fields
+// Pause & Finish elements
 const btnPauseRadio = document.getElementById('btn-pause-radio');
+const finishTrophy = document.getElementById('finish-trophy');
 const finishBadge = document.getElementById('finish-badge');
 const finishTitle = document.getElementById('finish-title');
 const finishSubtitle = document.getElementById('finish-subtitle');
-const finishRouteChain = document.getElementById('finish-route-chain');
+const finishLapSplits = document.getElementById('finish-lap-splits');
 const resScore = document.getElementById('res-score');
 const resBest = document.getElementById('res-best');
+const resTotalTime = document.getElementById('res-total-time');
 const resTimeBonus = document.getElementById('res-time-bonus');
 const resNearMisses = document.getElementById('res-near-misses');
 const resTopSpeed = document.getElementById('res-top-speed');
-const resDistance = document.getElementById('res-distance');
 
 // App State
 const audio = new AudioEngine();
@@ -96,26 +105,25 @@ let uiState = 'title'; // 'title' | 'select' | 'racing' | 'paused' | 'finish'
 let selectedCarIndex = 0;
 let selectedColorIndices = CARS.map(() => 0);
 let autoGasEnabled = isCoarsePointer();
+let useMph = loadSpeedUnit() === 'mph';
 let bestScore = loadBestScore();
 
 let bannerTimeout = null;
 let toastTimeout = null;
 let finishOverlayTimeout = null;
 
-// Input states (combined cleanly between keyboard & touch)
+// Input states
 const keys = { left: false, right: false, gas: false, brake: false };
 const touchState = { steer: 0, steerPointerId: null, gas: false, brake: false };
 
 const engine = new OutRunEngine(canvas, audio, {
-  onStageChange(stage, stageIdx) {
-    hudStage.textContent = `STAGE ${stageIdx + 1} • ${stage.name}`;
-    hudRouteDots.forEach((dot, i) => {
-      dot.classList.toggle('done', i < stageIdx);
-      dot.classList.toggle('active', i === stageIdx);
-    });
+  onStageChange(stage, stageIdx, routeIds) {
+    hudStageNum.textContent = String(stageIdx + 1);
+    hudStage.textContent = stage.name;
+    drawHudMiniPyramid(routeIds || ['beach']);
   },
-  onBanner(title, sub, durationSec = 1.6) {
-    showBanner(title, sub, durationSec);
+  onBanner(title, sub, durationSec = 1.6, kind = 'checkpoint') {
+    showBanner(title, sub, durationSec, kind);
   },
   onToast(text) {
     showToast(text);
@@ -138,7 +146,6 @@ const engine = new OutRunEngine(canvas, audio, {
       updateTitleHighScore();
     }
     clearTimeout(finishOverlayTimeout);
-    // Let the player enjoy the F1 crowd celebration & graceful car slowdown before showing results
     finishOverlayTimeout = setTimeout(() => {
       showFinishScreen(summary);
     }, summary.finished ? 3500 : 1800);
@@ -159,12 +166,35 @@ function saveBestScore(val) {
   } catch (_) {}
 }
 
-function updateTitleHighScore() {
-  titleHighscoreEl.textContent = `BEST SCORE: ${String(bestScore).padStart(6, '0')}`;
+function loadSpeedUnit() {
+  try {
+    return localStorage.getItem(STORAGE_KEY_UNIT) || 'kmh';
+  } catch (_) {
+    return 'kmh';
+  }
 }
 
-function showBanner(title, sub, durationSec = 1.6) {
+function saveSpeedUnit(unit) {
+  try {
+    localStorage.setItem(STORAGE_KEY_UNIT, unit);
+  } catch (_) {}
+}
+
+function formatSpeed(kmh) {
+  return useMph ? Math.round(kmh * 0.621371) : Math.round(kmh);
+}
+
+function speedUnitLabel() {
+  return useMph ? 'MPH' : 'KM/H';
+}
+
+function updateTitleHighScore() {
+  titleHighscoreEl.textContent = `BEST SCORE: ${String(bestScore).padStart(8, '0')}`;
+}
+
+function showBanner(title, sub, durationSec = 1.6, kind = 'checkpoint') {
   clearTimeout(bannerTimeout);
+  hudBanner.className = `hud-banner banner-${kind}`;
   hudBannerTitle.textContent = title;
   hudBannerSub.textContent = sub || '';
   hudBanner.classList.remove('hidden');
@@ -180,6 +210,192 @@ function showToast(text) {
   toastTimeout = setTimeout(() => {
     hudToast.classList.add('hidden');
   }, 1150);
+}
+
+/* ==========================================================================
+   LIVE TOP-RIGHT BRANCHING ROUTE-PYRAMID MINI-MAP & FINISH COURSE MAP
+   ========================================================================== */
+
+const PYRAMID_NODES = {
+  beach:   { x: 0.17, y: 0.50, label: 'MIAMI', goal: null },
+  valley:  { x: 0.49, y: 0.28, label: 'SANTA MONICA', goal: null },
+  canyon:  { x: 0.49, y: 0.72, label: 'LAS VEGAS', goal: null },
+  pier:    { x: 0.81, y: 0.18, label: 'SAN FRANCISCO', goal: 'A' },
+  riviera: { x: 0.81, y: 0.50, label: 'MONACO', goal: 'B' },
+  alpine:  { x: 0.81, y: 0.82, label: 'TOKYO BAY', goal: 'C' },
+};
+
+const PYRAMID_EDGES = [
+  ['beach', 'valley'],
+  ['beach', 'canyon'],
+  ['valley', 'pier'],
+  ['valley', 'riviera'],
+  ['canyon', 'riviera'],
+  ['canyon', 'alpine'],
+];
+
+function drawHudMiniPyramid(routeIds) {
+  const c = minimapCtx;
+  const W = minimapCanvas.width;
+  const H = minimapCanvas.height;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = '#f8fbff';
+  c.fillRect(0, 0, W, H);
+
+  // Subtle blue unvisited pyramid connections
+  c.strokeStyle = '#93c5fd';
+  c.lineWidth = 2.5;
+  for (const [a, b] of PYRAMID_EDGES) {
+    const na = PYRAMID_NODES[a], nb = PYRAMID_NODES[b];
+    c.beginPath();
+    c.moveTo(na.x * W, na.y * H);
+    c.lineTo(nb.x * W, nb.y * H);
+    c.stroke();
+  }
+
+  // Visited path highlighted in classic Genesis arcade red!
+  if (routeIds.length > 1) {
+    c.strokeStyle = '#e62230';
+    c.lineWidth = 3.2;
+    for (let i = 0; i < routeIds.length - 1; i++) {
+      const na = PYRAMID_NODES[routeIds[i]], nb = PYRAMID_NODES[routeIds[i + 1]];
+      if (!na || !nb) continue;
+      c.beginPath();
+      c.moveTo(na.x * W, na.y * H);
+      c.lineTo(nb.x * W, nb.y * H);
+      c.stroke();
+    }
+  }
+
+  const activeId = routeIds[routeIds.length - 1] || 'beach';
+  for (const [id, n] of Object.entries(PYRAMID_NODES)) {
+    const visited = routeIds.includes(id);
+    const isCurrent = id === activeId;
+    c.fillStyle = isCurrent ? '#e62230' : visited ? '#f59e0b' : '#1d4ed8';
+    const sz = isCurrent ? 9 : 7;
+    c.fillRect(n.x * W - sz * 0.5, n.y * H - sz * 0.5, sz, sz);
+    if (isCurrent) {
+      c.strokeStyle = '#0c1438';
+      c.lineWidth = 1.5;
+      c.strokeRect(n.x * W - sz * 0.5, n.y * H - sz * 0.5, sz, sz);
+    }
+  }
+}
+
+function drawFinishCourseMap(routeIds, finished) {
+  const c = courseMapCtx;
+  const W = courseMapCanvas.width;
+  const H = courseMapCanvas.height;
+  c.clearRect(0, 0, W, H);
+
+  // Sunny blue coastal sea background
+  const sea = c.createLinearGradient(0, 0, 0, H);
+  sea.addColorStop(0, '#1675d1');
+  sea.addColorStop(1, '#26a5d6');
+  c.fillStyle = sea;
+  c.fillRect(0, 0, W, H);
+
+  // Wave shimmer lines
+  c.fillStyle = 'rgba(255,255,255,0.22)';
+  for (let i = 0; i < 18; i++) {
+    c.fillRect((i * 41) % W, (i * 23) % H, 22, 2);
+  }
+
+  // Isometric sandy coastal peninsula landmass (Genesis Course Map tribute!)
+  c.fillStyle = '#e3c076';
+  c.beginPath();
+  c.moveTo(26, H * 0.56);
+  c.quadraticCurveTo(115, H * 0.14, W - 26, H * 0.08);
+  c.lineTo(W - 14, H * 0.92);
+  c.quadraticCurveTo(120, H * 0.88, 26, H * 0.56);
+  c.closePath();
+  c.fill();
+
+  c.fillStyle = '#f5dc9d';
+  c.beginPath();
+  c.moveTo(32, H * 0.54);
+  c.quadraticCurveTo(120, H * 0.18, W - 32, H * 0.12);
+  c.lineTo(W - 22, H * 0.87);
+  c.quadraticCurveTo(125, H * 0.83, 32, H * 0.54);
+  c.closePath();
+  c.fill();
+
+  // Map coordinates padded cleanly for city labels + Goal badges
+  const mapX = (nx) => 46 + nx * (W - 118);
+  const mapY = (ny) => 18 + ny * (H - 42);
+
+  // Unvisited dashed roads
+  c.save();
+  c.strokeStyle = 'rgba(30, 58, 138, 0.45)';
+  c.lineWidth = 3;
+  c.setLineDash([5, 4]);
+  for (const [a, b] of PYRAMID_EDGES) {
+    const na = PYRAMID_NODES[a], nb = PYRAMID_NODES[b];
+    c.beginPath();
+    c.moveTo(mapX(na.x), mapY(na.y));
+    c.lineTo(mapX(nb.x), mapY(nb.y));
+    c.stroke();
+  }
+  c.restore();
+
+  // Driven route in bold Genesis arcade red
+  if (routeIds.length > 1) {
+    c.strokeStyle = '#e62230';
+    c.lineWidth = 5;
+    c.lineCap = 'round';
+    for (let i = 0; i < routeIds.length - 1; i++) {
+      const na = PYRAMID_NODES[routeIds[i]], nb = PYRAMID_NODES[routeIds[i + 1]];
+      if (!na || !nb) continue;
+      c.beginPath();
+      c.moveTo(mapX(na.x), mapY(na.y));
+      c.lineTo(mapX(nb.x), mapY(nb.y));
+      c.stroke();
+    }
+  }
+
+  // City checkpoint squares, Goal A/B/C badges, and labels
+  const lastId = routeIds[routeIds.length - 1];
+  for (const [id, n] of Object.entries(PYRAMID_NODES)) {
+    const x = mapX(n.x);
+    const y = mapY(n.y);
+    const taken = routeIds.includes(id);
+
+    c.fillStyle = taken ? '#e62230' : '#1d4ed8';
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 2;
+    c.fillRect(x - 6, y - 6, 12, 12);
+    c.strokeRect(x - 6, y - 6, 12, 12);
+
+    if (n.goal) {
+      const reachedGoal = finished && id === lastId;
+      c.fillStyle = reachedGoal ? '#ffe047' : '#f1f5f9';
+      c.strokeStyle = '#0c1438';
+      c.lineWidth = 2;
+      c.fillRect(x + 14, y - 9, 20, 18);
+      c.strokeRect(x + 14, y - 9, 20, 18);
+      c.fillStyle = '#0c1438';
+      c.font = '900 11px monospace';
+      c.textAlign = 'center';
+      c.fillText(n.goal, x + 24, y + 4);
+    }
+
+    c.font = '800 10px monospace';
+    c.textAlign = 'center';
+    c.lineWidth = 3;
+    c.strokeStyle = '#0c1438';
+    c.strokeText(n.label, x, y + 18);
+    c.fillStyle = taken ? '#ffe047' : '#ffffff';
+    c.fillText(n.label, x, y + 18);
+  }
+
+  // Classic gold "COURSE MAP" watermark bottom-left
+  c.font = 'italic 900 15px Impact, sans-serif';
+  c.textAlign = 'left';
+  c.lineWidth = 3.5;
+  c.strokeStyle = '#0c1438';
+  c.strokeText('COURSE MAP', 12, H - 10);
+  c.fillStyle = '#ffe047';
+  c.fillText('COURSE MAP', 12, H - 10);
 }
 
 /* ==========================================================================
@@ -234,9 +450,31 @@ function buildSelectUI() {
     syncAutoGasUI();
   });
 
+  btnUnitKmh.addEventListener('click', () => setSpeedUnit(false));
+  btnUnitMph.addEventListener('click', () => setSpeedUnit(true));
+  btnHudUnit.addEventListener('click', () => {
+    setSpeedUnit(!useMph);
+    showToast(`SPEED: ${speedUnitLabel()}`);
+  });
+
   refreshCarSelectUI();
   refreshRadioUI();
   syncAutoGasUI();
+  syncSpeedUnitUI();
+}
+
+function setSpeedUnit(mph) {
+  audio.playClick();
+  useMph = mph;
+  saveSpeedUnit(useMph ? 'mph' : 'kmh');
+  syncSpeedUnitUI();
+  refreshCarSelectUI();
+}
+
+function syncSpeedUnitUI() {
+  btnUnitKmh.classList.toggle('active', !useMph);
+  btnUnitMph.classList.toggle('active', useMph);
+  btnHudUnit.textContent = speedUnitLabel();
 }
 
 function refreshCarSelectUI() {
@@ -254,7 +492,7 @@ function refreshCarSelectUI() {
   carBlurbEl.textContent = car.blurb;
 
   statSpeed.style.width = `${car.stats.speedBar}%`;
-  statSpeedVal.textContent = `${car.stats.topSpeedDisplay}`;
+  statSpeedVal.textContent = `${formatSpeed(car.stats.topSpeedDisplay)}`;
   statAccel.style.width = `${car.stats.accelBar}%`;
   statAccelVal.textContent = `${car.stats.accelBar}`;
   statHandling.style.width = `${car.stats.handlingBar}%`;
@@ -262,7 +500,6 @@ function refreshCarSelectUI() {
   statGrip.style.width = `${car.stats.offroadBar}%`;
   statGripVal.textContent = `${car.stats.offroadBar}`;
 
-  // Paint color swatches
   colorSwatchesEl.innerHTML = '';
   car.colors.forEach((swatch, cIdx) => {
     const btn = document.createElement('button');
@@ -280,7 +517,6 @@ function refreshCarSelectUI() {
     colorSwatchesEl.appendChild(btn);
   });
 
-  // Also preview this car live in the background highway!
   engine.setSelectedCar(car, colorIdx);
 }
 
@@ -334,7 +570,9 @@ function launchRace() {
   hudToast.classList.add('hidden');
   setScreen('racing');
   syncAutoGasUI();
+  syncSpeedUnitUI();
   refreshRadioUI();
+  drawHudMiniPyramid(['beach']);
   engine.startNewRun(car, colorIdx, autoGasEnabled);
 }
 
@@ -342,33 +580,46 @@ function showFinishScreen(summary) {
   const car = CARS[selectedCarIndex];
   setScreen('finish');
 
+  finishTrophy.textContent = summary.finished ? '🏆' : '⏱️';
   finishBadge.textContent = summary.finished ? 'GOAL REACHED!' : 'TIME OVER';
   finishBadge.classList.toggle('timeout', !summary.finished);
-  finishTitle.textContent = summary.finished ? 'CHECKERED FLAG!' : 'OUT OF TIME';
+  finishTitle.textContent = summary.finished ? 'CONGRATULATIONS!' : 'OUT OF TIME';
   finishSubtitle.textContent = summary.finished
-    ? `You crossed ${summary.stageName} in the ${car.year} ${car.name}!`
+    ? `You conquered ${summary.stageName} in the ${car.year} ${car.name}!`
     : `Stopped on ${summary.stageName} in the ${car.year} ${car.name}. Try another run!`;
 
-  finishRouteChain.innerHTML = summary.route
-    .map((name, i) => `<span class="route-chip">${name}</span>${i < summary.route.length - 1 ? '<span class="route-sep">▶</span>' : ''}`)
+  drawFinishCourseMap(summary.routeIds || ['beach'], summary.finished);
+
+  const splits = summary.lapSplits || [];
+  finishLapSplits.innerHTML = splits
+    .map((s, idx) => `<span class="lap-chip">STG ${idx + 1} ${s.stage}: <strong>${formatLapTime(s.time)}</strong></span>`)
     .join('');
 
-  resScore.textContent = String(summary.score).padStart(6, '0');
-  resBest.textContent = String(bestScore).padStart(6, '0');
+  resScore.textContent = String(summary.score).padStart(8, '0');
+  resBest.textContent = String(bestScore).padStart(8, '0');
+  resTotalTime.textContent = formatLapTime(summary.totalTimeSec || 0);
   resTimeBonus.textContent = `+${summary.timeBonus}`;
   resNearMisses.textContent = String(summary.nearMisses);
-  resTopSpeed.textContent = `${summary.topSpeedKmh} KM/H`;
-  resDistance.textContent = `${summary.distanceKm} KM`;
+  resTopSpeed.textContent = `${formatSpeed(summary.topSpeedKmh)} ${speedUnitLabel()}`;
 }
 
 /* ==========================================================================
    BUTTON LISTENERS
    ========================================================================== */
 
-document.getElementById('btn-start-select').addEventListener('click', () => {
+function openGarageFromTitle() {
+  if (uiState !== 'title') return;
   audio.playClick();
   setScreen('select');
+}
+
+document.getElementById('btn-start-select').addEventListener('click', (e) => {
+  e.stopPropagation();
+  openGarageFromTitle();
 });
+
+// Tapping anywhere on the open-sky Title Screen enters the Car Selection garage!
+screenTitle.addEventListener('click', openGarageFromTitle);
 
 document.getElementById('btn-select-back').addEventListener('click', () => {
   audio.playClick();
@@ -410,9 +661,7 @@ document.getElementById('btn-resume').addEventListener('click', () => {
   setScreen('racing');
 });
 
-document.getElementById('btn-restart').addEventListener('click', () => {
-  launchRace();
-});
+document.getElementById('btn-restart').addEventListener('click', launchRace);
 
 document.getElementById('btn-change-car').addEventListener('click', () => {
   audio.playClick();
@@ -420,9 +669,7 @@ document.getElementById('btn-change-car').addEventListener('click', () => {
   setScreen('select');
 });
 
-document.getElementById('btn-race-again').addEventListener('click', () => {
-  launchRace();
-});
+document.getElementById('btn-race-again').addEventListener('click', launchRace);
 
 document.getElementById('btn-finish-garage').addEventListener('click', () => {
   audio.playClick();
@@ -436,7 +683,7 @@ document.getElementById('btn-finish-garage').addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-    if (uiState === 'racing' || uiState === 'paused') e.preventDefault();
+    if (uiState === 'racing' || uiState === 'paused' || uiState === 'title') e.preventDefault();
   }
 
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
@@ -464,11 +711,10 @@ window.addEventListener('keydown', (e) => {
     launchRace();
   }
 
-  if (e.code === 'Enter') {
+  if (e.code === 'Enter' || (e.code === 'Space' && uiState === 'title')) {
     if (uiState === 'title') {
-      audio.playClick();
-      setScreen('select');
-    } else if (uiState === 'select') {
+      openGarageFromTitle();
+    } else if (uiState === 'select' && e.code === 'Enter') {
       launchRace();
     }
   }
@@ -481,7 +727,6 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') keys.brake = false;
 });
 
-// Clear stuck keys on tab switch
 window.addEventListener('blur', () => {
   keys.left = keys.right = keys.gas = keys.brake = false;
   resetTouchSteer();
@@ -495,9 +740,8 @@ window.addEventListener('blur', () => {
 
 function updateSteerFromPointer(clientX) {
   const rect = touchSteerPad.getBoundingClientRect();
-  const norm = ((clientX - rect.left) / rect.width) * 2 - 1; // -1..+1
+  const norm = ((clientX - rect.left) / rect.width) * 2 - 1;
   const clamped = Math.max(-1, Math.min(1, norm * 1.08));
-  // Smooth nonlinear response curve: precise small adjustments near center, full turn at edges
   if (Math.abs(clamped) < 0.1) {
     touchState.steer = 0;
   } else {
@@ -595,18 +839,20 @@ function updateHud() {
 
   hudTime.textContent = String(snap.timeLeft).padStart(2, '0');
   hudTime.classList.toggle('low-time', snap.timeLeft <= 10);
-  hudScore.textContent = String(snap.score).padStart(6, '0');
-  hudSpeed.textContent = String(snap.kmh);
+  hudScore.textContent = String(snap.score).padStart(8, '0');
+  hudLap.textContent = formatLapTime(snap.lapTimeSec);
+  hudSpeed.textContent = String(formatSpeed(snap.kmh)).padStart(3, '0');
   hudGear.textContent = String(snap.gear);
   hudProgressFill.style.width = `${(snap.progress * 100).toFixed(1)}%`;
 
+  // Classic Genesis 15-segment RPM bar: Blue (0..7) -> Green (8..11) -> Red/Orange (12..14)
   const litCount = Math.round(snap.rpm * hudRpmSegments.length);
   hudRpmSegments.forEach((seg, idx) => {
     seg.className = '';
     if (idx < litCount) {
-      if (idx >= 9) seg.classList.add('lit-red');
-      else if (idx >= 5) seg.classList.add('lit-mid');
-      else seg.classList.add('lit-low');
+      if (idx >= 12) seg.classList.add('lit-red');
+      else if (idx >= 8) seg.classList.add('lit-green');
+      else seg.classList.add('lit-blue');
     }
   });
 }
@@ -635,6 +881,7 @@ function frame(now) {
 // Initialize!
 updateTitleHighScore();
 buildSelectUI();
+drawHudMiniPyramid(['beach']);
 handleResize();
 setScreen('title');
 requestAnimationFrame(frame);

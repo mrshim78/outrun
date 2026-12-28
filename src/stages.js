@@ -346,41 +346,58 @@ export function buildStageRoad(stageId, isFinalStage = false) {
 
   let forkStartIndex = -1;
   let forkDecisionIndex = -1;
+  let prevWidth = 1.0;
 
-  for (const section of stage.layout) {
-    // Expand each layout section to authentic ~30-35s OutRun arcade stage length
+  // Dynamic road widths per section (wide coastal boulevards <-> tight scenic stretches!)
+  stage.layout.forEach((section, sIdx) => {
     const scaledLen = section.type === 'fork' ? 120 : Math.round(section.len * 3.6);
     const enter = Math.max(12, Math.floor(scaledLen * 0.22));
     const leave = Math.max(12, Math.floor(scaledLen * 0.22));
     const hold = Math.max(16, scaledLen - enter - leave);
     const hill = (section.hill || 0) * 1.4;
 
+    // Pick smooth width profile: wide 1.15 boulevard on start/straight, 0.86 tighter on winding hills/scurves
+    const targetWidth = section.type === 'fork'
+      ? 1.0
+      : (sIdx === 0 ? 1.12 : section.type === 'scurve' ? 0.86 : section.type === 'hill' ? 0.92 : 1.04);
+    const startW = prevWidth;
+    const widthFn = (i, tot) => {
+      const ramp = Math.min(1, i / Math.max(1, Math.floor(tot * 0.28)));
+      return { forkWidth: easeInOut(startW, targetWidth, ramp) };
+    };
+
     if (section.type === 'straight') {
-      addRoad(enter, hold, leave, 0, hill);
+      addRoad(enter, hold, leave, 0, hill, widthFn);
+      prevWidth = targetWidth;
     } else if (section.type === 'curve') {
-      addRoad(enter, hold, leave, section.curve, hill);
+      addRoad(enter, hold, leave, section.curve, hill, widthFn);
+      prevWidth = targetWidth;
     } else if (section.type === 'hill') {
-      addRoad(enter, hold, leave, section.curve || 0, hill);
+      addRoad(enter, hold, leave, section.curve || 0, hill, widthFn);
+      prevWidth = targetWidth;
     } else if (section.type === 'scurve') {
       const half = Math.floor(scaledLen / 2);
       const hE = Math.max(10, Math.floor(half * 0.24));
       const hH = Math.max(12, half - hE * 2);
-      addRoad(hE, hH, hE, section.curve, hill * 0.55);
-      addRoad(hE, hH, hE, -section.curve * 0.95, -hill * 0.45);
+      addRoad(hE, hH, hE, section.curve, hill * 0.55, widthFn);
+      addRoad(hE, hH, hE, -section.curve * 0.95, -hill * 0.45, () => ({ forkWidth: targetWidth }));
+      prevWidth = targetWidth;
     } else if (section.type === 'fork') {
       forkStartIndex = segments.length;
       const total = scaledLen;
       addRoad(18, total - 36, 18, 0, 0, (i, tot) => {
         const progress = i / tot;
-        const widen = 1 + Math.sin(Math.min(1, progress * 1.15) * Math.PI * 0.5) * 0.72;
+        const baseW = easeInOut(startW, 1.0, Math.min(1, progress * 3));
+        const widen = baseW + Math.sin(Math.min(1, progress * 1.15) * Math.PI * 0.5) * 0.72;
         return {
           forkWidth: widen,
           isForkZone: progress > 0.1,
         };
       });
       forkDecisionIndex = segments.length - 12;
+      prevWidth = 1.65;
     }
-  }
+  });
 
   const finishIndex = segments.length - 8;
   // Long F1 Grand Prix run-out straightaway (340 segments > braking distance + DRAW_DISTANCE)
@@ -415,8 +432,13 @@ export function buildStageRoad(stageId, isFinalStage = false) {
     segments[finishIndex].sprites.push({ type: 'checkpoint_arch', offset: 0, scale: 1.5 });
   }
 
-  if (stage.tier === 1 && segments.length > 16) {
-    segments[14].sprites.push({ type: 'start_arch', offset: 0, scale: 1.5 });
+  if (stage.tier === 1 && segments.length > 26) {
+    segments[16].sprites.push({ type: 'start_arch', offset: 0, scale: 1.5 });
+    // Classic Genesis starting grid framed cleanly inside viewport: 3-light signal left + flagger & crowd right/left!
+    segments[17].sprites.push({ type: 'start_signal', offset: -1.32, scale: 0.92 });
+    segments[17].sprites.push({ type: 'flag_marshal', offset: 1.32, scale: 0.88 });
+    segments[21].sprites.push({ type: 'start_crowd', offset: 1.62, scale: 1.05 });
+    segments[22].sprites.push({ type: 'start_crowd', offset: -1.66, scale: 1.05 });
   }
 
   if (forkStartIndex > 0 && stage.forkLeft) {
@@ -439,9 +461,10 @@ export function buildStageRoad(stageId, isFinalStage = false) {
   };
 
   const density = stage.scenery.density;
-  // Keep final F1 grandstand zone clear of normal roadside clutter so crowds shine
+  // Keep starting grid (Stage 1) and final F1 grandstand zone clear of normal roadside clutter
+  const sceneryStart = stage.tier === 1 ? 24 : 10;
   const sceneryEnd = isFinalStage ? finishIndex - 58 : segments.length - 14;
-  for (let i = 10; i < sceneryEnd; i++) {
+  for (let i = sceneryStart; i < sceneryEnd; i++) {
     const seg = segments[i];
     const fw = seg.forkWidth || 1;
 
@@ -461,8 +484,8 @@ export function buildStageRoad(stageId, isFinalStage = false) {
       const leftType = leftPool[Math.floor(rand() * leftPool.length)];
       const rightType = rightPool[Math.floor(rand() * rightPool.length)];
 
-      const extraSpreadL = leftType.startsWith('billboard') ? 0.45 : (0.35 + rand() * 1.45);
-      const extraSpreadR = rightType.startsWith('billboard') ? 0.45 : (0.35 + rand() * 1.45);
+      const extraSpreadL = leftType.startsWith('billboard') ? 0.68 : (0.58 + rand() * 1.45);
+      const extraSpreadR = rightType.startsWith('billboard') ? 0.68 : (0.58 + rand() * 1.45);
 
       seg.sprites.push({
         type: leftType,
