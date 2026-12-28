@@ -1784,213 +1784,364 @@ function drawLotusEsprit(ctx, pal, shift, pitch, braking, speedRatio, backfire, 
    1990 MAZDA MX-5 MIATA (NA)
    ========================================================================== */
 function drawMazdaMiata(ctx, pal, shift, pitch, braking, speedRatio, backfire, time, steer) {
-  // Compact, nimble 185/60R14 roadster rear tires
-  drawRearTires(ctx, -80, 56, 24, 31, steer, speedRatio, time);
+  // Nimble 185/60R14 roadster rear tires clearly visible beneath tapered NA rear bumper
+  drawRearTires(ctx, -82, 58, 24, 31, steer, speedRatio, time);
 
-  // Subtle dark lower rear differential/valance shadow & authentic SINGLE right-side exhaust tip!
-  ctx.fillStyle = '#14161e';
-  roundRect(ctx, -68, -32, 136, 15, 6);
+  // Subtle underbody differential, lower suspension wishbone hint & rear pinch-weld valance
+  ctx.fillStyle = '#12141c';
+  ctx.beginPath();
+  ctx.moveTo(-64, -30);
+  ctx.lineTo(64, -30);
+  ctx.lineTo(54, -18);
+  ctx.lineTo(-54, -18);
+  ctx.closePath();
   ctx.fill();
+  // Subtle metallic differential housing glint dead-center underneath
+  ctx.fillStyle = '#2a2f3d';
+  ctx.beginPath();
+  ctx.ellipse(0, -21, 9, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Authentic single right-side chrome NA Miata exhaust pipe
   drawExhaustPipe(ctx, 48, -21, 4.4, backfire);
 
-  // OPEN-TOP ROADSTER COCKPIT (curved NA windshield, tombstone seats, folded black soft top!)
+  // Side flank hint with subtle NA rear red side-marker reflector when steering
+  if (Math.abs(steer) > 0.14) {
+    const side = steer > 0 ? -1 : 1;
+    const flankW = Math.abs(steer) * 14;
+    ctx.fillStyle = pal.shade;
+    ctx.beginPath();
+    ctx.moveTo(side * 86, -33);
+    ctx.lineTo(side * (88 + flankW), -42);
+    ctx.lineTo(side * (84 + flankW), -61);
+    ctx.lineTo(side * 80, -63);
+    ctx.closePath();
+    ctx.fill();
+    // Iconic NA red rear side-marker lamp
+    ctx.fillStyle = '#e02430';
+    ctx.fillRect(side < 0 ? -86 - flankW * 0.65 : 83 + flankW * 0.2, -48, flankW * 0.45, 3.2);
+  }
+
+  // OPEN-TOP NA ROADSTER COCKPIT (teardrop mirrors, curved A-pillars, tombstone seats, folded boot)
   const cabX = shift * 0.7;
   const cabY = -72 + pitch * 0.85;
 
-  // Rounded body-colored NA windshield surround & clear coastal glass
-  ctx.fillStyle = 'rgba(135, 220, 255, 0.34)';
-  ctx.strokeStyle = pal.highlight;
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.moveTo(-54 + cabX * 0.82, cabY + 2);
-  ctx.quadraticCurveTo(-49 + cabX, cabY - 22, -38 + cabX, cabY - 24);
-  ctx.lineTo(38 + cabX, cabY - 24);
-  ctx.quadraticCurveTo(49 + cabX, cabY - 22, 54 + cabX * 0.82, cabY + 2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  // Iconic rounded body-colored NA teardrop side mirrors peeking outside the A-pillars!
+  for (const side of [-1, 1]) {
+    const mx = side * 66 + cabX * 0.72;
+    const my = cabY - 4;
+    // Short dark mirror stalk
+    ctx.strokeStyle = '#181b24';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(side * 56 + cabX * 0.75, my + 2);
+    ctx.lineTo(mx, my);
+    ctx.stroke();
+    // Rounded teardrop mirror shell
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.shade;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(mx + side * 3, my - 1, 7, 4.4, side * -0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Tiny mirror glass reflection on inner edge
+    ctx.fillStyle = '#9ddcff';
+    ctx.beginPath();
+    ctx.ellipse(mx + side * 1.8, my - 1, 3.8, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  // Thin inner black windshield weatherstripping & rearview mirror
-  ctx.strokeStyle = '#151822';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.fillStyle = '#151822';
-  ctx.fillRect(-6 + cabX, cabY - 20, 12, 3.5);
-
-  // Iconic NA Miata black single-piece "tombstone" high-back bucket seats
-  ctx.fillStyle = '#1f222c';
-  ctx.strokeStyle = '#383e4f';
-  ctx.lineWidth = 1;
-  roundRect(ctx, -35 + cabX * 0.9, cabY - 17, 20, 19, 8);
-  ctx.fill();
-  ctx.stroke();
-  roundRect(ctx, 15 + cabX * 0.9, cabY - 17, 20, 19, 8);
-  ctx.fill();
-  ctx.stroke();
-
-  // Driver (left) & wind-blown passenger (right) enjoying top-down cruising!
-  const hairWave = Math.sin(time * (10 + speedRatio * 18)) * (1.4 + speedRatio * 3.2);
-  ctx.fillStyle = '#33221a';
+  // Curved NA windshield glass with crisp tinted sky sheen
+  const glassGrad = ctx.createLinearGradient(0, cabY - 24, 0, cabY + 2);
+  glassGrad.addColorStop(0, 'rgba(95, 185, 245, 0.44)');
+  glassGrad.addColorStop(0.55, 'rgba(155, 225, 255, 0.28)');
+  glassGrad.addColorStop(1, 'rgba(25, 45, 78, 0.36)');
+  ctx.fillStyle = glassGrad;
   ctx.beginPath();
-  ctx.arc(-25 + cabX * 0.9, cabY - 16, 6.4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#f0f4fa';
-  ctx.beginPath();
-  ctx.ellipse(-25 + cabX * 0.9, cabY - 5, 10, 5, 0, Math.PI, 0);
-  ctx.fill();
-
-  ctx.fillStyle = '#d99a3e';
-  ctx.beginPath();
-  ctx.arc(25 + cabX * 0.9, cabY - 16, 6.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(21 + cabX * 0.9, cabY - 17);
-  ctx.quadraticCurveTo(33 + cabX * 0.9 + hairWave, cabY - 18 + hairWave * 0.35, 39 + cabX * 0.9 + hairWave * 1.1, cabY - 10);
-  ctx.quadraticCurveTo(30 + cabX * 0.9, cabY - 9, 22 + cabX * 0.9, cabY - 12);
-  ctx.fill();
-  ctx.fillStyle = '#4ad8e8';
-  ctx.beginPath();
-  ctx.ellipse(25 + cabX * 0.9, cabY - 5, 9.5, 5, 0, Math.PI, 0);
-  ctx.fill();
-
-  // Neatly folded black vinyl soft-top boot sitting behind the cockpit
-  ctx.fillStyle = '#181a22';
-  ctx.strokeStyle = '#313647';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(-64 + cabX * 0.55, cabY + 4);
-  ctx.quadraticCurveTo(-60 + cabX * 0.65, cabY - 4, -46 + cabX * 0.72, cabY - 4);
-  ctx.lineTo(46 + cabX * 0.72, cabY - 4);
-  ctx.quadraticCurveTo(60 + cabX * 0.65, cabY - 4, 64 + cabX * 0.55, cabY + 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // PEBBLE-SMOOTH, CURVY, ROUNDED 1990 NA MIATA REAR BODY & BUMPER!
-  const deckY = -68 + pitch * 0.75;
-  const bodyGrad = ctx.createLinearGradient(0, deckY - 2, 0, -24);
-  bodyGrad.addColorStop(0, pal.highlight);
-  bodyGrad.addColorStop(0.28, pal.primary);
-  bodyGrad.addColorStop(0.75, pal.primary);
-  bodyGrad.addColorStop(1, pal.shade);
-
-  ctx.fillStyle = bodyGrad;
-  ctx.beginPath();
-  ctx.moveTo(-74 + shift * 0.3, deckY);
-  ctx.quadraticCurveTo(shift * 0.25, deckY - 4, 74 + shift * 0.3, deckY);
-  // Soft rounded NA rear quarter fenders curving smoothly to the hips
-  ctx.quadraticCurveTo(88, deckY + 6, 89, -46 + pitch * 0.35);
-  // Smooth rounded wraparound bumper tucking gently underneath
-  ctx.quadraticCurveTo(88, -30, 72, -26);
-  ctx.quadraticCurveTo(0, -24, -72, -26);
-  ctx.quadraticCurveTo(-88, -30, -89, -46 + pitch * 0.35);
-  ctx.quadraticCurveTo(-88, deckY + 6, -74 + shift * 0.3, deckY);
+  ctx.moveTo(-53 + cabX * 0.8, cabY + 2);
+  ctx.quadraticCurveTo(-48 + cabX, cabY - 21, -35 + cabX, cabY - 24);
+  ctx.lineTo(35 + cabX, cabY - 24);
+  ctx.quadraticCurveTo(48 + cabX, cabY - 21, 53 + cabX * 0.8, cabY + 2);
   ctx.closePath();
   ctx.fill();
 
-  // Soft curved highlight along the rounded trunk lip & upper quarter shoulders
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  // Diagonal windshield glass reflection streaks (keeps windshield clearly distinct from sky/sun)
+  ctx.strokeStyle = 'rgba(235, 248, 255, 0.45)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(-70 + shift * 0.3, deckY + 2);
-  ctx.quadraticCurveTo(shift * 0.25, deckY - 1.5, 70 + shift * 0.3, deckY + 2);
+  ctx.moveTo(-30 + cabX * 0.94, cabY - 21);
+  ctx.lineTo(-40 + cabX * 0.84, cabY - 4);
+  ctx.moveTo(22 + cabX * 0.94, cabY - 21);
+  ctx.lineTo(14 + cabX * 0.86, cabY - 6);
   ctx.stroke();
 
-  // Subtle curved trunk lid seam lines & center silver keyhole dot
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.lineWidth = 1.1;
+  // Thick sculpted body-colored NA windshield A-pillars & header frame
+  ctx.strokeStyle = '#151822';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(-54 + shift * 0.25, deckY + 1);
-  ctx.lineTo(-48, -56 + pitch * 0.45);
-  ctx.moveTo(54 + shift * 0.25, deckY + 1);
-  ctx.lineTo(48, -56 + pitch * 0.45);
+  ctx.moveTo(-53 + cabX * 0.8, cabY + 2);
+  ctx.quadraticCurveTo(-48 + cabX, cabY - 21, -35 + cabX, cabY - 24);
+  ctx.lineTo(35 + cabX, cabY - 24);
+  ctx.quadraticCurveTo(48 + cabX, cabY - 21, 53 + cabX * 0.8, cabY + 2);
   ctx.stroke();
-  ctx.fillStyle = '#dce4f2';
-  ctx.beginPath();
-  ctx.arc(0, -59 + pitch * 0.5, 1.8, 0, Math.PI * 2);
+  ctx.strokeStyle = pal.highlight;
+  ctx.lineWidth = 2.8;
+  ctx.stroke();
+
+  // Center interior rearview mirror
+  ctx.fillStyle = '#14161e';
+  roundRect(ctx, -6.5 + cabX, cabY - 20.5, 13, 3.8, 1.5);
   ctx.fill();
 
-  // Smooth horizontal bumper contour seam below the finish panel
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+  // Iconic NA Miata black single-piece "tombstone" high-back bucket seats with bolster shading
+  for (const sx of [-34, 14]) {
+    ctx.fillStyle = '#1a1d26';
+    ctx.strokeStyle = '#3c4356';
+    ctx.lineWidth = 1.1;
+    roundRect(ctx, sx + cabX * 0.88, cabY - 17, 20, 19, 8);
+    ctx.fill();
+    ctx.stroke();
+    // Subtle inner headrest stitching panel
+    ctx.fillStyle = '#252a36';
+    roundRect(ctx, sx + 4 + cabX * 0.88, cabY - 14.5, 12, 9, 4);
+    ctx.fill();
+  }
+
+  // Driver (left) & wind-blown passenger (right)
+  const hairWave = Math.sin(time * (10 + speedRatio * 18)) * (1.4 + speedRatio * 3.2);
+  // Driver head + crisp 80s shades hair + white collar
+  ctx.fillStyle = '#332018';
+  ctx.beginPath();
+  ctx.arc(-24 + cabX * 0.88, cabY - 15.5, 6.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#eef2fa';
+  ctx.beginPath();
+  ctx.ellipse(-24 + cabX * 0.88, cabY - 4.5, 10, 4.8, 0, Math.PI, 0);
+  ctx.fill();
+
+  // Passenger head + flowing golden hair + teal coastal top
+  ctx.fillStyle = '#e5a93c';
+  ctx.beginPath();
+  ctx.arc(24 + cabX * 0.88, cabY - 15.5, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(20 + cabX * 0.88, cabY - 16.5);
+  ctx.quadraticCurveTo(32 + cabX * 0.88 + hairWave, cabY - 18 + hairWave * 0.35, 39 + cabX * 0.88 + hairWave * 1.15, cabY - 10);
+  ctx.quadraticCurveTo(30 + cabX * 0.88, cabY - 9, 21 + cabX * 0.88, cabY - 12);
+  ctx.fill();
+  ctx.fillStyle = '#38d2e6';
+  ctx.beginPath();
+  ctx.ellipse(24 + cabX * 0.88, cabY - 4.5, 9.5, 4.8, 0, Math.PI, 0);
+  ctx.fill();
+
+  // Iconic chrome NA Miata seatbelt tower anchors peeking behind the seats
+  ctx.fillStyle = '#ced8ea';
+  roundRect(ctx, -45 + cabX * 0.72, cabY - 8, 4.2, 8, 1.5);
+  ctx.fill();
+  roundRect(ctx, 40.8 + cabX * 0.72, cabY - 8, 4.2, 8, 1.5);
+  ctx.fill();
+
+  // Neatly folded black vinyl soft-top tonneau stack behind cockpit
+  ctx.fillStyle = '#161820';
+  ctx.strokeStyle = '#32384a';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(-85, -39 + pitch * 0.2);
-  ctx.quadraticCurveTo(0, -37 + pitch * 0.2, 85, -39 + pitch * 0.2);
-  ctx.stroke();
-
-  // Center recessed NA rear finish panel & trapezoidal license plate bay
-  const panelY = -56 + pitch * 0.42;
-  ctx.fillStyle = 'rgba(10, 12, 22, 0.24)';
-  ctx.beginPath();
-  ctx.moveTo(-38, panelY + 1);
-  ctx.lineTo(38, panelY + 1);
-  ctx.lineTo(33, panelY + 16);
-  ctx.lineTo(-33, panelY + 16);
+  ctx.moveTo(-63 + cabX * 0.52, cabY + 4);
+  ctx.quadraticCurveTo(-58 + cabX * 0.65, cabY - 4, -44 + cabX * 0.72, cabY - 4);
+  ctx.lineTo(44 + cabX * 0.72, cabY - 4);
+  ctx.quadraticCurveTo(58 + cabX * 0.65, cabY - 4, 63 + cabX * 0.52, cabY + 4);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  drawPlate(ctx, 0, panelY + 9, 'MX-5', '#f5f7fc', '#141722');
+  // SCULPTED 2-TIER 1990 NA MIATA REAR DECK, ROUNDED HAUNCHES & WRAPAROUND BUMPER
+  const deckY = -68 + pitch * 0.76;
+  const bumperShelfY = -42 + pitch * 0.28;
 
-  // ICONIC 1990 NA MIATA OVAL / CAPSULE TAILLIGHTS (red outer circle + amber upper-inner + white reverse!)
-  const tailY = panelY + 8.5;
-  const redOuter = braking ? '#ff2938' : '#d81a28';
-  const redCore = braking ? '#ffa0a8' : '#ff5260';
+  // Upper sculpted quarter panels & curved trunk deck (slightly narrower than lower hips!)
+  const upperGrad = ctx.createLinearGradient(0, deckY - 3, 0, bumperShelfY + 4);
+  upperGrad.addColorStop(0, pal.highlight);
+  upperGrad.addColorStop(0.32, pal.primary);
+  upperGrad.addColorStop(1, pal.shade);
+
+  ctx.fillStyle = upperGrad;
+  ctx.beginPath();
+  ctx.moveTo(-71 + shift * 0.3, deckY);
+  ctx.quadraticCurveTo(shift * 0.25, deckY - 4.5, 71 + shift * 0.3, deckY);
+  // Soft muscular NA rear fender shoulders flaring smoothly down to taillight beltline
+  ctx.quadraticCurveTo(85, deckY + 6, 88, bumperShelfY);
+  ctx.lineTo(-88, bumperShelfY);
+  ctx.quadraticCurveTo(-85, deckY + 6, -71 + shift * 0.3, deckY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Protruding rounded wraparound NA Miata rear bumper tapering cleanly under the car
+  const bumperGrad = ctx.createLinearGradient(0, bumperShelfY - 1, 0, -24);
+  bumperGrad.addColorStop(0, pal.highlight);
+  bumperGrad.addColorStop(0.24, pal.primary);
+  bumperGrad.addColorStop(0.75, pal.primary);
+  bumperGrad.addColorStop(1, pal.shade);
+
+  ctx.fillStyle = bumperGrad;
+  ctx.beginPath();
+  ctx.moveTo(-90, bumperShelfY);
+  ctx.quadraticCurveTo(0, bumperShelfY - 2, 90, bumperShelfY);
+  ctx.quadraticCurveTo(91, -32, 76, -26);
+  // Clean slight semicircular exhaust cutout on lower right bumper edge!
+  ctx.lineTo(56, -25.5);
+  ctx.quadraticCurveTo(48, -28.5, 40, -25.5);
+  ctx.quadraticCurveTo(0, -24.5, -76, -26);
+  ctx.quadraticCurveTo(-91, -32, -90, bumperShelfY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp glossy specular crease along the top lip of the NA rear bumper!
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-87, bumperShelfY + 1);
+  ctx.quadraticCurveTo(0, bumperShelfY - 1, 87, bumperShelfY + 1);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-88, bumperShelfY - 0.5);
+  ctx.quadraticCurveTo(0, bumperShelfY - 2.5, 88, bumperShelfY - 0.5);
+  ctx.stroke();
+
+  // Soft highlight sheen crowning the curved trunk lid & rear fender tops
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-66 + shift * 0.3, deckY + 1.8);
+  ctx.quadraticCurveTo(shift * 0.25, deckY - 2, 66 + shift * 0.3, deckY + 1.8);
+  ctx.stroke();
+
+  // Authentic curved NA trunk-lid shut lines descending cleanly to the finish panel
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-48 + shift * 0.25, deckY + 0.5);
+  ctx.quadraticCurveTo(-46, -62 + pitch * 0.5, -42, -57 + pitch * 0.44);
+  ctx.moveTo(48 + shift * 0.25, deckY + 0.5);
+  ctx.quadraticCurveTo(46, -62 + pitch * 0.5, 42, -57 + pitch * 0.44);
+  ctx.stroke();
+
+  // ICONIC 1990 US-SPEC NA MIATA CENTER TRUNK-LIP 3RD BRAKE LIGHT (CHMSL) + SILVER KEYHOLE!
+  const chmslY = -63.5 + pitch * 0.62;
+  ctx.fillStyle = '#181a22';
+  roundRect(ctx, -16 + shift * 0.16, chmslY - 2, 32, 4.2, 2);
+  ctx.fill();
+  ctx.fillStyle = braking ? '#ff2a38' : '#b81420';
+  roundRect(ctx, -14.5 + shift * 0.16, chmslY - 1.2, 29, 2.6, 1.3);
+  ctx.fill();
+  if (braking) {
+    drawBrakeGlow(ctx, shift * 0.16, chmslY, 16);
+  }
+  // Tiny silver trunk lock cylinder right below CHMSL
+  ctx.fillStyle = '#dfe6f4';
+  ctx.beginPath();
+  ctx.arc(0, chmslY + 4.8, 1.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // NA MIATA REAR FINISH PANEL (body-colored recessed center bay bridging the two oval lamps!)
+  const panelTop = -56 + pitch * 0.42;
+  const panelBot = bumperShelfY - 1;
+  const panelGrad = ctx.createLinearGradient(0, panelTop, 0, panelBot);
+  panelGrad.addColorStop(0, 'rgba(8, 10, 18, 0.34)');
+  panelGrad.addColorStop(0.45, 'rgba(8, 10, 18, 0.14)');
+  panelGrad.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
+  ctx.fillStyle = panelGrad;
+  ctx.beginPath();
+  ctx.moveTo(-36, panelTop);
+  ctx.lineTo(36, panelTop);
+  ctx.lineTo(31, panelBot);
+  ctx.lineTo(-31, panelBot);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  const tailY = (panelTop + panelBot) * 0.5;
+  drawPlate(ctx, 0, tailY + 0.5, 'MX-5', '#f5f7fc', '#141722');
+
+  // ICONIC 1990 NA MIATA OVAL TRIPLE-ZONE TAILLIGHTS (smooth body wrap on outer fender edges!)
+  const redOuter = braking ? '#ff2434' : '#d61624';
+  const redCore = braking ? '#ffa0a8' : '#ff4d5b';
 
   for (const side of [-1, 1]) {
-    const cx = side * 60;
+    const cx = side * 56; // tucked inward so smooth painted fender wraps around the outside!
     ctx.save();
-    // Rounded capsule/oval dark rubber gasket housing
-    ctx.fillStyle = '#181a22';
-    roundRect(ctx, cx - 20, tailY - 7.5, 40, 15, 7.5);
+    // Smooth oval/capsule dark rubber gasket housing
+    ctx.fillStyle = '#15171f';
+    roundRect(ctx, cx - 18, tailY - 7.4, 36, 14.8, 7.4);
     ctx.fill();
 
-    // Inner bright crimson oval base lens
+    // Inner bright crimson oval housing base
     ctx.fillStyle = redOuter;
-    roundRect(ctx, cx - 18.2, tailY - 6, 36.4, 12, 6);
+    roundRect(ctx, cx - 16.4, tailY - 6.1, 32.8, 12.2, 6.1);
     ctx.fill();
 
-    // Outer circular brake/tail lamp jewel highlight (outer half of oval)
-    const outerX = cx + side * 7.5;
-    ctx.fillStyle = redCore;
-    ctx.beginPath();
-    ctx.arc(outerX, tailY, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Inner upper amber turn-signal wedge
-    const innerX = cx - side * 7;
-    ctx.fillStyle = '#ffab26';
-    roundRect(ctx, innerX - 7, tailY - 5.2, 14, 5.2, 2.5);
-    ctx.fill();
-
-    // Inner lower crisp white reverse lens
-    ctx.fillStyle = '#eef4fc';
-    roundRect(ctx, innerX - 6.5, tailY + 0.6, 13, 4.4, 2);
-    ctx.fill();
-
-    // Crisp gloss sheen across the oval glass cover
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    // Iconic round red outer brake/tail lamp ring inside the outer end of the oval!
+    const outerX = cx + side * 8.2;
+    ctx.strokeStyle = 'rgba(95, 0, 12, 0.45)';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(cx - 13, tailY - 4.2);
-    ctx.lineTo(cx + 13, tailY - 4.2);
+    ctx.arc(outerX, tailY, 4.9, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = redCore;
+    ctx.beginPath();
+    ctx.arc(outerX, tailY, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner half: crisp upper amber turn signal + lower white reverse lens with thin dark divider!
+    const innerX = cx - side * 6.2;
+    ctx.fillStyle = '#ffa724';
+    roundRect(ctx, innerX - 6.8, tailY - 5.2, 13.6, 5.1, 2.4);
+    ctx.fill();
+    ctx.fillStyle = '#eef4fc';
+    roundRect(ctx, innerX - 6.4, tailY + 0.7, 12.8, 4.5, 2);
+    ctx.fill();
+
+    // Crisp internal vertical & horizontal dark lens dividers (sells authentic NA multi-chamber lamp!)
+    ctx.strokeStyle = 'rgba(20, 22, 30, 0.65)';
+    ctx.lineWidth = 1;
+    const divX = cx + side * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(divX, tailY - 5.8);
+    ctx.lineTo(divX, tailY + 5.8);
+    ctx.moveTo(innerX - 6.8, tailY + 0.3);
+    ctx.lineTo(divX, tailY + 0.3);
+    ctx.stroke();
+
+    // Glossy glass lens highlight arc across top
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(cx - 11, tailY - 4.4);
+    ctx.lineTo(cx + 11, tailY - 4.4);
     ctx.stroke();
     ctx.restore();
   }
 
   if (braking) {
-    drawBrakeGlow(ctx, -64, tailY, 27);
-    drawBrakeGlow(ctx, 64, tailY, 27);
+    drawBrakeGlow(ctx, -60, tailY, 28);
+    drawBrakeGlow(ctx, 60, tailY, 28);
   }
 
-  // Subtle 1990 "MAZDA" (left) & "MIATA" (right) trunk badges
-  ctx.fillStyle = 'rgba(240, 244, 255, 0.8)';
-  ctx.font = 'bold 5.5px monospace';
+  // Authentic 1990 "mazda" (left) & "MIATA" (right) trunk badges (red script on Blue/White, silver on Red!)
+  const isRedBody = pal.primary.toLowerCase().startsWith('#e0');
+  ctx.font = 'bold 5.6px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('MAZDA', -58, panelY - 2.5);
-  ctx.fillText('MIATA', 58, panelY - 2.5);
+  ctx.fillStyle = 'rgba(15, 17, 24, 0.45)';
+  ctx.fillText('mazda', -55.5, panelTop - 2);
+  ctx.fillText('MIATA', 56.5, panelTop - 2);
+  ctx.fillStyle = isRedBody ? '#f4f6fc' : '#e8eef8';
+  ctx.fillText('mazda', -56, panelTop - 2.6);
+  ctx.fillStyle = isRedBody ? '#f4f6fc' : '#e01e2b';
+  ctx.fillText('MIATA', 56, panelTop - 2.6);
 }
 
 /* ==========================================================================
