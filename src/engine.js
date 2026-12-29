@@ -30,6 +30,14 @@ const MAX_BOOSTS_PER_RUN = 2;
 const BOOST_DURATION_SEC = 3.5;
 const BOOST_SPEED_BONUS_KMH = 42;
 const BOOST_ACCEL_MULT = 1.65;
+const OFF_TRACK_RESET_HITS = 3;
+const OFF_TRACK_CLEAN_ROAD_SEC = 0.45;
+const TRACK_RESET_FLASH_COUNT = 3;
+const TRACK_RESET_BLINK_OFF_SEC = 0.16;
+const TRACK_RESET_BLINK_ON_SEC = 0.22;
+const TRACK_RESET_BLINK_CYCLE_SEC = TRACK_RESET_BLINK_OFF_SEC + TRACK_RESET_BLINK_ON_SEC;
+const TRACK_RESET_FLASH_DURATION = TRACK_RESET_FLASH_COUNT * TRACK_RESET_BLINK_CYCLE_SEC; // 1.14s
+const TRACK_RESET_INVULN_SEC = 2.0;
 
 function parseHexColor(hex) {
   if (!hex || hex[0] !== '#' || (hex.length !== 7 && hex.length !== 4)) return null;
@@ -113,6 +121,9 @@ export class OutRunEngine {
     this.backfireTimer = 0;
     this.invulnTimer = 0;
     this.crashPauseTimer = 0;
+    this.offTrackHitCount = 0;
+    this.onRoadCleanTimer = 0;
+    this.trackResetFlashTimer = 0;
     this.shakeTimer = 0;
     this.shakeAmp = 0;
     this.impactFlashTimer = 0;
@@ -241,6 +252,9 @@ export class OutRunEngine {
     this.wobbleTimer = 0;
     this.wobbleAmp = 0;
     this.invulnTimer = 0;
+    this.offTrackHitCount = 0;
+    this.onRoadCleanTimer = 0;
+    this.trackResetFlashTimer = 0;
     this.driftIntensity = 0;
     this.steerVisual = 0;
     this.draftCharge = 0;
@@ -293,6 +307,9 @@ export class OutRunEngine {
     this.backfireTimer = 0;
     this.invulnTimer = 0;
     this.crashPauseTimer = 0;
+    this.offTrackHitCount = 0;
+    this.onRoadCleanTimer = 0;
+    this.trackResetFlashTimer = 0;
     this.shakeTimer = 0;
     this.impactFlashTimer = 0;
     this.wobbleTimer = 0;
@@ -665,6 +682,9 @@ export class OutRunEngine {
     if (this.timeLeft <= 0) {
       this.timeLeft = 0;
       this.mode = 'timeout';
+      this.offTrackHitCount = 0;
+      this.onRoadCleanTimer = 0;
+      this.trackResetFlashTimer = 0;
       this.audio.updateEngine(0.1, false, 0, false);
       this.callbacks.onBanner?.('TIME OVER', this.stageData.stage.name, 1.8, 'lowtime banner-lowtime-urgent');
       const splits = [...this.lapSplits, { stage: this.stageData.stage.name, time: this.stageLapTime }];
@@ -836,12 +856,32 @@ export class OutRunEngine {
     // Update timers
     if (this.backfireTimer > 0) this.backfireTimer = Math.max(0, this.backfireTimer - clampedDt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - clampedDt);
+    if (this.trackResetFlashTimer > 0) {
+      this.trackResetFlashTimer = Math.max(0, this.trackResetFlashTimer - clampedDt);
+    }
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - clampedDt);
     if (this.impactFlashTimer > 0) this.impactFlashTimer = Math.max(0, this.impactFlashTimer - clampedDt);
     if (this.wobbleTimer > 0) {
       this.wobbleTimer = Math.max(0, this.wobbleTimer - clampedDt);
       if (this.wobbleAmp > 0.45 && speedRatio > 0.25 && Math.random() < clampedDt * 28) {
         this._spawnWheelParticle('rgba(235, 240, 255, 0.72)', 2);
+      }
+    }
+
+    // Reset consecutive off-track obstacle hit counter once cleanly back on asphalt
+    if (this.offTrackHitCount > 0) {
+      const onCleanAsphalt =
+        Math.abs(this.playerX) <= roadLimit - 0.04 &&
+        !isCrashPaused &&
+        speedRatio > 0.08;
+      if (onCleanAsphalt) {
+        this.onRoadCleanTimer += clampedDt;
+        if (this.onRoadCleanTimer >= OFF_TRACK_CLEAN_ROAD_SEC) {
+          this.offTrackHitCount = 0;
+          this.onRoadCleanTimer = 0;
+        }
+      } else if (offRoad || (!isCrashPaused && Math.abs(this.playerX) > roadLimit - 0.04)) {
+        this.onRoadCleanTimer = 0;
       }
     }
 
@@ -857,14 +897,20 @@ export class OutRunEngine {
       for (const sp of playerSeg.sprites) {
         if (sp.type.endsWith('_arch') || sp.type === 'fork_post') continue;
         if (Math.abs(this.playerX - sp.offset) < 0.24) {
-          const kickTowardRoad = this.playerX >= 0 ? -1 : 1;
-          this._triggerCrash({
-            severity: 'heavy',
-            speedKeepRatio: 0,
-            lateralKick: kickTowardRoad * 0.42,
-            label: 'CRASH!',
-            debrisColor: this.stageData.stage.theme.grassLight,
-          });
+          this.offTrackHitCount += 1;
+          this.onRoadCleanTimer = 0;
+          if (this.offTrackHitCount >= OFF_TRACK_RESET_HITS) {
+            this._triggerOffTrackReset();
+          } else {
+            const kickTowardRoad = this.playerX >= 0 ? -1 : 1;
+            this._triggerCrash({
+              severity: 'heavy',
+              speedKeepRatio: 0,
+              lateralKick: kickTowardRoad * 0.42,
+              label: 'CRASH!',
+              debrisColor: this.stageData.stage.theme.grassLight,
+            });
+          }
           break;
         }
       }
@@ -1146,6 +1192,54 @@ export class OutRunEngine {
     }
   }
 
+  _triggerOffTrackReset() {
+    this.offTrackHitCount = 0;
+    this.onRoadCleanTimer = 0;
+
+    // Reposition car to road center facing straight ahead
+    this.playerX = 0;
+    this.steerVisual = 0;
+    this.wobbleTimer = 0;
+    this.wobbleAmp = 0;
+
+    // Reset velocity/drivetrain so player can immediately resume accelerating safely
+    this.speed = 0;
+    this.gear = 1;
+    this.prevGear = 1;
+    this.rpm = 0.18;
+    this.crashPauseTimer = 0;
+    this.draftCharge = 0;
+    this.draftBoostTimer = 0;
+    this.isDrafting = false;
+    this.boostActiveTimer = 0;
+    this.audio.updateEngine(0.18, false, 0, false, 0);
+
+    // 3x blink flash & post-reset invulnerability
+    this.trackResetFlashTimer = TRACK_RESET_FLASH_DURATION;
+    this.invulnTimer = TRACK_RESET_INVULN_SEC;
+
+    this.shakeTimer = 0.26;
+    this.shakeAmp = 9;
+    this.impactFlashTimer = 0.22;
+    this.impactFlashMax = 0.22;
+    this.impactFlashSeverity = 'scrape';
+
+    this.audio.playTrackReset?.();
+    this.callbacks.onCollision?.('scrape');
+    this.callbacks.onToast?.('TRACK RESET!');
+    this._spawnBoostBurstParticles('#3bf0ff');
+  }
+
+  _isResetFlashHidden() {
+    if (this.trackResetFlashTimer <= 0) return false;
+    const elapsed = TRACK_RESET_FLASH_DURATION - this.trackResetFlashTimer;
+    if (elapsed < 0 || elapsed >= TRACK_RESET_FLASH_DURATION) return false;
+    const cycleIndex = Math.floor(elapsed / TRACK_RESET_BLINK_CYCLE_SEC);
+    if (cycleIndex >= TRACK_RESET_FLASH_COUNT) return false;
+    const phaseInCycle = elapsed - cycleIndex * TRACK_RESET_BLINK_CYCLE_SEC;
+    return phaseInCycle < TRACK_RESET_BLINK_OFF_SEC;
+  }
+
   _handleStageEnd() {
     const stage = this.stageData.stage;
     if (this.forkPromptActive) {
@@ -1176,6 +1270,9 @@ export class OutRunEngine {
       const isFinal = this.stageIndex >= 3;
       this.prevTheme = stage.theme;
       this.themeBlend = 0;
+      this.offTrackHitCount = 0;
+      this.onRoadCleanTimer = 0;
+      this.trackResetFlashTimer = 0;
       this._loadStage(nextId, isFinal);
       // Smoothly bring car back toward center of new highway
       this.playerX = Math.max(-0.65, Math.min(0.65, this.playerX * 0.4));
@@ -1185,6 +1282,9 @@ export class OutRunEngine {
     } else {
       // FINAL GOAL REACHED — F1 GRAND PRIX VICTORY CELEBRATION!
       this.mode = 'finished';
+      this.offTrackHitCount = 0;
+      this.onRoadCleanTimer = 0;
+      this.trackResetFlashTimer = 0;
       const completedLap = this.stageLapTime;
       this.lapSplits.push({ stage: stage.name, time: completedLap });
       const timeBonus = Math.floor(this.timeLeft * 250);
@@ -1473,9 +1573,10 @@ export class OutRunEngine {
     carPose.hill = this.hillOffset;
 
     // 2b. Perspective-projected player headlight beams flat on the road surface (under traffic & tunnel walls!)
+    const hidePlayerForResetFlash = this._isResetFlashHidden();
     const isNightStage = rawTheme.backdropKey === 'tokyo';
     const headlightStrength = Math.max(this.tunnelDarkness, isNightStage ? 0.50 : 0);
-    if (headlightStrength > 0.04) {
+    if (!hidePlayerForResetFlash && headlightStrength > 0.04) {
       this._renderHeadlightBeams(ctx, visibleRoadSegs, planeMetrics, carPose, baseHorizonY, headlightStrength, 1.0);
     }
 
@@ -1575,7 +1676,9 @@ export class OutRunEngine {
       ctx.fillStyle = `rgba(6, 10, 26, ${(0.32 * td).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
-      this._renderHeadlightBeams(ctx, visibleRoadSegs, planeMetrics, carPose, baseHorizonY, td, 0.32);
+      if (!hidePlayerForResetFlash) {
+        this._renderHeadlightBeams(ctx, visibleRoadSegs, planeMetrics, carPose, baseHorizonY, td, 0.32);
+      }
     }
 
     // 4. Particles (tire smoke, beach sand, sparks, fireworks)
@@ -1591,21 +1694,23 @@ export class OutRunEngine {
       this._renderSpeedLines(ctx, W, H, boostIntensity, this.boostActiveTimer > 0 || this.draftBoostTimer > 0 || this.isDrafting);
     }
 
-    // 6. Player Supercar! (Always solid & visible — shares exact chassis pose with headlights!)
-    drawPlayerCar(ctx, {
-      car: this.car,
-      colorIndex: this.colorIndex,
-      x: carPose.x,
-      y: carPose.y,
-      scale: carPose.scale,
-      steer: carPose.steer,
-      hill: carPose.hill,
-      braking: (this.mode === 'racing' && this.input.brake) || ((this.mode === 'finished' || this.mode === 'timeout') && this.speed > 400),
-      speedRatio,
-      bounce: carPose.bounce,
-      backfire: Math.max(this.backfireTimer / 0.22, this.boostActiveTimer > 0 ? 0.72 + 0.28 * Math.sin(this.elapsed * 42) : 0),
-      time: this.elapsed,
-    });
+    // 6. Player Supercar! (Shares exact chassis pose with headlights; blinks cleanly 3x on off-track reset)
+    if (!hidePlayerForResetFlash) {
+      drawPlayerCar(ctx, {
+        car: this.car,
+        colorIndex: this.colorIndex,
+        x: carPose.x,
+        y: carPose.y,
+        scale: carPose.scale,
+        steer: carPose.steer,
+        hill: carPose.hill,
+        braking: (this.mode === 'racing' && this.input.brake) || ((this.mode === 'finished' || this.mode === 'timeout') && this.speed > 400),
+        speedRatio,
+        bounce: carPose.bounce,
+        backfire: Math.max(this.backfireTimer / 0.22, this.boostActiveTimer > 0 ? 0.72 + 0.28 * Math.sin(this.elapsed * 42) : 0),
+        time: this.elapsed,
+      });
+    }
 
     // 6b. Screen-edge impact vignette flash (red on heavy crash, amber on scrape)
     if (this.impactFlashTimer > 0) {

@@ -1371,6 +1371,26 @@ export class AudioEngine {
     osc.stop(t + 0.12);
   }
 
+  playTrackReset() {
+    if (!this.ensureContext()) return;
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.09;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      osc.connect(g);
+      g.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.12);
+    });
+  }
+
   playClick() {
     if (!this.ensureContext()) return;
     const t = this.ctx.currentTime;
