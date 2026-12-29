@@ -250,6 +250,17 @@ body {
   background: rgba(58, 16, 26, 0.78);
 }
 
+.hud-home-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.hud-home-btn:hover,
+.hud-home-btn:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
 /* Row 2: Classic Genesis Speed/Gear/Tachometer + Stage/Mini-Pyramid */
 .hud-row-2 {
   display: flex;
@@ -2637,7 +2648,9 @@ body {
   color: var(--muted);
 }
 .modal-actions { display: flex; flex-direction: column; gap: 10px; }
+.modal-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .finish-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.finish-home-btn { grid-column: 1 / -1; }
 
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS (Mobile Portrait & Landscape)
@@ -2682,10 +2695,14 @@ body {
     display: none;
   }
 
+  .hud-actions {
+    gap: 4px;
+  }
+
   .hud-icon-btn {
-    min-width: 31px;
-    min-height: 31px;
-    padding: 4px;
+    min-width: 29px;
+    min-height: 29px;
+    padding: 3px;
     font-size: 12px;
   }
 
@@ -3006,6 +3023,10 @@ body {
   }
 
   .modal-actions {
+    gap: 7px;
+  }
+
+  .modal-actions-row {
     gap: 7px;
   }
 

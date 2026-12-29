@@ -53,6 +53,7 @@ const btnHudEngine = document.getElementById('btn-hud-engine');
 const hudEngineIcon = document.getElementById('hud-engine-icon');
 const btnHudAutogas = document.getElementById('btn-hud-autogas');
 const btnHudPause = document.getElementById('btn-hud-pause');
+const btnHudHome = document.getElementById('btn-hud-home');
 
 const hudBanner = document.getElementById('hud-banner');
 const hudBannerTitle = document.getElementById('hud-banner-title');
@@ -1198,6 +1199,37 @@ function launchRace() {
   }
 }
 
+function returnToTitle() {
+  clearTimeout(finishOverlayTimeout);
+  clearTimeout(bannerTimeout);
+  clearTimeout(toastTimeout);
+  clearTimeout(nowPlayingTimeout);
+
+  hudBanner.classList.add('hidden');
+  hudToast.classList.add('hidden');
+  hudNowPlaying.classList.add('hidden');
+  hudForkPrompt.classList.add('hidden');
+  hideF1StartLights();
+  hideTiltNotice();
+  closeRadioWheel();
+
+  keys.left = keys.right = keys.gas = keys.brake = false;
+  resetTouchSteer();
+  touchState.gas = false;
+  touchState.brake = false;
+  touchGas.classList.remove('pressed');
+  touchBrake.classList.remove('pressed');
+
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
+
+  audio.playClick();
+  engine.enterAttractMode();
+  resetHudCache();
+  setScreen('title');
+}
+
 function showFinishScreen(summary) {
   const car = CARS[selectedCarIndex];
   setScreen('finish');
@@ -1244,9 +1276,7 @@ document.getElementById('btn-start-select').addEventListener('click', (e) => {
 screenTitle.addEventListener('click', openGarageFromTitle);
 
 document.getElementById('btn-select-back').addEventListener('click', () => {
-  audio.playClick();
-  audio.stopMusic();
-  setScreen('title');
+  returnToTitle();
 });
 
 document.getElementById('btn-launch-race').addEventListener('click', launchRace);
@@ -1278,6 +1308,11 @@ btnHudPause.addEventListener('click', () => {
   }
 });
 
+btnHudHome.addEventListener('click', (e) => {
+  e.stopPropagation();
+  returnToTitle();
+});
+
 btnPauseRadio.addEventListener('click', () => {
   audio.cycleStation({ withStatic: true });
   refreshRadioUI();
@@ -1302,12 +1337,20 @@ document.getElementById('btn-change-car').addEventListener('click', () => {
   setScreen('select');
 });
 
+document.getElementById('btn-pause-home').addEventListener('click', () => {
+  returnToTitle();
+});
+
 document.getElementById('btn-race-again').addEventListener('click', launchRace);
 
 document.getElementById('btn-finish-garage').addEventListener('click', () => {
   audio.playClick();
   engine.enterAttractMode();
   setScreen('select');
+});
+
+document.getElementById('btn-finish-home').addEventListener('click', () => {
+  returnToTitle();
 });
 
 /* ==========================================================================
