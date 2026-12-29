@@ -257,7 +257,7 @@ const engine = new OutRunEngine(canvas, audio, {
   },
   onBoostPickup(charges, _collected, max) {
     haptics.boostPickup();
-    showToast(`⚡ BOOST READY! (${charges}/${max})`);
+    showToast(`⚡ BOOST READY! (${charges}/${max})`, { variant: 'boost-ready', durationMs: 1850 });
   },
   onBoostActivate() {
     haptics.boostActivate();
@@ -644,13 +644,18 @@ function showBanner(title, sub, durationSec = 1.6, kind = 'checkpoint') {
   }, durationSec * 1000);
 }
 
-function showToast(text) {
+function showToast(text, { variant = '', durationMs = 1150 } = {}) {
   clearTimeout(toastTimeout);
+  hudToast.className = variant ? `hud-toast hud-toast-${variant}` : 'hud-toast';
   hudToast.textContent = text;
+  // Restart CSS animation cleanly if triggered consecutively
+  hudToast.style.animation = 'none';
+  void hudToast.offsetWidth;
+  hudToast.style.animation = '';
   hudToast.classList.remove('hidden');
   toastTimeout = setTimeout(() => {
-    hudToast.classList.add('hidden');
-  }, 1150);
+    hudToast.className = 'hud-toast hidden';
+  }, durationMs);
 }
 
 /* ==========================================================================
