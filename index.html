@@ -61,6 +61,14 @@
             <button id="btn-hud-pause" class="hud-icon-btn" type="button" title="Pause (P)" aria-label="Pause Game">
               <span aria-hidden="true">❚❚</span>
             </button>
+            <button id="btn-hud-home" class="hud-icon-btn hud-home-btn" type="button" title="Reset to Title Screen" aria-label="Reset to Title Screen">
+              <svg class="hud-home-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5"/>
+                <path d="M5.5 9.5V20h13V9.5"/>
+                <path d="M9.5 20v-6h5v6"/>
+              </svg>
+              <span class="hud-btn-text">HOME</span>
+            </button>
           </div>
         </div>
 
@@ -595,7 +603,10 @@
         <div class="modal-actions">
           <button id="btn-resume" class="arcade-btn arcade-btn-primary" type="button">RESUME</button>
           <button id="btn-restart" class="arcade-btn arcade-btn-secondary" type="button">RESTART RUN</button>
-          <button id="btn-change-car" class="arcade-btn arcade-btn-ghost" type="button">GARAGE / CHANGE CAR</button>
+          <div class="modal-actions-row">
+            <button id="btn-change-car" class="arcade-btn arcade-btn-ghost" type="button">GARAGE</button>
+            <button id="btn-pause-home" class="arcade-btn arcade-btn-ghost" type="button">TITLE SCREEN</button>
+          </div>
         </div>
       </div>
     </section>
@@ -650,6 +661,7 @@
         <div class="modal-actions finish-actions-row">
           <button id="btn-race-again" class="arcade-btn arcade-btn-primary" type="button">RACE AGAIN</button>
           <button id="btn-finish-garage" class="arcade-btn arcade-btn-secondary" type="button">SWITCH CAR</button>
+          <button id="btn-finish-home" class="arcade-btn arcade-btn-ghost finish-home-btn" type="button">HOME / TITLE SCREEN</button>
         </div>
       </div>
     </section>

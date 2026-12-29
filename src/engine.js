@@ -215,9 +215,26 @@ export class OutRunEngine {
 
   enterAttractMode() {
     this.mode = 'attract';
+    this.timeScale = 1.0;
+    this._prePauseMode = null;
     this.audio.stopEngine();
     this.audio.stopMusic();
     this.audio.setMusicDucked(false);
+    this.prevTheme = null;
+    this.themeBlend = 1.0;
+    this.tunnelDarkness = 0;
+    this.shakeTimer = 0;
+    this.impactFlashTimer = 0;
+    this.wobbleTimer = 0;
+    this.wobbleAmp = 0;
+    this.invulnTimer = 0;
+    this.driftIntensity = 0;
+    this.steerVisual = 0;
+    this.draftCharge = 0;
+    this.draftBoostTimer = 0;
+    this.draftCooldown = 0;
+    this.isDrafting = false;
+    this.backfireTimer = 0;
     this._loadStage('beach', false, { spawnTraffic: false });
     this.position = 0;
     this.playerX = 0;
