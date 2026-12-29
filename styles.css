@@ -852,8 +852,38 @@ body {
   to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
+.hud-toast.hud-toast-boost-ready {
+  padding: 8px 22px;
+  background: linear-gradient(180deg, #fff89a 0%, #ffe047 55%, #ffb81c 100%);
+  border: 3px solid #0c1438;
+  color: #0c1438;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(18px, 3.6vw, 26px);
+  letter-spacing: 0.08em;
+  box-shadow:
+    0 4px 0 #0c1438,
+    0 0 24px rgba(255, 224, 71, 0.95),
+    0 8px 24px rgba(0, 0, 0, 0.55);
+  animation: boost-ready-flash 0.42s ease-in-out 4;
+}
+
+@keyframes boost-ready-flash {
+  0%, 100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.06);
+    filter: brightness(1.18);
+  }
+  50% {
+    opacity: 0.25;
+    transform: translate(-50%, 0) scale(0.96);
+    filter: brightness(0.95);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hud-toast {
+  .hud-toast,
+  .hud-toast.hud-toast-boost-ready {
     animation: none;
   }
 }
@@ -3256,6 +3286,11 @@ body {
     padding: 4px 12px;
   }
 
+  .hud-toast.hud-toast-boost-ready {
+    font-size: 17px;
+    padding: 6px 18px;
+  }
+
   .genesis-speed-num {
     font-size: 26px;
   }
@@ -3463,6 +3498,11 @@ body {
     top: max(21%, calc(env(safe-area-inset-top) + 80px));
     font-size: 11px;
     padding: 4px 12px;
+  }
+
+  .hud-toast.hud-toast-boost-ready {
+    font-size: 15px;
+    padding: 5px 15px;
   }
 
   .touch-controls {
