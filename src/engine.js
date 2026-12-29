@@ -149,6 +149,7 @@ export class OutRunEngine {
     this._blendedTheme = {};
     this._visibleRoadSegs = [];
     this._beamSpine = [];
+    this._carPose = { x: 0, y: 0, scale: 1, bounce: 0, steer: 0, hill: 0 };
     this._hudSnap = {
       timeLeft: 65,
       score: 0,
@@ -1188,12 +1189,36 @@ export class OutRunEngine {
       maxy = seg.p2.screen.y;
     }
 
-    // 2b. Perspective-projected player headlight beams flat on the road surface (under traffic & tunnel walls!)
+    // Compute player chassis pose once so headlights (Pass 2b/3b) & car sprite (Pass 6) move in exact lockstep!
     const planeMetrics = this._getPlayerPlaneMetrics(W, H);
+    const carScale = this._getPlayerCarScale();
+    const carY = planeMetrics.carY;
+    const offRoad = Math.abs(this.playerX) > (playerSeg.forkWidth || 1) + 0.04;
+    const carBounce = speedRatio > 0.05
+      ? Math.sin(this.elapsed * (offRoad ? 48 : 26)) * (offRoad ? 3.5 : 1.1) * speedRatio
+      : 0;
+    let wobbleSteer = 0;
+    let wobbleX = 0;
+    if (this.wobbleTimer > 0) {
+      const t = this.wobbleTimer / Math.max(0.01, this.wobbleDuration);
+      const osc = Math.sin((1 - t) * Math.PI * 3.5) * t;
+      wobbleSteer = this.wobbleDir * this.wobbleAmp * osc;
+      wobbleX = wobbleSteer * 18 * carScale;
+    }
+    const effectiveSteer = Math.max(-1.25, Math.min(1.25, this.steerVisual + wobbleSteer));
+    const carPose = this._carPose;
+    carPose.x = W * 0.5 + wobbleX;
+    carPose.y = carY;
+    carPose.scale = carScale;
+    carPose.bounce = carBounce;
+    carPose.steer = effectiveSteer;
+    carPose.hill = this.hillOffset;
+
+    // 2b. Perspective-projected player headlight beams flat on the road surface (under traffic & tunnel walls!)
     const isNightStage = rawTheme.backdropKey === 'tokyo';
     const headlightStrength = Math.max(this.tunnelDarkness, isNightStage ? 0.50 : 0);
     if (headlightStrength > 0.04) {
-      this._renderHeadlightBeams(ctx, visibleRoadSegs, planeMetrics, baseHorizonY, headlightStrength, 1.0);
+      this._renderHeadlightBeams(ctx, visibleRoadSegs, planeMetrics, carPose, baseHorizonY, headlightStrength, 1.0);
     }
 
     // 3. Back-to-front Sprites & Traffic Cars (continuous distance fade-in, zero flicker!)
@@ -1289,7 +1314,7 @@ export class OutRunEngine {
       ctx.fillStyle = `rgba(6, 10, 26, ${(0.32 * td).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
-      this._renderHeadlightBeams(ctx, visibleRoadSegs, planeMetrics, baseHorizonY, td, 0.32);
+      this._renderHeadlightBeams(ctx, visibleRoadSegs, planeMetrics, carPose, baseHorizonY, td, 0.32);
     }
 
     // 4. Particles (tire smoke, beach sand, sparks, fireworks)
@@ -1305,39 +1330,21 @@ export class OutRunEngine {
       this._renderSpeedLines(ctx, W, H, boostIntensity, this.draftBoostTimer > 0 || this.isDrafting);
     }
 
-    // 6. Player Supercar! (Always solid & visible — with damped skid wobble on impact!)
-    {
-      const carScale = this._getPlayerCarScale();
-      const carY = H * (H > W ? 0.80 : 0.88);
-      const offRoad = Math.abs(this.playerX) > (playerSeg.forkWidth || 1) + 0.04;
-      const bounce = speedRatio > 0.05
-        ? Math.sin(this.elapsed * (offRoad ? 48 : 26)) * (offRoad ? 3.5 : 1.1) * speedRatio
-        : 0;
-
-      let wobbleSteer = 0;
-      let wobbleX = 0;
-      if (this.wobbleTimer > 0) {
-        const t = this.wobbleTimer / Math.max(0.01, this.wobbleDuration);
-        const osc = Math.sin((1 - t) * Math.PI * 3.5) * t;
-        wobbleSteer = this.wobbleDir * this.wobbleAmp * osc;
-        wobbleX = wobbleSteer * 18 * carScale;
-      }
-
-      drawPlayerCar(ctx, {
-        car: this.car,
-        colorIndex: this.colorIndex,
-        x: W * 0.5 + wobbleX,
-        y: carY,
-        scale: carScale,
-        steer: Math.max(-1.25, Math.min(1.25, this.steerVisual + wobbleSteer)),
-        hill: this.hillOffset,
-        braking: (this.mode === 'racing' && this.input.brake) || ((this.mode === 'finished' || this.mode === 'timeout') && this.speed > 400),
-        speedRatio,
-        bounce,
-        backfire: this.backfireTimer / 0.22,
-        time: this.elapsed,
-      });
-    }
+    // 6. Player Supercar! (Always solid & visible — shares exact chassis pose with headlights!)
+    drawPlayerCar(ctx, {
+      car: this.car,
+      colorIndex: this.colorIndex,
+      x: carPose.x,
+      y: carPose.y,
+      scale: carPose.scale,
+      steer: carPose.steer,
+      hill: carPose.hill,
+      braking: (this.mode === 'racing' && this.input.brake) || ((this.mode === 'finished' || this.mode === 'timeout') && this.speed > 400),
+      speedRatio,
+      bounce: carPose.bounce,
+      backfire: this.backfireTimer / 0.22,
+      time: this.elapsed,
+    });
 
     // 6b. Screen-edge impact vignette flash (red on heavy crash, amber on scrape)
     if (this.impactFlashTimer > 0) {
@@ -1505,13 +1512,13 @@ export class OutRunEngine {
     return out;
   }
 
-  _renderHeadlightBeams(ctx, roadSegs, planeMetrics, baseHorizonY, strength, alphaScale = 1) {
+  _renderHeadlightBeams(ctx, roadSegs, planeMetrics, carPose, baseHorizonY, strength, alphaScale = 1) {
     if (strength <= 0.04 || roadSegs.length < 2) return;
 
-    const carScale = this._getPlayerCarScale();
-    const carY = planeMetrics.carY;
-    // Anchor behind the upper car body / front-bumper plane so beams emerge cleanly ahead of the hood with zero rear-bumper overhang
-    const beamStartY = carY - 44 * carScale;
+    const carScale = carPose.scale;
+    const pitch = Math.max(-5, Math.min(5, carPose.hill * 7));
+    // Anchor behind the upper car body / front-bumper plane in lockstep with chassis bounce & pitch
+    const beamStartY = carPose.y + carPose.bounce - (44 - pitch * 0.5) * carScale;
     const beamMaxZLen = SEGMENT_LENGTH * 34;
 
     const spine = this._beamSpine;
@@ -1597,19 +1604,24 @@ export class OutRunEngine {
     if (nearPt.y - farPt.y < 6) return;
 
     // Derive lamp spacing in road-width units from actual hero car width so proportions hold across all aspect ratios
-    const lampOffsetRoad = Math.max(0.05, Math.min(0.22, (0.24 * planeMetrics.heroW) / Math.max(40, nearPt.w)));
-    const steerAim = this.steerVisual * 0.16;
+    const lampOffsetRoad = Math.max(0.055, Math.min(0.22, (0.26 * planeMetrics.heroW) / Math.max(40, nearPt.w)));
+    // Pin t=0 directly to the car's actual screen-space front nose (matching wobbleX + steering yaw shift)
+    // and smoothly blend into the curved road spine ahead as distance grows!
+    const roadBaseX = nearPt.x + this.playerX * nearPt.w;
+    const actualNoseX = carPose.x + carPose.steer * 11 * carScale;
+    const anchorDeltaX = actualNoseX - roadBaseX;
+    const steerAim = carPose.steer * 0.24;
     const effStrength = strength * alphaScale;
 
     // Tier 1: Soft wide golden-amber ambient road spill
     const haloGrad = ctx.createLinearGradient(0, nearPt.y, 0, farPt.y);
     haloGrad.addColorStop(0, 'rgba(255, 232, 168, 0)');
-    haloGrad.addColorStop(0.07, `rgba(255, 232, 168, ${(0.14 * effStrength).toFixed(3)})`);
+    haloGrad.addColorStop(0.06, `rgba(255, 232, 168, ${(0.14 * effStrength).toFixed(3)})`);
     haloGrad.addColorStop(0.45, `rgba(255, 224, 152, ${(0.085 * effStrength).toFixed(3)})`);
     haloGrad.addColorStop(0.80, `rgba(255, 218, 140, ${(0.025 * effStrength).toFixed(3)})`);
     haloGrad.addColorStop(1, 'rgba(255, 214, 130, 0)');
 
-    // Tier 2: Main twin warm halogen beams projected along the asphalt
+    // Tier 2: Main twin warm halogen conical beams projected along the asphalt
     let mainLastIdx = 1;
     for (let i = 1; i < count; i++) {
       mainLastIdx = i;
@@ -1617,21 +1629,21 @@ export class OutRunEngine {
     }
     const mainFarY = spine[mainLastIdx].y;
     const mainGrad = ctx.createLinearGradient(0, nearPt.y, 0, Math.min(nearPt.y - 4, mainFarY));
-    mainGrad.addColorStop(0, `rgba(255, 242, 195, ${(0.24 * effStrength).toFixed(3)})`);
-    mainGrad.addColorStop(0.38, `rgba(255, 236, 176, ${(0.14 * effStrength).toFixed(3)})`);
+    mainGrad.addColorStop(0, `rgba(255, 242, 195, ${(0.26 * effStrength).toFixed(3)})`);
+    mainGrad.addColorStop(0.38, `rgba(255, 236, 176, ${(0.15 * effStrength).toFixed(3)})`);
     mainGrad.addColorStop(0.75, `rgba(255, 228, 158, ${(0.045 * effStrength).toFixed(3)})`);
     mainGrad.addColorStop(1, 'rgba(255, 224, 150, 0)');
 
-    // Tier 3: Focused warm-white inner core close to the front bumper
+    // Tier 3: Focused warm-white inner core emerging tightly from each headlight housing
     let coreLastIdx = 1;
     for (let i = 1; i < count; i++) {
       coreLastIdx = i;
-      if (spine[i].t >= 0.62) break;
+      if (spine[i].t >= 0.64) break;
     }
     const coreFarY = spine[coreLastIdx].y;
     const coreGrad = ctx.createLinearGradient(0, nearPt.y, 0, Math.min(nearPt.y - 4, coreFarY));
-    coreGrad.addColorStop(0, `rgba(255, 252, 232, ${(0.24 * effStrength).toFixed(3)})`);
-    coreGrad.addColorStop(0.45, `rgba(255, 246, 208, ${(0.10 * effStrength).toFixed(3)})`);
+    coreGrad.addColorStop(0, `rgba(255, 252, 232, ${(0.28 * effStrength).toFixed(3)})`);
+    coreGrad.addColorStop(0.45, `rgba(255, 246, 208, ${(0.11 * effStrength).toFixed(3)})`);
     coreGrad.addColorStop(1, 'rgba(255, 240, 190, 0)');
 
     const drawBeamPoly = (side, spreadFactor, nearHalfW, farGrowW, lastIdx, maxT, grad) => {
@@ -1642,10 +1654,13 @@ export class OutRunEngine {
       for (let i = 0; i <= lastIdx; i++) {
         const p = spine[i];
         const lt = Math.min(1, p.t / maxT);
-        const centerRoad = this.playerX + side * (lampOffsetRoad + spreadFactor * lt) + steerAim * lt;
-        const halfW = nearHalfW + farGrowW * lt;
-        const leftRoad = Math.max(-p.limit, Math.min(p.limit, centerRoad - halfW));
-        const px = p.x + leftRoad * p.w;
+        const coneT = Math.pow(lt, 0.85);
+        const anchorBlend = Math.pow(1 - p.t, 2.2);
+        const centerRoad = this.playerX + side * (lampOffsetRoad + spreadFactor * coneT) + steerAim * lt;
+        const halfW = nearHalfW + farGrowW * coneT;
+        const minX = p.x - p.limit * p.w;
+        const maxX = p.x + p.limit * p.w;
+        const px = Math.max(minX, Math.min(maxX, p.x + (centerRoad - halfW) * p.w + anchorDeltaX * anchorBlend));
         if (i === 0) ctx.moveTo(px, p.y);
         else ctx.lineTo(px, p.y);
       }
@@ -1653,10 +1668,13 @@ export class OutRunEngine {
       for (let i = lastIdx; i >= 0; i--) {
         const p = spine[i];
         const lt = Math.min(1, p.t / maxT);
-        const centerRoad = this.playerX + side * (lampOffsetRoad + spreadFactor * lt) + steerAim * lt;
-        const halfW = nearHalfW + farGrowW * lt;
-        const rightRoad = Math.max(-p.limit, Math.min(p.limit, centerRoad + halfW));
-        const px = p.x + rightRoad * p.w;
+        const coneT = Math.pow(lt, 0.85);
+        const anchorBlend = Math.pow(1 - p.t, 2.2);
+        const centerRoad = this.playerX + side * (lampOffsetRoad + spreadFactor * coneT) + steerAim * lt;
+        const halfW = nearHalfW + farGrowW * coneT;
+        const minX = p.x - p.limit * p.w;
+        const maxX = p.x + p.limit * p.w;
+        const px = Math.max(minX, Math.min(maxX, p.x + (centerRoad + halfW) * p.w + anchorDeltaX * anchorBlend));
         ctx.lineTo(px, p.y);
       }
 
@@ -1667,9 +1685,9 @@ export class OutRunEngine {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const side of [-1, 1]) {
-      drawBeamPoly(side, 0.08, lampOffsetRoad * 0.62, 0.34, count - 1, 1.0, haloGrad);
-      drawBeamPoly(side, 0.045, lampOffsetRoad * 0.42, 0.21, mainLastIdx, 0.92, mainGrad);
-      drawBeamPoly(side, 0.018, lampOffsetRoad * 0.22, 0.08, coreLastIdx, 0.62, coreGrad);
+      drawBeamPoly(side, 0.075, lampOffsetRoad * 0.24, 0.42, count - 1, 1.0, haloGrad);
+      drawBeamPoly(side, 0.045, lampOffsetRoad * 0.14, 0.27, mainLastIdx, 0.92, mainGrad);
+      drawBeamPoly(side, 0.018, lampOffsetRoad * 0.07, 0.12, coreLastIdx, 0.64, coreGrad);
     }
     ctx.restore();
   }
