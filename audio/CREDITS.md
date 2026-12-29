@@ -8,8 +8,8 @@ All radio soundtrack files in `audio/radio/` are released under **CC0 1.0 Univer
 |---|---|---|---|---|
 | 86.0 FM Arcade '86 | *Sunny Coast Shower* | Miata Run Sound Team | Original (Project MIT) | Original 1986 YM2151/DX7 FM-fusion composition mastered for MIATA RUN |
 | 86.0 FM Arcade '86 | *Ocean Spray Drive* | Miata Run Sound Team | Original (Project MIT) | Original 1986 YM2151/DX7 FM-fusion composition mastered for MIATA RUN |
-| 88.6 FM Coastal Breeze | *Breezy Afternoon Terrace* | Open Lo-Fi (btahir / FocusMix CDN) | CC0-1.0 | https://github.com/btahir/open-lofi |
-| 88.6 FM Coastal Breeze | *Café da Tarde* | Open Lo-Fi (btahir / FocusMix Pack 2) | CC0-1.0 | https://github.com/btahir/open-lofi |
+| 88.6 FM Nitro Street | *Quarter Mile Neon* | Miata Run Sound Team | Original (Project MIT) | Original 80s arcade FM / Juno street-racing composition mastered for MIATA RUN |
+| 88.6 FM Nitro Street | *Midnight Nitro Run* | Miata Run Sound Team | Original (Project MIT) | Original 80s arcade FM / Juno street-racing composition mastered for MIATA RUN |
 | 94.2 FM Nightdrive FM | *Rain Off the Neon Signs* | Open Lo-Fi (btahir / FocusMix CDN) | CC0-1.0 | https://github.com/btahir/open-lofi |
 | 94.2 FM Nightdrive FM | *Streetlights in the Rearview* | Open Lo-Fi (btahir / FocusMix Pack 2) | CC0-1.0 | https://github.com/btahir/open-lofi |
 | 98.5 FM Boulevard Funk | *Free as a Bird* | Harm-Jan '3xBlast' Wiechers | CC0-1.0 | https://opengameart.org/node/97953 |

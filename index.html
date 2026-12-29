@@ -372,8 +372,11 @@
         </button>
 
         <div class="title-open-meta">
-          <span id="title-highscore" class="hs-chip-open">BEST SCORE: 00000000</span>
-          <button id="btn-open-highscores" class="hs-board-btn" type="button">🏆 HIGH SCORES</button>
+          <div id="title-top-scores" class="title-top-scores" aria-label="Top 3 High Scores">
+            <div class="title-top-scores-hdr">TOP 3 HIGH SCORES</div>
+            <ol id="title-top-scores-list" class="title-top-scores-list"></ol>
+          </div>
+          <button id="btn-open-highscores" class="hs-board-btn" type="button">🏆 MORE HIGH SCORES</button>
         </div>
       </div>
     </section>

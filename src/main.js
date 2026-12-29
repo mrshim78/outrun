@@ -133,7 +133,7 @@ const btnDiffMedium = document.getElementById('btn-diff-medium');
 const btnDiffHard = document.getElementById('btn-diff-hard');
 const btnUnitKmh = document.getElementById('btn-unit-kmh');
 const btnUnitMph = document.getElementById('btn-unit-mph');
-const titleHighscoreEl = document.getElementById('title-highscore');
+const titleTopScoresListEl = document.getElementById('title-top-scores-list');
 const btnOpenHighscores = document.getElementById('btn-open-highscores');
 const screenHighscores = document.getElementById('screen-highscores');
 const highscoresTableBody = document.getElementById('highscores-table-body');
@@ -279,8 +279,8 @@ const engine = new OutRunEngine(canvas, audio, {
     if (summary.score > bestScore) {
       bestScore = summary.score;
       saveBestScore(bestScore);
-      updateTitleHighScore();
     }
+    renderTitleTopScores();
     clearTimeout(finishOverlayTimeout);
     finishOverlayTimeout = setTimeout(() => {
       showFinishScreen(summary);
@@ -358,8 +358,8 @@ function addHighScore(initials, score) {
   if (entry.score > bestScore) {
     bestScore = entry.score;
     saveBestScore(bestScore);
-    updateTitleHighScore();
   }
+  renderTitleTopScores();
   return highScores.indexOf(entry);
 }
 
@@ -558,8 +558,31 @@ function speedUnitLabel() {
   return useMph ? 'MPH' : 'KM/H';
 }
 
-function updateTitleHighScore() {
-  titleHighscoreEl.textContent = `BEST SCORE: ${String(bestScore).padStart(8, '0')}`;
+function renderTitleTopScores() {
+  if (!titleTopScoresListEl) return;
+  const rows = [];
+  for (let i = 0; i < 3; i++) {
+    const entry = highScores[i];
+    const rank = i + 1;
+    if (entry) {
+      rows.push(
+        `<li class="title-top-score-row rank-${rank}">` +
+          `<span class="title-top-score-rank">#${rank}</span>` +
+          `<span class="title-top-score-initials">${entry.initials}</span>` +
+          `<span class="title-top-score-val">${String(entry.score).padStart(8, '0')}</span>` +
+        `</li>`
+      );
+    } else {
+      rows.push(
+        `<li class="title-top-score-row rank-${rank} is-empty">` +
+          `<span class="title-top-score-rank">#${rank}</span>` +
+          `<span class="title-top-score-initials">---</span>` +
+          `<span class="title-top-score-val">00000000</span>` +
+        `</li>`
+      );
+    }
+  }
+  titleTopScoresListEl.innerHTML = rows.join('');
 }
 
 let f1LightsTimeout = null;
@@ -1368,6 +1391,11 @@ function setScreen(next) {
     updateTiltHudIndicator(0);
   }
 
+  if (next === 'title') {
+    highScores = loadHighScores();
+    renderTitleTopScores();
+  }
+
   if (next === 'select') {
     requestAnimationFrame(() => scrollSelectedTabIntoTrack(true));
   }
@@ -2076,7 +2104,7 @@ window.addEventListener('keydown', retryBlockedRadioOnGesture, { capture: true, 
 window.addEventListener('touchend', retryBlockedRadioOnGesture, { capture: true, passive: true });
 
 // Initialize!
-updateTitleHighScore();
+renderTitleTopScores();
 buildSelectUI();
 audio.preloadCurrentStation();
 drawHudMiniPyramid(['beach']);
