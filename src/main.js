@@ -133,7 +133,9 @@ const btnDiffMedium = document.getElementById('btn-diff-medium');
 const btnDiffHard = document.getElementById('btn-diff-hard');
 const btnUnitKmh = document.getElementById('btn-unit-kmh');
 const btnUnitMph = document.getElementById('btn-unit-mph');
-const titleHighscoreEl = document.getElementById('title-highscore');
+const titleOpenMetaEl = document.getElementById('title-open-meta');
+const titleTopScoresPanelEl = document.getElementById('title-top-scores');
+const titleTopScoresBodyEl = document.getElementById('title-top-scores-body');
 const btnOpenHighscores = document.getElementById('btn-open-highscores');
 const screenHighscores = document.getElementById('screen-highscores');
 const highscoresTableBody = document.getElementById('highscores-table-body');
@@ -279,8 +281,8 @@ const engine = new OutRunEngine(canvas, audio, {
     if (summary.score > bestScore) {
       bestScore = summary.score;
       saveBestScore(bestScore);
-      updateTitleHighScore();
     }
+    renderTitleTopScores();
     clearTimeout(finishOverlayTimeout);
     finishOverlayTimeout = setTimeout(() => {
       showFinishScreen(summary);
@@ -358,8 +360,8 @@ function addHighScore(initials, score) {
   if (entry.score > bestScore) {
     bestScore = entry.score;
     saveBestScore(bestScore);
-    updateTitleHighScore();
   }
+  renderTitleTopScores();
   return highScores.indexOf(entry);
 }
 
@@ -558,8 +560,45 @@ function speedUnitLabel() {
   return useMph ? 'MPH' : 'KM/H';
 }
 
-function updateTitleHighScore() {
-  titleHighscoreEl.textContent = `BEST SCORE: ${String(bestScore).padStart(8, '0')}`;
+function renderTitleTopScores() {
+  const count = highScores.length;
+  const showPanel = count >= 3;
+  const showMoreBtn = count > 3;
+  const showBasicBtn = count >= 1 && count < 3;
+
+  if (titleOpenMetaEl) {
+    titleOpenMetaEl.classList.toggle('hidden', count === 0);
+  }
+  if (titleTopScoresPanelEl) {
+    titleTopScoresPanelEl.classList.toggle('hidden', !showPanel);
+  }
+  if (titleTopScoresBodyEl) {
+    if (showPanel) {
+      titleTopScoresBodyEl.innerHTML = highScores
+        .slice(0, 3)
+        .map((entry, idx) => {
+          const rank = idx + 1;
+          return (
+            `<tr class="rank-${rank}">` +
+              `<td>${rank}</td>` +
+              `<td class="hs-col-initials">${entry.initials}</td>` +
+              `<td class="hs-col-score">${String(entry.score).padStart(8, '0')}</td>` +
+            `</tr>`
+          );
+        })
+        .join('');
+    } else {
+      titleTopScoresBodyEl.innerHTML = '';
+    }
+  }
+  if (btnOpenHighscores) {
+    btnOpenHighscores.classList.toggle('hidden', !showBasicBtn && !showMoreBtn);
+    if (showMoreBtn) {
+      btnOpenHighscores.textContent = '🏆 MORE HIGH SCORES';
+    } else if (showBasicBtn) {
+      btnOpenHighscores.textContent = '🏆 HIGH SCORES';
+    }
+  }
 }
 
 let f1LightsTimeout = null;
@@ -1368,6 +1407,11 @@ function setScreen(next) {
     updateTiltHudIndicator(0);
   }
 
+  if (next === 'title') {
+    highScores = loadHighScores();
+    renderTitleTopScores();
+  }
+
   if (next === 'select') {
     requestAnimationFrame(() => scrollSelectedTabIntoTrack(true));
   }
@@ -1534,6 +1578,11 @@ btnHudBoost.addEventListener('click', (e) => {
   e.stopPropagation();
   triggerPlayerBoost();
 });
+
+// Tapping inside the Top 3 High Scores panel shouldn't accidentally enter the Garage
+if (titleTopScoresPanelEl) {
+  titleTopScoresPanelEl.addEventListener('click', (e) => e.stopPropagation());
+}
 
 // Tapping anywhere on the open-sky Title Screen enters the Car Selection garage!
 screenTitle.addEventListener('click', openGarageFromTitle);
@@ -2076,7 +2125,7 @@ window.addEventListener('keydown', retryBlockedRadioOnGesture, { capture: true, 
 window.addEventListener('touchend', retryBlockedRadioOnGesture, { capture: true, passive: true });
 
 // Initialize!
-updateTitleHighScore();
+renderTitleTopScores();
 buildSelectUI();
 audio.preloadCurrentStation();
 drawHudMiniPyramid(['beach']);

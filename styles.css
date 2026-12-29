@@ -1351,13 +1351,53 @@ body {
   gap: 8px;
 }
 
-.hs-chip-open {
+.title-highscores-panel {
+  width: min(276px, 86vw);
+  padding: 7px 14px 8px;
+  border: 2px solid rgba(255, 224, 71, 0.85);
+  border-radius: 14px;
+  background: rgba(12, 20, 56, 0.82);
+  color: var(--gold);
   font-family: var(--font-mono);
-  font-size: 12px;
   font-weight: 900;
-  color: #e8ff66;
-  letter-spacing: 0.12em;
-  text-shadow: 0 2px 0 #0c1438, 1px 0 0 #0c1438, -1px 0 0 #0c1438;
+  letter-spacing: 0.1em;
+  box-shadow: 0 3px 0 #0c1438, 0 6px 14px rgba(0, 0, 0, 0.4);
+  cursor: default;
+}
+
+.title-hs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+
+.title-hs-table td.hs-col-score {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.title-hs-table tbody td {
+  padding: 3px 4px;
+  color: var(--gold);
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 224, 71, 0.14);
+}
+
+.title-hs-table tbody tr:first-child td {
+  padding-top: 0;
+}
+
+.title-hs-table tbody tr:last-child td {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.title-hs-table tbody tr.is-empty td {
+  color: rgba(255, 224, 71, 0.45);
 }
 
 .hs-board-btn {
@@ -3538,6 +3578,29 @@ body {
   .genesis-start-prompt {
     padding: 7px 22px;
     font-size: 16px;
+  }
+
+  .title-open-stack {
+    gap: 6px;
+  }
+
+  .title-highscores-panel {
+    width: min(252px, 74vw);
+    padding: 5px 11px 6px;
+    border-radius: 12px;
+  }
+
+  .title-hs-table {
+    font-size: 10px;
+  }
+
+  .title-hs-table tbody td {
+    padding: 2px 4px;
+  }
+
+  .hs-board-btn {
+    padding: 4px 12px;
+    font-size: 10px;
   }
 
   .select-panel { gap: 7px; padding: 9px 14px; max-height: calc(100dvh - 14px); }

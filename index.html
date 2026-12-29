@@ -160,7 +160,7 @@
         <div class="np-meta">
           <div class="np-station-row">
             <span id="np-freq" class="np-freq">88.6 FM</span>
-            <span id="np-station" class="np-station">COASTAL BREEZE</span>
+            <span id="np-station" class="np-station">ARCADE '86</span>
           </div>
           <div id="np-track" class="np-track">South Beach Horizon — The Palms</div>
         </div>
@@ -371,9 +371,13 @@
           PRESS START / TAP TO PLAY
         </button>
 
-        <div class="title-open-meta">
-          <span id="title-highscore" class="hs-chip-open">BEST SCORE: 00000000</span>
-          <button id="btn-open-highscores" class="hs-board-btn" type="button">🏆 HIGH SCORES</button>
+        <div id="title-open-meta" class="title-open-meta hidden">
+          <div id="title-top-scores" class="title-highscores-panel hidden" aria-label="Top 3 High Scores">
+            <table class="title-hs-table">
+              <tbody id="title-top-scores-body"></tbody>
+            </table>
+          </div>
+          <button id="btn-open-highscores" class="hs-board-btn hidden" type="button">🏆 HIGH SCORES</button>
         </div>
       </div>
     </section>
@@ -604,7 +608,7 @@
         <h2 class="modal-title">PAUSED</h2>
         <div class="modal-radio-row">
           <span>RADIO:</span>
-          <button id="btn-pause-radio" class="mini-btn" type="button">88.6 FM — COASTAL BREEZE</button>
+          <button id="btn-pause-radio" class="mini-btn" type="button">86.0 FM — ARCADE '86</button>
         </div>
         <div class="modal-radio-row">
           <span>ENGINE:</span>
