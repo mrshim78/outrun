@@ -237,12 +237,14 @@ export class OutRunEngine {
     this.difficulty = (level === 'easy' || level === 'hard') ? level : 'medium';
   }
 
-  enterAttractMode() {
+  enterAttractMode({ keepMusic = false } = {}) {
     this.mode = 'attract';
     this.timeScale = 1.0;
     this._prePauseMode = null;
     this.audio.stopEngine();
-    this.audio.stopMusic();
+    if (!keepMusic) {
+      this.audio.stopMusic();
+    }
     this.audio.setMusicDucked(false);
     this.prevTheme = null;
     this.themeBlend = 1.0;
@@ -332,8 +334,8 @@ export class OutRunEngine {
     this.countdownTimer = 2.75;
 
     this.audio.startEngine(car.audio);
-    this.audio.startMusic();
     this.audio.setMusicDucked(true);
+    this.audio.startMusic({ preserveIfPlaying: true });
 
     this.callbacks.onStageChange?.(this.stageData.stage, this.stageIndex, [...this.routeIds]);
     this.callbacks.onCountdownLights?.(0);

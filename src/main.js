@@ -893,12 +893,7 @@ function buildSelectUI() {
     const st = RADIO_STATIONS[idx];
     if (!st) return;
     if (st.id !== 'off') lastActiveRadioIdx = idx;
-    const info = audio.setStation(idx, { withStatic: true });
-    if (st.id !== 'off') {
-      audio.startMusic();
-    } else {
-      audio.stopMusic();
-    }
+    const info = audio.setStation(idx, { withStatic: true, autoStart: true });
     refreshRadioUI();
     if (closeAfter) closeRadioWheel();
     if (showTicker) showNowPlaying(info.station, info.track);
@@ -1486,6 +1481,8 @@ function showFinishScreen(summary) {
 function openGarageFromTitle() {
   if (uiState !== 'title' || highscoresModalOpen) return;
   audio.playClick();
+  audio.startMusic();
+  refreshRadioUI();
   setScreen('select');
 }
 
@@ -1599,7 +1596,7 @@ document.getElementById('btn-restart').addEventListener('click', launchRace);
 
 document.getElementById('btn-change-car').addEventListener('click', () => {
   audio.playClick();
-  engine.enterAttractMode();
+  engine.enterAttractMode({ keepMusic: true });
   setScreen('select');
 });
 
@@ -1611,7 +1608,7 @@ document.getElementById('btn-race-again').addEventListener('click', launchRace);
 
 document.getElementById('btn-finish-garage').addEventListener('click', () => {
   audio.playClick();
-  engine.enterAttractMode();
+  engine.enterAttractMode({ keepMusic: true });
   setScreen('select');
 });
 
@@ -2068,9 +2065,20 @@ function frame(now) {
   }
 }
 
+// Retry blocked autoplay cleanly on next user gesture (cold GitHub Pages / Safari / mobile)
+const retryBlockedRadioOnGesture = () => {
+  if (audio.needsMusicResume()) {
+    audio.resumeMusicIfNeeded();
+  }
+};
+window.addEventListener('pointerdown', retryBlockedRadioOnGesture, { capture: true, passive: true });
+window.addEventListener('keydown', retryBlockedRadioOnGesture, { capture: true, passive: true });
+window.addEventListener('touchend', retryBlockedRadioOnGesture, { capture: true, passive: true });
+
 // Initialize!
 updateTitleHighScore();
 buildSelectUI();
+audio.preloadCurrentStation();
 drawHudMiniPyramid(['beach']);
 handleResize();
 setScreen('title');
