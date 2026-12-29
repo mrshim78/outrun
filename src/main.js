@@ -133,6 +133,7 @@ const btnDiffMedium = document.getElementById('btn-diff-medium');
 const btnDiffHard = document.getElementById('btn-diff-hard');
 const btnUnitKmh = document.getElementById('btn-unit-kmh');
 const btnUnitMph = document.getElementById('btn-unit-mph');
+const titleOpenMetaEl = document.getElementById('title-open-meta');
 const titleTopScoresPanelEl = document.getElementById('title-top-scores');
 const titleTopScoresBodyEl = document.getElementById('title-top-scores-body');
 const btnOpenHighscores = document.getElementById('btn-open-highscores');
@@ -560,30 +561,44 @@ function speedUnitLabel() {
 }
 
 function renderTitleTopScores() {
-  if (!titleTopScoresBodyEl) return;
-  const rows = [];
-  for (let i = 0; i < 3; i++) {
-    const entry = highScores[i];
-    const rank = i + 1;
-    if (entry) {
-      rows.push(
-        `<tr class="rank-${rank}">` +
-          `<td>${rank}</td>` +
-          `<td class="hs-col-initials">${entry.initials}</td>` +
-          `<td class="hs-col-score">${String(entry.score).padStart(8, '0')}</td>` +
-        `</tr>`
-      );
+  const count = highScores.length;
+  const showPanel = count >= 3;
+  const showMoreBtn = count > 3;
+  const showBasicBtn = count >= 1 && count < 3;
+
+  if (titleOpenMetaEl) {
+    titleOpenMetaEl.classList.toggle('hidden', count === 0);
+  }
+  if (titleTopScoresPanelEl) {
+    titleTopScoresPanelEl.classList.toggle('hidden', !showPanel);
+  }
+  if (titleTopScoresBodyEl) {
+    if (showPanel) {
+      titleTopScoresBodyEl.innerHTML = highScores
+        .slice(0, 3)
+        .map((entry, idx) => {
+          const rank = idx + 1;
+          return (
+            `<tr class="rank-${rank}">` +
+              `<td>${rank}</td>` +
+              `<td class="hs-col-initials">${entry.initials}</td>` +
+              `<td class="hs-col-score">${String(entry.score).padStart(8, '0')}</td>` +
+            `</tr>`
+          );
+        })
+        .join('');
     } else {
-      rows.push(
-        `<tr class="rank-${rank} is-empty">` +
-          `<td>${rank}</td>` +
-          `<td class="hs-col-initials">---</td>` +
-          `<td class="hs-col-score">00000000</td>` +
-        `</tr>`
-      );
+      titleTopScoresBodyEl.innerHTML = '';
     }
   }
-  titleTopScoresBodyEl.innerHTML = rows.join('');
+  if (btnOpenHighscores) {
+    btnOpenHighscores.classList.toggle('hidden', !showBasicBtn && !showMoreBtn);
+    if (showMoreBtn) {
+      btnOpenHighscores.textContent = '🏆 MORE HIGH SCORES';
+    } else if (showBasicBtn) {
+      btnOpenHighscores.textContent = '🏆 HIGH SCORES';
+    }
+  }
 }
 
 let f1LightsTimeout = null;
