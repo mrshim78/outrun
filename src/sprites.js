@@ -445,64 +445,6 @@ export function createSpriteLibrary() {
       ctx.restore();
     });
 
-  // Animated F1-Style Starting Grid Clock (0=off, 1=red1, 2=red1+2, 3=red1+2+3, 4=green!)
-  const makeStartSignal = (phase) =>
-    makeCanvas(90, 196, (ctx, w, h) => {
-      // Support mast & weighted base
-      ctx.fillStyle = '#5c6678';
-      ctx.fillRect(w * 0.44, 118, 10, h - 118);
-      ctx.fillStyle = '#3c4352';
-      roundRect(ctx, w * 0.24, h - 14, w * 0.52, 14, 4);
-      ctx.fill();
-
-      // Carbon-dark F1 light housing
-      ctx.fillStyle = '#101422';
-      ctx.strokeStyle = '#d4dce8';
-      ctx.lineWidth = 3;
-      roundRect(ctx, 16, 8, w - 32, 114, 10);
-      ctx.fill();
-      ctx.stroke();
-
-      // Subtle racing red top visor accent
-      ctx.fillStyle = '#e01b24';
-      ctx.fillRect(24, 13, w - 48, 3);
-
-      const lamps = [
-        { y: 31, on: phase >= 1 && phase <= 3, col: '#ff2436', glow: 'rgba(255,36,54,0.85)', off: '#3a1218' },
-        { y: 56, on: phase >= 2 && phase <= 3, col: '#ff2436', glow: 'rgba(255,36,54,0.85)', off: '#3a1218' },
-        { y: 81, on: phase === 3, col: '#ff2436', glow: 'rgba(255,36,54,0.85)', off: '#3a1218' },
-        { y: 106, on: phase === 4, col: '#22f27e', glow: 'rgba(34,242,126,0.9)', off: '#0e311d' },
-      ];
-      for (const l of lamps) {
-        // Recessed visor ring
-        ctx.fillStyle = '#070910';
-        ctx.beginPath();
-        ctx.arc(w * 0.5, l.y, 11.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (l.on) {
-          const g = ctx.createRadialGradient(w * 0.5, l.y, 2, w * 0.5, l.y, 22);
-          g.addColorStop(0, l.glow);
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(w * 0.5, l.y, 22, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.fillStyle = l.on ? l.col : l.off;
-        ctx.beginPath();
-        ctx.arc(w * 0.5, l.y, 9.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (l.on) {
-          ctx.fillStyle = 'rgba(255,255,255,0.75)';
-          ctx.beginPath();
-          ctx.arc(w * 0.5 - 3, l.y - 3, 2.6, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    });
-
   // Starting-Grid Spectators & Tripod Camera Crew (2 animated frames!)
   const makeStartCrowd = (phase) =>
     makeCanvas(180, 125, (ctx, w, h) => {
@@ -1072,12 +1014,6 @@ export function createSpriteLibrary() {
       ctx.textAlign = 'center';
       ctx.fillText('S  T  A  R  T', w * 0.54, 60);
     }),
-
-    start_signal_0: () => makeStartSignal(0),
-    start_signal_1: () => makeStartSignal(1),
-    start_signal_2: () => makeStartSignal(2),
-    start_signal_3: () => makeStartSignal(3),
-    start_signal_4: () => makeStartSignal(4),
 
     start_crowd_a: () => makeStartCrowd(0),
     start_crowd_b: () => makeStartCrowd(1),

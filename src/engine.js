@@ -1259,7 +1259,6 @@ export class OutRunEngine {
 
     // 3. Back-to-front Sprites & Traffic Cars (continuous distance fade-in, zero flicker!)
     const animToggle = Math.floor(this.elapsed * 5.5) % 2 === 0;
-    const signalPhase = this.mode === 'countdown' ? this.countdownStage : 4;
 
     for (let i = spriteSegments.length - 1; i >= 0; i--) {
       const seg = spriteSegments[i];
@@ -1272,7 +1271,7 @@ export class OutRunEngine {
       const sy = seg.p1.screen.y;
       const sw = seg.p1.screen.w;
 
-      // Roadside scenery & arches (with live cheering crowd, flag marshal & 3-light start signal!)
+      // Roadside scenery & arches (with live cheering crowd & flag marshal!)
       for (const sp of seg.sprites) {
         let spriteKey = sp.type;
         if (spriteKey === 'grandstand') {
@@ -1281,8 +1280,6 @@ export class OutRunEngine {
           spriteKey = animToggle ? 'flag_marshal_a' : 'flag_marshal_b';
         } else if (spriteKey === 'start_crowd') {
           spriteKey = (animToggle ^ (seg.index % 2 === 0)) ? 'start_crowd_a' : 'start_crowd_b';
-        } else if (spriteKey === 'start_signal') {
-          spriteKey = `start_signal_${signalPhase}`;
         }
         const spriteObj = this.sprites[spriteKey];
         if (!spriteObj) continue;
