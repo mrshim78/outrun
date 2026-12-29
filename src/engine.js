@@ -214,6 +214,7 @@ export class OutRunEngine {
     this.mode = 'attract';
     this.audio.stopEngine();
     this.audio.stopMusic();
+    this.audio.setMusicDucked(false);
     this._loadStage('beach', false, { spawnTraffic: false });
     this.position = 0;
     this.playerX = 0;
@@ -270,10 +271,11 @@ export class OutRunEngine {
     this.mode = 'countdown';
     this.countdownElapsed = 0;
     this.countdownStage = 0;
-    this.countdownTimer = 2.65;
+    this.countdownTimer = 2.75;
 
     this.audio.startEngine(car.audio);
     this.audio.startMusic();
+    this.audio.setMusicDucked(true);
 
     this.callbacks.onStageChange?.(this.stageData.stage, this.stageIndex, [...this.routeIds]);
     this.callbacks.onCountdownLights?.(0);
@@ -288,7 +290,7 @@ export class OutRunEngine {
       this.audio.setMusicDucked(true);
     } else if (!paused && this.mode === 'paused') {
       this.mode = this._prePauseMode || 'racing';
-      this.audio.setMusicDucked(false);
+      this.audio.setMusicDucked(this.mode === 'countdown');
     }
   }
 
@@ -371,7 +373,7 @@ export class OutRunEngine {
 
     if (this.mode === 'countdown') {
       // Rhythmic F1 starting clock: brief settle -> Red 1 -> Red 2 -> Red 3 -> Green / GO!
-      const F1_BEATS = [0.25, 1.05, 1.85, 2.65];
+      const F1_BEATS = [0.35, 1.15, 1.95, 2.75];
       this.countdownElapsed += clampedDt;
       this.countdownTimer = Math.max(0, F1_BEATS[F1_BEATS.length - 1] - this.countdownElapsed);
 
@@ -387,6 +389,7 @@ export class OutRunEngine {
           this.callbacks.onBanner?.(`${num}`, 'WATCH THE LIGHTS', 0.95, 'countdown');
         } else {
           this.mode = 'racing';
+          this.audio.setMusicDucked(false);
           this.audio.playCountdown(4);
           this.callbacks.onCountdownLights?.(4);
           this.callbacks.onBanner?.('GO!!', this.stageData.stage.name, 1.05, 'go');

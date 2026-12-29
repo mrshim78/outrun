@@ -962,7 +962,7 @@ export class AudioEngine {
 
   /**
    * F1-style starting clock audio:
-   *  - Steps 1, 2, 3 (Red lights): crisp metallic F1 "DING!" chime (~784 Hz G5 + bell partials)
+   *  - Steps 1, 2, 3 (Red lights): loud, crisp metallic F1 "DING!" chime (~784 Hz G5 + bell partials)
    *  - Step 4 / true (Green / GO): resonant harmonic "DONG!!" launch bell resolving to C major
    */
   playCountdown(stepOrIsGo = false) {
@@ -973,10 +973,10 @@ export class AudioEngine {
     if (!isGo) {
       // Crisp F1 starting clock + metallic bell "DING" (G5 = 783.99 Hz)
       const partials = [
-        { type: 'sine', freq: 783.99, peak: 0.28, dur: 0.25 },     // F1 clock fundamental
-        { type: 'triangle', freq: 1567.98, peak: 0.11, dur: 0.16 }, // 2x bright bell overtone
-        { type: 'sine', freq: 2349.32, peak: 0.06, dur: 0.11 },     // 3x glassy metallic ring
-        { type: 'sine', freq: 3135.96, peak: 0.045, dur: 0.03 },    // Crisp strike transient
+        { type: 'sine', freq: 783.99, peak: 0.58, dur: 0.28 },     // Punchy F1 clock fundamental
+        { type: 'triangle', freq: 1567.98, peak: 0.24, dur: 0.18 }, // 2x bright bell overtone
+        { type: 'sine', freq: 2349.32, peak: 0.14, dur: 0.13 },     // 3x glassy metallic ring
+        { type: 'sine', freq: 3135.96, peak: 0.10, dur: 0.035 },    // Crisp strike transient
       ];
 
       for (const p of partials) {
@@ -997,12 +997,12 @@ export class AudioEngine {
 
     // Triumphant resonant Green / GO "DONG!!" (V -> I cadence resolving to full C bell chord)
     const dongPartials = [
-      { type: 'triangle', freq: 261.63, peak: 0.20, dur: 0.78 }, // C4 deep resonant body
-      { type: 'sine', freq: 523.25, peak: 0.30, dur: 0.72 },     // C5 main bell fundamental
-      { type: 'sine', freq: 525.10, peak: 0.12, dur: 0.62 },     // Subtle detuned bell shimmer
-      { type: 'triangle', freq: 783.99, peak: 0.11, dur: 0.48 }, // G5 harmonic fifth
-      { type: 'sine', freq: 1046.50, peak: 0.09, dur: 0.40 },    // C6 octave chime
-      { type: 'sine', freq: 1318.51, peak: 0.06, dur: 0.32 },    // E6 bright major-third ring
+      { type: 'triangle', freq: 261.63, peak: 0.42, dur: 0.84 }, // C4 deep resonant body
+      { type: 'sine', freq: 523.25, peak: 0.62, dur: 0.78 },     // C5 main bell fundamental
+      { type: 'sine', freq: 525.10, peak: 0.24, dur: 0.66 },     // Subtle detuned bell shimmer
+      { type: 'triangle', freq: 783.99, peak: 0.22, dur: 0.52 }, // G5 harmonic fifth
+      { type: 'sine', freq: 1046.50, peak: 0.18, dur: 0.44 },    // C6 octave chime
+      { type: 'sine', freq: 1318.51, peak: 0.12, dur: 0.36 },    // E6 bright major-third ring
     ];
 
     for (const p of dongPartials) {
@@ -1011,7 +1011,7 @@ export class AudioEngine {
       osc.type = p.type;
       osc.frequency.setValueAtTime(p.freq, t);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(p.peak, t + 0.006);
+      g.gain.linearRampToValueAtTime(p.peak, t + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0008, t + p.dur);
       osc.connect(g);
       g.connect(this.sfxGain);

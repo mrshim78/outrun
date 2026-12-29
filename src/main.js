@@ -57,6 +57,7 @@ const btnHudPause = document.getElementById('btn-hud-pause');
 const hudBanner = document.getElementById('hud-banner');
 const hudBannerTitle = document.getElementById('hud-banner-title');
 const hudBannerSub = document.getElementById('hud-banner-sub');
+const f1StartLightsEl = document.getElementById('f1-start-lights');
 const f1StartLamps = Array.from(document.querySelectorAll('#f1-start-lights .f1-lamp'));
 const hudForkPrompt = document.getElementById('hud-fork-prompt');
 const forkLeftPill = hudForkPrompt.querySelector('.fork-left');
@@ -425,13 +426,32 @@ function updateTitleHighScore() {
   titleHighscoreEl.textContent = `BEST SCORE: ${String(bestScore).padStart(8, '0')}`;
 }
 
+let f1LightsTimeout = null;
+
+function hideF1StartLights() {
+  clearTimeout(f1LightsTimeout);
+  if (f1StartLightsEl) f1StartLightsEl.classList.add('hidden');
+  f1StartLamps.forEach((lamp) => lamp.classList.remove('lit'));
+}
+
 function updateF1StartLights(stage) {
+  clearTimeout(f1LightsTimeout);
+  if (stage < 0) {
+    hideF1StartLights();
+    return;
+  }
+  if (f1StartLightsEl) f1StartLightsEl.classList.remove('hidden');
   f1StartLamps.forEach((lamp, idx) => {
     const isLit = idx < 3
       ? (stage >= idx + 1 && stage <= 3)
       : (stage === 4);
     lamp.classList.toggle('lit', isLit);
   });
+  if (stage === 4) {
+    f1LightsTimeout = setTimeout(() => {
+      hideF1StartLights();
+    }, 1100);
+  }
 }
 
 function showBanner(title, sub, durationSec = 1.6, kind = 'checkpoint') {
@@ -1083,6 +1103,9 @@ function setScreen(next) {
 
   const inHud = next === 'racing' || next === 'paused';
   hud.classList.toggle('hidden', !inHud);
+  if (!inHud) {
+    hideF1StartLights();
+  }
 
   const showTouch = next === 'racing' && (isCoarsePointer() || tilt.mode === 'tilt');
   touchControls.classList.toggle('hidden', !showTouch);
