@@ -371,12 +371,21 @@
           PRESS START / TAP TO PLAY
         </button>
 
-        <div class="title-open-meta">
-          <div id="title-top-scores" class="title-top-scores" aria-label="Top 3 High Scores">
-            <div class="title-top-scores-hdr">TOP 3 HIGH SCORES</div>
-            <ol id="title-top-scores-list" class="title-top-scores-list"></ol>
+        <div id="title-top-scores" class="title-highscores-panel" aria-label="Top 3 High Scores">
+          <div class="title-hs-heading">🏆 HIGH SCORES</div>
+          <div class="highscores-table-wrap title-hs-table-wrap">
+            <table class="highscores-table highscores-table-compact">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>INITIALS</th>
+                  <th class="hs-col-score">SCORE</th>
+                </tr>
+              </thead>
+              <tbody id="title-top-scores-body"></tbody>
+            </table>
           </div>
-          <button id="btn-open-highscores" class="hs-board-btn" type="button">🏆 MORE HIGH SCORES</button>
+          <button id="btn-open-highscores" class="hs-board-btn title-more-hs-btn" type="button">🏆 MORE HIGH SCORES</button>
         </div>
       </div>
     </section>
@@ -607,7 +616,7 @@
         <h2 class="modal-title">PAUSED</h2>
         <div class="modal-radio-row">
           <span>RADIO:</span>
-          <button id="btn-pause-radio" class="mini-btn" type="button">88.6 FM — COASTAL BREEZE</button>
+          <button id="btn-pause-radio" class="mini-btn" type="button">86.0 FM — ARCADE '86</button>
         </div>
         <div class="modal-radio-row">
           <span>ENGINE:</span>

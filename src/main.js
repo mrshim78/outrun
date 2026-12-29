@@ -133,7 +133,8 @@ const btnDiffMedium = document.getElementById('btn-diff-medium');
 const btnDiffHard = document.getElementById('btn-diff-hard');
 const btnUnitKmh = document.getElementById('btn-unit-kmh');
 const btnUnitMph = document.getElementById('btn-unit-mph');
-const titleTopScoresListEl = document.getElementById('title-top-scores-list');
+const titleTopScoresPanelEl = document.getElementById('title-top-scores');
+const titleTopScoresBodyEl = document.getElementById('title-top-scores-body');
 const btnOpenHighscores = document.getElementById('btn-open-highscores');
 const screenHighscores = document.getElementById('screen-highscores');
 const highscoresTableBody = document.getElementById('highscores-table-body');
@@ -559,30 +560,30 @@ function speedUnitLabel() {
 }
 
 function renderTitleTopScores() {
-  if (!titleTopScoresListEl) return;
+  if (!titleTopScoresBodyEl) return;
   const rows = [];
   for (let i = 0; i < 3; i++) {
     const entry = highScores[i];
     const rank = i + 1;
     if (entry) {
       rows.push(
-        `<li class="title-top-score-row rank-${rank}">` +
-          `<span class="title-top-score-rank">#${rank}</span>` +
-          `<span class="title-top-score-initials">${entry.initials}</span>` +
-          `<span class="title-top-score-val">${String(entry.score).padStart(8, '0')}</span>` +
-        `</li>`
+        `<tr class="rank-${rank}">` +
+          `<td>${rank}</td>` +
+          `<td class="hs-col-initials">${entry.initials}</td>` +
+          `<td class="hs-col-score">${String(entry.score).padStart(8, '0')}</td>` +
+        `</tr>`
       );
     } else {
       rows.push(
-        `<li class="title-top-score-row rank-${rank} is-empty">` +
-          `<span class="title-top-score-rank">#${rank}</span>` +
-          `<span class="title-top-score-initials">---</span>` +
-          `<span class="title-top-score-val">00000000</span>` +
-        `</li>`
+        `<tr class="rank-${rank} is-empty">` +
+          `<td>${rank}</td>` +
+          `<td class="hs-col-initials">---</td>` +
+          `<td class="hs-col-score">00000000</td>` +
+        `</tr>`
       );
     }
   }
-  titleTopScoresListEl.innerHTML = rows.join('');
+  titleTopScoresBodyEl.innerHTML = rows.join('');
 }
 
 let f1LightsTimeout = null;
@@ -1562,6 +1563,11 @@ btnHudBoost.addEventListener('click', (e) => {
   e.stopPropagation();
   triggerPlayerBoost();
 });
+
+// Tapping inside the Top 3 High Scores panel shouldn't accidentally enter the Garage
+if (titleTopScoresPanelEl) {
+  titleTopScoresPanelEl.addEventListener('click', (e) => e.stopPropagation());
+}
 
 // Tapping anywhere on the open-sky Title Screen enters the Car Selection garage!
 screenTitle.addEventListener('click', openGarageFromTitle);
