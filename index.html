@@ -154,25 +154,89 @@
       </div>
     </section>
 
-    <!-- GTA V-STYLE INTERACTIVE RADIO WHEEL OVERLAY -->
-    <section id="radio-wheel-overlay" class="radio-wheel-overlay hidden" role="dialog" aria-modal="true" aria-label="Car Radio Wheel">
-      <div class="radio-wheel-stage">
-        <div id="radio-wheel-ring" class="radio-wheel-ring" role="radiogroup" aria-label="Radio Stations"></div>
-        <div class="radio-wheel-hub">
-          <span id="wheel-icon" class="wheel-hub-icon" aria-hidden="true">🌴</span>
-          <span id="wheel-freq" class="wheel-hub-freq">88.6 FM</span>
-          <span id="wheel-station" class="wheel-hub-station">COASTAL BREEZE</span>
-          <span id="wheel-genre" class="wheel-hub-genre">CITY-POP • FUSION</span>
-          <span id="wheel-track" class="wheel-hub-track">South Beach Horizon</span>
-          <span id="wheel-artist" class="wheel-hub-artist">The Palms</span>
-          <label class="wheel-vol-row">
-            <span>VOL</span>
-            <input id="wheel-music-vol" type="range" min="0" max="100" value="65" aria-label="Radio Volume">
-          </label>
-          <div class="wheel-hub-actions">
-            <button id="btn-wheel-engine" class="wheel-engine-btn active" type="button" aria-pressed="true" title="Toggle Engine Audio (E)">🔊 ENG: ON</button>
-            <button id="btn-wheel-close" class="wheel-close-btn" type="button">DONE</button>
+    <!-- CLASSIC 80s/90s IN-GAME CAR STEREO OVERLAY (Same FM-860 Head Unit as Garage!) -->
+    <section id="radio-wheel-overlay" class="radio-wheel-overlay hidden" role="dialog" aria-modal="true" aria-label="Car Stereo Head Unit">
+      <div class="radio-deck-modal">
+        <div id="ingame-retro-stereo" class="retro-stereo retro-stereo-modal" aria-label="In-Race Car Stereo">
+          <div class="stereo-top-strip">
+            <span class="stereo-brand">MIATA AUDIO <span class="stereo-model">FM-860 STEREO</span></span>
+            <div class="stereo-modal-actions">
+              <button id="btn-wheel-engine" class="wheel-engine-btn active" type="button" aria-pressed="true" title="Toggle Engine Audio (E)">🔊 ENG: ON</button>
+              <button id="btn-wheel-close" class="wheel-close-btn" type="button">DONE ✕</button>
+            </div>
           </div>
+
+          <div class="stereo-deck-row">
+            <div class="stereo-left-ctrl">
+              <button data-stereo="power" class="stereo-pwr-btn on" type="button" aria-pressed="true" title="Radio Power ON / OFF">
+                <span class="stereo-led" aria-hidden="true"></span>
+                <span>PWR</span>
+              </button>
+              <label class="stereo-knob-wrap" title="Radio Volume">
+                <span class="stereo-knob" data-stereo="knob" aria-hidden="true">
+                  <span class="stereo-knob-cap">
+                    <span class="stereo-knob-pip"></span>
+                  </span>
+                </span>
+                <input data-stereo="vol" class="stereo-vol-input" type="range" min="0" max="100" value="65" aria-label="In-game radio volume">
+                <span class="stereo-knob-lbl">VOL</span>
+              </label>
+            </div>
+
+            <div class="stereo-vfd">
+              <div class="stereo-vfd-top">
+                <div class="stereo-vfd-flags">
+                  <span data-stereo="flag-fm" class="vfd-flag lit">FM1</span>
+                  <span data-stereo="flag-st" class="vfd-flag lit">● STEREO</span>
+                  <span data-stereo="flag-ch" class="vfd-flag">CH 1</span>
+                </div>
+                <div class="stereo-vfd-freq-wrap">
+                  <span data-stereo="freq" class="stereo-vfd-freq">86.0</span>
+                  <span data-stereo="unit" class="stereo-vfd-unit">MHz</span>
+                </div>
+                <div class="stereo-eq" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+
+              <div class="stereo-vfd-info">
+                <span data-stereo="station" class="stereo-vfd-station">ARCADE '86</span>
+                <span data-stereo="track" class="stereo-vfd-track">♫ Sunny Coast Shower — Miata Run Sound Team</span>
+              </div>
+
+              <div class="stereo-dial-scale" aria-hidden="true">
+                <div class="stereo-dial-ticks">
+                  <span>86</span><span>90</span><span>94</span><span>98</span><span>102</span><span>106</span>
+                </div>
+                <div class="stereo-dial-track">
+                  <div data-stereo="needle" class="stereo-tuner-needle"></div>
+                </div>
+              </div>
+            </div>
+
+            <button data-stereo="cassette" class="stereo-cassette-btn" type="button" title="Cassette Deck — Tap to skip to next song" aria-label="Skip to next song on current station">
+              <span class="cassette-flap" aria-hidden="true">
+                <span class="cassette-reel"></span>
+                <span class="cassette-slit"></span>
+                <span class="cassette-reel"></span>
+              </span>
+              <span class="cassette-meta">
+                <span class="cassette-tag">CrO2 • AUTO-REV</span>
+                <span class="cassette-skip">NEXT ⏭</span>
+              </span>
+            </button>
+
+            <div class="stereo-seek-ctrl">
+              <span class="stereo-seek-lbl">SEEK</span>
+              <div class="stereo-seek-rocker">
+                <button data-stereo="prev" class="stereo-seek-btn" type="button" aria-label="Previous radio station">◀</button>
+                <button data-stereo="next" class="stereo-seek-btn" type="button" aria-label="Next radio station">▶</button>
+              </div>
+              <span class="stereo-seek-lbl">TUNE</span>
+            </div>
+          </div>
+
+          <div data-stereo="presets" class="stereo-presets" role="radiogroup" aria-label="In-Game Radio Station Presets"></div>
         </div>
       </div>
     </section>
@@ -270,7 +334,6 @@
         </button>
 
         <div class="title-open-meta">
-          <span class="title-lineup">MAZDA • FERRARI • PORSCHE • LAMBORGHINI • BMW • LOTUS</span>
           <span id="title-highscore" class="hs-chip-open">BEST SCORE: 00000000</span>
         </div>
       </div>
@@ -281,11 +344,8 @@
       <div class="select-panel">
         <header class="select-header">
           <button id="btn-select-back" class="mini-btn" type="button" aria-label="Back to Title">◀ BACK</button>
-          <div class="select-title-wrap">
-            <h2 class="select-title">CHOOSE YOUR RIDE</h2>
-            <span class="select-sub">1986–1990 ARCADE ICONS</span>
-          </div>
-          <div class="select-header-spacer"></div>
+          <h2 class="select-title">CHOOSE YOUR RIDE</h2>
+          <span id="car-carousel-counter" class="carousel-counter" aria-hidden="true">1 / 8</span>
         </header>
 
         <!-- Responsive Car Carousel -->
@@ -294,10 +354,6 @@
             <button id="btn-car-prev" class="carousel-nav-btn" type="button" aria-label="Previous supercar">◀</button>
             <div id="car-tabs" class="car-tabs" role="tablist" aria-label="Supercar Models"></div>
             <button id="btn-car-next" class="carousel-nav-btn" type="button" aria-label="Next supercar">▶</button>
-          </div>
-          <div class="car-carousel-meta">
-            <nav id="car-carousel-markers" class="carousel-markers" aria-label="Choose a supercar"></nav>
-            <span id="car-carousel-counter" class="carousel-counter" aria-hidden="true">1 / 8</span>
           </div>
           <p id="car-carousel-status" class="visually-hidden" role="status" aria-live="polite"></p>
         </div>
@@ -317,18 +373,17 @@
               <h3 id="car-name" class="car-name">MAZDA MX-5 MIATA (NA)</h3>
             </div>
             <p id="car-engine-spec" class="car-engine-spec">1.6L DOHC Inline-4 • 116 HP • Front-Engine RWD</p>
-            <p id="car-blurb" class="car-blurb">Pure open-top roadster joy. Featherweight 50/50 balance, iconic oval taillights, and effortless momentum through every coastal bend.</p>
 
             <div class="stat-bars">
               <div class="stat-row">
-                <span class="stat-lbl">TOP SPEED</span>
+                <span class="stat-lbl">SPEED</span>
                 <div class="stat-track"><div id="stat-speed" class="stat-fill"></div></div>
                 <span id="stat-speed-val" class="stat-num">215</span>
               </div>
               <div class="stat-row">
                 <span class="stat-lbl">ACCEL</span>
                 <div class="stat-track"><div id="stat-accel" class="stat-fill"></div></div>
-                <span id="stat-accel-val" class="stat-num">82</span>
+                <span id="stat-accel-val" class="stat-num">72</span>
               </div>
               <div class="stat-row">
                 <span class="stat-lbl">HANDLING</span>
@@ -344,57 +399,162 @@
           </div>
         </div>
 
-        <div class="radio-tuner">
-          <div class="radio-tuner-head">
-            <span class="radio-icon" aria-hidden="true">📻</span>
-            <span class="radio-title">CAR RADIO — 6 GENRE STATIONS</span>
-            <span id="garage-now-playing" class="radio-tuner-np">♫ Sunny Coast Shower — Miata Run Sound Team</span>
+        <!-- Classic 80s/90s Car Stereo Head Unit -->
+        <div id="retro-stereo" class="retro-stereo" aria-label="Car Stereo Head Unit">
+          <div class="stereo-top-strip">
+            <span class="stereo-brand">MIATA AUDIO <span class="stereo-model">FM-860 STEREO</span></span>
+            <span class="stereo-badges" aria-hidden="true">
+              <span class="stereo-badge-tag">DOLBY B-C</span>
+              <span class="stereo-badge-tag">AUTO-REV</span>
+            </span>
           </div>
-          <div id="radio-options" class="radio-options" role="radiogroup" aria-label="Radio Station"></div>
+
+          <div class="stereo-deck-row">
+            <!-- Left: Power + Rotary Volume Knob -->
+            <div class="stereo-left-ctrl">
+              <button id="btn-stereo-power" data-stereo="power" class="stereo-pwr-btn on" type="button" aria-pressed="true" title="Radio Power ON / OFF">
+                <span class="stereo-led" aria-hidden="true"></span>
+                <span>PWR</span>
+              </button>
+              <label class="stereo-knob-wrap" for="stereo-vol-slider" title="Radio Volume">
+                <span class="stereo-knob" id="stereo-vol-knob" data-stereo="knob" aria-hidden="true">
+                  <span class="stereo-knob-cap">
+                    <span class="stereo-knob-pip"></span>
+                  </span>
+                </span>
+                <input id="stereo-vol-slider" data-stereo="vol" class="stereo-vol-input" type="range" min="0" max="100" value="65" aria-label="Radio volume">
+                <span class="stereo-knob-lbl">VOL</span>
+              </label>
+            </div>
+
+            <!-- Center: Recessed Glowing VFD Display + Analog FM Tuning Bar -->
+            <div class="stereo-vfd">
+              <div class="stereo-vfd-top">
+                <div class="stereo-vfd-flags">
+                  <span id="stereo-flag-fm" data-stereo="flag-fm" class="vfd-flag lit">FM1</span>
+                  <span id="stereo-flag-st" data-stereo="flag-st" class="vfd-flag lit">● STEREO</span>
+                  <span id="stereo-flag-ch" data-stereo="flag-ch" class="vfd-flag">CH 1</span>
+                </div>
+                <div class="stereo-vfd-freq-wrap">
+                  <span id="stereo-vfd-freq" data-stereo="freq" class="stereo-vfd-freq">86.0</span>
+                  <span id="stereo-vfd-unit" data-stereo="unit" class="stereo-vfd-unit">MHz</span>
+                </div>
+                <div id="stereo-eq" class="stereo-eq" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+
+              <div class="stereo-vfd-info">
+                <span id="stereo-vfd-station" data-stereo="station" class="stereo-vfd-station">ARCADE '86</span>
+                <span id="garage-now-playing" data-stereo="track" class="stereo-vfd-track">♫ Sunny Coast Shower — Miata Run Sound Team</span>
+              </div>
+
+              <div class="stereo-dial-scale" aria-hidden="true">
+                <div class="stereo-dial-ticks">
+                  <span>86</span><span>90</span><span>94</span><span>98</span><span>102</span><span>106</span>
+                </div>
+                <div class="stereo-dial-track">
+                  <div id="stereo-tuner-needle" data-stereo="needle" class="stereo-tuner-needle"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recessed 80s Cassette Tape Slot (tap to skip song on current station!) -->
+            <button data-stereo="cassette" class="stereo-cassette-btn" type="button" title="Cassette Deck — Tap to skip to next song" aria-label="Skip to next song on current station">
+              <span class="cassette-flap" aria-hidden="true">
+                <span class="cassette-reel"></span>
+                <span class="cassette-slit"></span>
+                <span class="cassette-reel"></span>
+              </span>
+              <span class="cassette-meta">
+                <span class="cassette-tag">CrO2 • AUTO-REV</span>
+                <span class="cassette-skip">NEXT ⏭</span>
+              </span>
+            </button>
+
+            <!-- Right: Classic SEEK / TUNE Rocker -->
+            <div class="stereo-seek-ctrl">
+              <span class="stereo-seek-lbl">SEEK</span>
+              <div class="stereo-seek-rocker">
+                <button id="btn-stereo-prev" data-stereo="prev" class="stereo-seek-btn" type="button" aria-label="Previous radio station">◀</button>
+                <button id="btn-stereo-next" data-stereo="next" class="stereo-seek-btn" type="button" aria-label="Next radio station">▶</button>
+              </div>
+              <span class="stereo-seek-lbl">TUNE</span>
+            </div>
+          </div>
+
+          <!-- Bottom: Classic Tactile 1-6 Preset Push-Buttons -->
+          <div id="radio-options" data-stereo="presets" class="stereo-presets" role="radiogroup" aria-label="Radio Station Presets"></div>
         </div>
 
-        <div id="select-tilt-bar" class="tilt-settings-bar hidden" aria-label="Tilt Steering Calibration">
-          <div class="tilt-bar-left">
-            <span class="tilt-bar-title">TILT SENS</span>
-            <input id="select-tilt-sens" class="tilt-slider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" aria-label="Tilt steering sensitivity">
-            <span id="select-tilt-sens-val" class="tilt-sens-val">1.0×</span>
-          </div>
-          <button id="btn-select-recenter" class="mini-btn tilt-recenter-btn" type="button">◎ RE-CENTER</button>
-        </div>
-        <p id="select-tilt-notice" class="tilt-notice hidden" role="status" aria-live="polite"></p>
-
-        <footer class="select-footer">
-          <div class="select-prefs">
-            <label class="autogas-check">
-              <input type="checkbox" id="chk-engine-audio" switch checked>
-              <span>ENGINE</span>
-            </label>
-            <label class="autogas-check">
-              <input type="checkbox" id="chk-autogas" switch>
-              <span>AUTO-GAS</span>
-            </label>
-            <div class="unit-switch" role="group" aria-label="Mobile Steering Mode">
-              <button id="btn-steer-pad" class="unit-pill active" type="button" aria-pressed="true">PAD</button>
-              <button id="btn-steer-tilt" class="unit-pill" type="button" aria-pressed="false">TILT</button>
-            </div>
-            <label class="autogas-check haptics-check">
-              <input type="checkbox" id="chk-haptics" switch>
-              <span>HAPTICS</span>
-            </label>
-            <div class="unit-switch" role="group" aria-label="Timer Difficulty">
-              <button id="btn-diff-easy" class="unit-pill" type="button" aria-pressed="false">EASY</button>
-              <button id="btn-diff-medium" class="unit-pill active" type="button" aria-pressed="true">MED</button>
-              <button id="btn-diff-hard" class="unit-pill" type="button" aria-pressed="false">HARD</button>
-            </div>
-            <div class="unit-switch" role="group" aria-label="Speed Units">
-              <button id="btn-unit-kmh" class="unit-pill active" type="button">KM/H</button>
-              <button id="btn-unit-mph" class="unit-pill" type="button">MPH</button>
-            </div>
-          </div>
-          <button id="btn-launch-race" class="arcade-btn arcade-btn-primary" type="button">
+        <!-- Primary Launch CTA — Right Above the Fold! -->
+        <div class="select-cta-wrap">
+          <button id="btn-launch-race" class="arcade-btn arcade-btn-primary select-launch-btn" type="button">
             HIT THE HIGHWAY ▶
           </button>
-        </footer>
+        </div>
+
+        <!-- Setup Row: Dedicated DIFFICULTY + Clean DRIVE OPTIONS -->
+        <div class="select-setup-grid">
+          <section class="setup-card difficulty-card" aria-label="Timer Difficulty">
+            <div class="setup-card-head">
+              <span class="setup-card-title diff-title">⏱ DIFFICULTY</span>
+              <span id="diff-desc" class="setup-card-sub">42s start • Classic</span>
+            </div>
+            <div class="diff-btn-grid" role="group" aria-label="Timer Difficulty">
+              <button id="btn-diff-easy" class="diff-pill" type="button" aria-pressed="false">
+                <span class="diff-pill-name">EASY</span>
+                <span class="diff-pill-time">50s</span>
+              </button>
+              <button id="btn-diff-medium" class="diff-pill active" type="button" aria-pressed="true">
+                <span class="diff-pill-name">MED</span>
+                <span class="diff-pill-time">42s</span>
+              </button>
+              <button id="btn-diff-hard" class="diff-pill" type="button" aria-pressed="false">
+                <span class="diff-pill-name">HARD</span>
+                <span class="diff-pill-time">36s</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="setup-card options-card" aria-label="Drive Options">
+            <div class="setup-card-head">
+              <span class="setup-card-title opts-title">⚙ DRIVE OPTIONS</span>
+              <span class="setup-card-sub">Controls &amp; Audio</span>
+            </div>
+            <div class="select-prefs">
+              <label class="autogas-check opt-chip">
+                <input type="checkbox" id="chk-engine-audio" switch checked>
+                <span>ENGINE</span>
+              </label>
+              <label class="autogas-check opt-chip">
+                <input type="checkbox" id="chk-autogas" switch>
+                <span>AUTO-GAS</span>
+              </label>
+              <label class="autogas-check haptics-check opt-chip">
+                <input type="checkbox" id="chk-haptics" switch>
+                <span>HAPTICS</span>
+              </label>
+              <div class="unit-switch" role="group" aria-label="Mobile Steering Mode">
+                <button id="btn-steer-pad" class="unit-pill active" type="button" aria-pressed="true">PAD</button>
+                <button id="btn-steer-tilt" class="unit-pill" type="button" aria-pressed="false">TILT</button>
+              </div>
+              <div class="unit-switch" role="group" aria-label="Speed Units">
+                <button id="btn-unit-kmh" class="unit-pill active" type="button">KM/H</button>
+                <button id="btn-unit-mph" class="unit-pill" type="button">MPH</button>
+              </div>
+            </div>
+            <div id="select-tilt-bar" class="tilt-settings-bar tilt-settings-compact hidden" aria-label="Tilt Steering Calibration">
+              <div class="tilt-bar-left">
+                <span class="tilt-bar-title">TILT SENS</span>
+                <input id="select-tilt-sens" class="tilt-slider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" aria-label="Tilt steering sensitivity">
+                <span id="select-tilt-sens-val" class="tilt-sens-val">1.0×</span>
+              </div>
+              <button id="btn-select-recenter" class="mini-btn tilt-recenter-btn" type="button">◎ RE-CENTER</button>
+            </div>
+            <p id="select-tilt-notice" class="tilt-notice hidden" role="status" aria-live="polite"></p>
+          </section>
+        </div>
       </div>
     </section>
 
