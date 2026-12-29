@@ -1375,17 +1375,6 @@ body {
   color: var(--gold);
 }
 
-.title-hs-table thead th {
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: rgba(255, 224, 71, 0.72);
-  text-align: left;
-  padding: 0 4px 4px;
-  border-bottom: 1px solid rgba(255, 224, 71, 0.3);
-}
-
-.title-hs-table th.hs-col-score,
 .title-hs-table td.hs-col-score {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1396,6 +1385,10 @@ body {
   color: var(--gold);
   text-align: left;
   border-bottom: 1px solid rgba(255, 224, 71, 0.14);
+}
+
+.title-hs-table tbody tr:first-child td {
+  padding-top: 0;
 }
 
 .title-hs-table tbody tr:last-child td {
@@ -3599,11 +3592,6 @@ body {
 
   .title-hs-table {
     font-size: 10px;
-  }
-
-  .title-hs-table thead th {
-    font-size: 8px;
-    padding-bottom: 2px;
   }
 
   .title-hs-table tbody td {
