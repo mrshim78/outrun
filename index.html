@@ -90,6 +90,11 @@
                   <span></span><span></span><span></span><span></span><span></span>
                 </div>
                 <div class="hud-sub-meters">
+                  <button id="btn-hud-boost" class="hud-boost-btn" type="button" disabled title="Trigger Nitro Boost (B or Shift)" aria-label="Nitro Boost 0 of 2">
+                    <span class="hud-boost-icon" aria-hidden="true">⚡</span>
+                    <span id="hud-boost-label" class="hud-boost-label">BOOST 0/2</span>
+                    <span class="hud-boost-bar"><span id="hud-boost-fill" class="hud-boost-fill"></span></span>
+                  </button>
                   <div id="hud-draft-wrap" class="hud-draft-wrap hidden" aria-label="Slipstream Draft Meter">
                     <span id="hud-draft-lbl" class="hud-draft-lbl">DRAFT</span>
                     <div class="hud-draft-track"><div id="hud-draft-fill" class="hud-draft-fill"></div></div>
@@ -251,33 +256,58 @@
 
     <!-- TOUCH CONTROLS (Mobile / Tablet) -->
     <section id="touch-controls" class="touch-controls hidden" aria-label="Touch Driving Controls">
-      <div id="touch-steer-pad" class="touch-steer-pad" role="group" aria-label="Steering Pad">
-        <div class="steer-arrow steer-left" id="steer-ind-left">◀</div>
-        <div class="steer-track">
-          <div class="steer-knob" id="steer-knob"></div>
+      <div class="touch-left-zone">
+        <!-- Side-mounted Left Steering Button (shown in L/R mode) -->
+        <button id="touch-steer-left" class="steer-side-btn hidden" type="button" aria-label="Steer Left">
+          <span class="steer-side-arrow" aria-hidden="true">◀</span>
+          <span class="steer-side-lbl">LEFT</span>
+        </button>
+
+        <div id="touch-steer-pad" class="touch-steer-pad" role="group" aria-label="Steering Pad">
+          <div class="steer-arrow steer-left" id="steer-ind-left">◀</div>
+          <div class="steer-track">
+            <div class="steer-knob" id="steer-knob"></div>
+          </div>
+          <div class="steer-arrow steer-right" id="steer-ind-right">▶</div>
+          <span class="steer-hint">SLIDE OR TAP</span>
         </div>
-        <div class="steer-arrow steer-right" id="steer-ind-right">▶</div>
-        <span class="steer-hint">SLIDE OR TAP</span>
+
+        <!-- Live Tilt Steering Indicator + Tap-to-Recenter (shown when Tilt mode is active) -->
+        <button id="touch-tilt-hud" class="touch-tilt-hud hidden" type="button" aria-label="Tilt steering active, tap to re-center">
+          <span class="tilt-badge">TILT STEER</span>
+          <div class="tilt-meter" aria-hidden="true">
+            <div class="tilt-center-tick"></div>
+            <div id="tilt-indicator-dot" class="tilt-dot"></div>
+          </div>
+          <span class="tilt-hint">TAP TO RE-CENTER</span>
+        </button>
       </div>
 
-      <!-- Live Tilt Steering Indicator + Tap-to-Recenter (shown when Tilt mode is active) -->
-      <button id="touch-tilt-hud" class="touch-tilt-hud hidden" type="button" aria-label="Tilt steering active, tap to re-center">
-        <span class="tilt-badge">TILT STEER</span>
-        <div class="tilt-meter" aria-hidden="true">
-          <div class="tilt-center-tick"></div>
-          <div id="tilt-indicator-dot" class="tilt-dot"></div>
-        </div>
-        <span class="tilt-hint">TAP TO RE-CENTER</span>
-      </button>
-
-      <div class="touch-pedals">
-        <button id="touch-brake" class="pedal-btn pedal-brake" type="button" aria-label="Brake and Drift">
-          <span class="pedal-title">BRAKE</span>
-          <span class="pedal-sub">DRIFT</span>
+      <!-- On-Demand Nitro Boost Trigger (lit when charge held) -->
+      <div class="touch-center-zone">
+        <button id="touch-boost" class="touch-boost-btn" type="button" disabled aria-label="Nitro Boost 0 of 2">
+          <span class="boost-icon" aria-hidden="true">⚡</span>
+          <span class="boost-title">BOOST</span>
+          <span id="touch-boost-count" class="boost-count">0/2</span>
         </button>
-        <button id="touch-gas" class="pedal-btn pedal-gas" type="button" aria-label="Accelerate">
-          <span class="pedal-title">GAS</span>
-          <span class="pedal-sub" id="touch-gas-sub">HOLD</span>
+      </div>
+
+      <div class="touch-right-zone">
+        <div class="touch-pedals">
+          <button id="touch-brake" class="pedal-btn pedal-brake" type="button" aria-label="Brake and Drift">
+            <span class="pedal-title">BRAKE</span>
+            <span class="pedal-sub">DRIFT</span>
+          </button>
+          <button id="touch-gas" class="pedal-btn pedal-gas" type="button" aria-label="Accelerate">
+            <span class="pedal-title">GAS</span>
+            <span class="pedal-sub" id="touch-gas-sub">HOLD</span>
+          </button>
+        </div>
+
+        <!-- Side-mounted Right Steering Button (shown in L/R mode) -->
+        <button id="touch-steer-right" class="steer-side-btn hidden" type="button" aria-label="Steer Right">
+          <span class="steer-side-lbl">RIGHT</span>
+          <span class="steer-side-arrow" aria-hidden="true">▶</span>
         </button>
       </div>
     </section>
@@ -343,6 +373,7 @@
 
         <div class="title-open-meta">
           <span id="title-highscore" class="hs-chip-open">BEST SCORE: 00000000</span>
+          <button id="btn-open-highscores" class="hs-board-btn" type="button">🏆 HIGH SCORES</button>
         </div>
       </div>
     </section>
@@ -544,6 +575,7 @@
                 <span>HAPTICS</span>
               </label>
               <div class="unit-switch" role="group" aria-label="Mobile Steering Mode">
+                <button id="btn-steer-buttons" class="unit-pill" type="button" aria-pressed="false">L/R</button>
                 <button id="btn-steer-pad" class="unit-pill active" type="button" aria-pressed="true">PAD</button>
                 <button id="btn-steer-tilt" class="unit-pill" type="button" aria-pressed="false">TILT</button>
               </div>
@@ -582,6 +614,7 @@
           <div class="modal-setting-row">
             <span class="modal-setting-lbl">STEER</span>
             <div class="unit-switch" role="group" aria-label="Steering Mode">
+              <button id="btn-pause-steer-buttons" class="unit-pill" type="button" aria-pressed="false">L/R</button>
               <button id="btn-pause-steer-pad" class="unit-pill active" type="button" aria-pressed="true">PAD</button>
               <button id="btn-pause-steer-tilt" class="unit-pill" type="button" aria-pressed="false">TILT</button>
             </div>
@@ -658,10 +691,72 @@
           </div>
         </div>
 
+        <div id="finish-initials-box" class="finish-initials-box hidden" aria-label="Enter 3-letter high score initials">
+          <p class="initials-heading">★ NEW TOP 10 SCORE! ENTER INITIALS</p>
+          <div class="initials-entry-row">
+            <div class="initials-slots" role="group" aria-label="3-letter initials">
+              <div class="initials-slot active" data-slot="0">
+                <button type="button" class="initials-arrow" data-slot="0" data-dir="1" aria-label="Previous letter for initial 1">▲</button>
+                <span class="initials-char">A</span>
+                <button type="button" class="initials-arrow" data-slot="0" data-dir="-1" aria-label="Next letter for initial 1">▼</button>
+              </div>
+              <div class="initials-slot" data-slot="1">
+                <button type="button" class="initials-arrow" data-slot="1" data-dir="1" aria-label="Previous letter for initial 2">▲</button>
+                <span class="initials-char">A</span>
+                <button type="button" class="initials-arrow" data-slot="1" data-dir="-1" aria-label="Next letter for initial 2">▼</button>
+              </div>
+              <div class="initials-slot" data-slot="2">
+                <button type="button" class="initials-arrow" data-slot="2" data-dir="1" aria-label="Previous letter for initial 3">▲</button>
+                <span class="initials-char">A</span>
+                <button type="button" class="initials-arrow" data-slot="2" data-dir="-1" aria-label="Next letter for initial 3">▼</button>
+              </div>
+            </div>
+            <button id="btn-save-initials" class="arcade-btn arcade-btn-primary initials-save-btn" type="button">SAVE</button>
+          </div>
+          <p class="initials-hint">Type A–Z or use ▲/▼ arrows • Enter to save</p>
+        </div>
+
+        <div id="finish-leaderboard-wrap" class="finish-leaderboard-wrap hidden" aria-label="Top 10 High Scores">
+          <h3 class="hs-subhead">TOP 10 HIGH SCORES</h3>
+          <table class="highscores-table highscores-table-compact">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>INITIALS</th>
+                <th class="hs-col-score">SCORE</th>
+              </tr>
+            </thead>
+            <tbody id="finish-highscores-body"></tbody>
+          </table>
+        </div>
+
         <div class="modal-actions finish-actions-row">
           <button id="btn-race-again" class="arcade-btn arcade-btn-primary" type="button">RACE AGAIN</button>
           <button id="btn-finish-garage" class="arcade-btn arcade-btn-secondary" type="button">SWITCH CAR</button>
           <button id="btn-finish-home" class="arcade-btn arcade-btn-ghost finish-home-btn" type="button">HOME / TITLE SCREEN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STANDALONE HIGH SCORES BOARD OVERLAY -->
+    <section id="screen-highscores" class="overlay-screen screen-modal hidden" role="dialog" aria-modal="true" aria-label="High Scores">
+      <div class="modal-card highscores-card">
+        <h2 class="modal-title finish-title-gold">🏆 HIGH SCORES</h2>
+        <div class="highscores-table-wrap">
+          <table class="highscores-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>INITIALS</th>
+                <th class="hs-col-score">SCORE</th>
+              </tr>
+            </thead>
+            <tbody id="highscores-table-body"></tbody>
+          </table>
+          <p id="highscores-empty" class="highscores-empty hidden">No scores recorded yet. Hit the highway to claim #1!</p>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-highscores-close" class="arcade-btn arcade-btn-secondary" type="button">CLOSE</button>
         </div>
       </div>
     </section>

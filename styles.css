@@ -348,7 +348,84 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 14px;
+  min-height: 18px;
+}
+
+/* Collectible Nitro Boost HUD Trigger (#27) */
+.hud-boost-btn {
+  pointer-events: auto;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(10, 18, 44, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.55);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.hud-boost-btn:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.hud-boost-btn.ready {
+  opacity: 1;
+  color: var(--gold);
+  border-color: var(--cyan);
+  background: rgba(12, 34, 62, 0.92);
+  box-shadow: 0 0 12px rgba(59, 240, 255, 0.65);
+  animation: boost-pulse 0.85s ease-in-out infinite alternate;
+}
+
+.hud-boost-btn.boosting {
+  opacity: 1;
+  color: #0b1026;
+  border-color: var(--gold);
+  background: linear-gradient(90deg, var(--gold), #ff8c37);
+  box-shadow: 0 0 18px rgba(255, 196, 46, 0.85);
+}
+
+.hud-boost-btn:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.hud-boost-icon {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.hud-boost-bar {
+  display: none;
+  width: 34px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(11, 16, 38, 0.45);
+  overflow: hidden;
+}
+
+.hud-boost-btn.boosting .hud-boost-bar {
+  display: inline-block;
+}
+
+.hud-boost-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #ff3b9a, #ffffff);
+  border-radius: 999px;
+}
+
+@keyframes boost-pulse {
+  from { transform: scale(1); box-shadow: 0 0 8px rgba(59, 240, 255, 0.5); }
+  to { transform: scale(1.05); box-shadow: 0 0 16px rgba(255, 224, 71, 0.8); }
 }
 
 .hud-draft-wrap {
@@ -799,8 +876,190 @@ body {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   pointer-events: none;
+}
+
+.touch-left-zone,
+.touch-right-zone {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.touch-center-zone {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* Side-mounted Left/Right Mobile Steering Buttons (#51) */
+.steer-side-btn {
+  pointer-events: auto;
+  appearance: none;
+  min-width: 108px;
+  height: 78px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: rgba(12, 16, 42, 0.62);
+  border: 2px solid rgba(59, 240, 255, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #eef6ff;
+  font-family: var(--font-display);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  transition: transform 0.06s ease, background 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease;
+}
+
+.steer-side-arrow {
+  font-size: 24px;
+  color: var(--cyan);
+  line-height: 1;
+}
+
+.steer-side-lbl {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+.steer-side-btn.pressed {
+  transform: scale(0.94);
+  background: rgba(24, 68, 108, 0.88);
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgba(59, 240, 255, 0.78);
+}
+
+/* Tactile Mobile Nitro Boost Button (#27) */
+.touch-boost-btn {
+  pointer-events: auto;
+  appearance: none;
+  min-width: 68px;
+  height: 68px;
+  padding: 6px 8px;
+  border-radius: 50%;
+  background: rgba(12, 16, 42, 0.56);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba(255, 255, 255, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.touch-boost-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.touch-boost-btn.ready {
+  opacity: 1;
+  color: var(--gold);
+  border-color: var(--cyan);
+  background: radial-gradient(circle at 35% 30%, rgba(59, 240, 255, 0.38), rgba(14, 24, 62, 0.92));
+  box-shadow: 0 0 18px rgba(59, 240, 255, 0.72);
+  animation: boost-pulse 0.85s ease-in-out infinite alternate;
+}
+
+.touch-boost-btn.boosting {
+  opacity: 1;
+  color: #0b1026;
+  border-color: #ffffff;
+  background: radial-gradient(circle at 35% 30%, #fff48f, #ff8c37 65%, #ff3b9a);
+  box-shadow: 0 0 24px rgba(255, 196, 46, 0.95);
+}
+
+.touch-boost-btn:not(:disabled):active {
+  transform: scale(0.92);
+}
+
+.boost-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.boost-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+.boost-count {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  opacity: 0.9;
+}
+
+/* Ergonomic Side-Mounted L/R Mode Layout:
+   Left Edge: BRAKE above LEFT ◀ | Right Edge: GAS above RIGHT ▶ | Center-Bottom: BOOST */
+.steer-mode-buttons .touch-controls {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "left center right";
+  align-items: end;
+}
+
+.steer-mode-buttons .touch-left-zone {
+  grid-area: left;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.steer-mode-buttons .touch-center-zone {
+  grid-area: center;
+  justify-content: center;
+  padding-bottom: 4px;
+}
+
+.steer-mode-buttons .touch-right-zone {
+  grid-area: right;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.steer-mode-buttons .touch-pedals {
+  display: contents;
+}
+
+.steer-mode-buttons #touch-brake {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 86px);
+  width: 108px;
+  height: 54px;
+  z-index: 19;
+}
+
+.steer-mode-buttons #touch-gas {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 86px);
+  width: 108px;
+  height: 58px;
+  z-index: 19;
+}
+
+.steer-mode-buttons #touch-steer-left,
+.steer-mode-buttons #touch-steer-right {
+  width: 108px;
+  height: 78px;
 }
 
 .touch-steer-pad {
@@ -1089,7 +1348,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .hs-chip-open {
@@ -1100,6 +1359,25 @@ body {
   letter-spacing: 0.12em;
   text-shadow: 0 2px 0 #0c1438, 1px 0 0 #0c1438, -1px 0 0 #0c1438;
 }
+
+.hs-board-btn {
+  appearance: none;
+  border: 2px solid rgba(255, 224, 71, 0.85);
+  border-radius: 999px;
+  padding: 5px 14px;
+  background: rgba(12, 20, 56, 0.82);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #0c1438, 0 6px 14px rgba(0, 0, 0, 0.4);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.hs-board-btn:hover { filter: brightness(1.12); }
+.hs-board-btn:active { transform: scale(0.95); }
 
 /* Arcade Buttons */
 .arcade-btn {
@@ -2653,6 +2931,201 @@ body {
 .finish-home-btn { grid-column: 1 / -1; }
 
 /* ==========================================================================
+   CLASSIC 3-LETTER INITIALS & TOP-10 HIGH SCORE BOARD (#7)
+   ========================================================================== */
+
+.highscores-card {
+  width: min(420px, 100%);
+}
+
+.highscores-table-wrap {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid rgba(59, 240, 255, 0.35);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin: 8px 0 14px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.highscores-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.highscores-table thead th {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  padding: 4px 6px 6px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.highscores-table th.hs-col-score,
+.highscores-table td.hs-col-score {
+  text-align: right;
+}
+
+.highscores-table tbody td {
+  padding: 6px 6px;
+  color: #eef6ff;
+  font-weight: 800;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.highscores-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.highscores-table tbody tr.rank-1 td:first-child { color: #ffd447; }
+.highscores-table tbody tr.rank-2 td:first-child { color: #cbd5e1; }
+.highscores-table tbody tr.rank-3 td:first-child { color: #f59e0b; }
+
+.highscores-table tbody tr.is-new {
+  background: rgba(255, 224, 71, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 71, 0.65);
+}
+
+.highscores-table tbody tr.is-new td {
+  color: var(--gold);
+}
+
+.hs-col-initials {
+  letter-spacing: 0.22em;
+}
+
+.highscores-table-compact {
+  font-size: 11.5px;
+}
+
+.highscores-table-compact tbody td {
+  padding: 4px 6px;
+}
+
+.highscores-empty {
+  margin: 12px 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.finish-initials-box {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 224, 71, 0.1);
+  border: 1.5px solid rgba(255, 224, 71, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.initials-heading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+
+.initials-entry-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.initials-slots {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.initials-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: rgba(12, 16, 42, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+}
+
+.initials-slot.active {
+  border-color: var(--cyan);
+  box-shadow: 0 0 12px rgba(59, 240, 255, 0.55);
+}
+
+.initials-arrow {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cyan);
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.initials-arrow:active {
+  transform: scale(0.86);
+}
+
+.initials-char {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1;
+  min-width: 24px;
+  text-align: center;
+}
+
+.initials-slot.active .initials-char {
+  color: var(--gold);
+}
+
+.initials-save-btn {
+  padding: 10px 18px;
+  font-size: 14px;
+}
+
+.initials-hint {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.finish-leaderboard-wrap {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(59, 240, 255, 0.3);
+  max-height: 185px;
+  overflow-y: auto;
+}
+
+.hs-subhead {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+/* ==========================================================================
    RESPONSIVE BREAKPOINTS (Mobile Portrait & Landscape)
    ========================================================================== */
 
@@ -2715,6 +3188,43 @@ body {
     align-items: flex-end;
     gap: 4px;
     z-index: 16;
+  }
+
+  .has-touch-controls.steer-mode-buttons .hud-speed-cluster {
+    top: calc(max(8px, env(safe-area-inset-top)) + 40px);
+    left: max(10px, env(safe-area-inset-left));
+    right: auto;
+    bottom: auto;
+    align-items: flex-start;
+  }
+
+  .has-touch-controls .hud-boost-btn {
+    display: none;
+  }
+
+  .steer-mode-buttons .touch-boost-btn {
+    width: 66px;
+    height: 66px;
+  }
+
+  .steer-mode-pad .touch-center-zone,
+  .steer-mode-tilt .touch-center-zone {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 100px);
+    z-index: 19;
+  }
+
+  .steer-mode-pad .touch-boost-btn,
+  .steer-mode-tilt .touch-boost-btn {
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+  }
+
+  .hud-boost-btn {
+    padding: 2px 5px;
+    font-size: 8.5px;
   }
 
   .hud-row-2 {
@@ -2982,6 +3492,39 @@ body {
   .pedal-gas {
     height: 70px;
     width: 74px;
+  }
+
+  .steer-mode-buttons #touch-steer-left,
+  .steer-mode-buttons #touch-steer-right {
+    width: 96px;
+    min-width: 96px;
+    height: 64px;
+  }
+
+  .steer-mode-buttons #touch-brake {
+    left: max(16px, env(safe-area-inset-left));
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px);
+    width: 96px;
+    height: 46px;
+  }
+
+  .steer-mode-buttons #touch-gas {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px);
+    width: 96px;
+    height: 50px;
+  }
+
+  .steer-mode-buttons .touch-center-zone {
+    justify-content: flex-start;
+    padding-left: 112px;
+    padding-bottom: 0;
+  }
+
+  .touch-boost-btn {
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
   }
 
   .screen-title-open {

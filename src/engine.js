@@ -26,6 +26,10 @@ const START_TIME_BY_DIFFICULTY = {
   medium: 42,
   hard: 36,
 };
+const MAX_BOOSTS_PER_RUN = 2;
+const BOOST_DURATION_SEC = 3.5;
+const BOOST_SPEED_BONUS_KMH = 42;
+const BOOST_ACCEL_MULT = 1.65;
 
 function parseHexColor(hex) {
   if (!hex || hex[0] !== '#' || (hex.length !== 7 && hex.length !== 4)) return null;
@@ -102,6 +106,10 @@ export class OutRunEngine {
     this.draftBoostTimer = 0;   // >0 active +20 km/h slipstream boost
     this.draftCooldown = 0;
     this.isDrafting = false;
+    this.boostCollected = 0;
+    this.boostCharges = 0;
+    this.boostActiveTimer = 0;
+    this.boostPickups = [];
     this.backfireTimer = 0;
     this.invulnTimer = 0;
     this.crashPauseTimer = 0;
@@ -167,6 +175,11 @@ export class OutRunEngine {
       draftCharge: 0,
       draftActive: false,
       isDrafting: false,
+      boostCharges: 0,
+      boostCollected: 0,
+      boostMax: MAX_BOOSTS_PER_RUN,
+      boostActive: false,
+      boostRatio: 0,
       rpm: 0.2,
       progress: 0,
       stageName: '',
@@ -234,6 +247,10 @@ export class OutRunEngine {
     this.draftBoostTimer = 0;
     this.draftCooldown = 0;
     this.isDrafting = false;
+    this.boostCollected = 0;
+    this.boostCharges = 0;
+    this.boostActiveTimer = 0;
+    this.boostPickups = [];
     this.backfireTimer = 0;
     this._loadStage('beach', false, { spawnTraffic: false });
     this.position = 0;
@@ -257,7 +274,6 @@ export class OutRunEngine {
     this.prevTheme = null;
     this.themeBlend = 1.0;
     this.tunnelDarkness = 0;
-    this._loadStage('beach', false);
 
     this.position = 0;
     this.playerX = 0;
@@ -270,6 +286,10 @@ export class OutRunEngine {
     this.draftBoostTimer = 0;
     this.draftCooldown = 0;
     this.isDrafting = false;
+    this.boostCollected = 0;
+    this.boostCharges = 0;
+    this.boostActiveTimer = 0;
+    this.boostPickups = [];
     this.backfireTimer = 0;
     this.invulnTimer = 0;
     this.crashPauseTimer = 0;
@@ -285,6 +305,7 @@ export class OutRunEngine {
     this.totalDistance = 0;
     this.topSpeedKmh = 0;
     this.nearMisses = 0;
+    this._loadStage('beach', false);
     this._clearParticles();
     this.forkPromptActive = false;
 
@@ -320,10 +341,181 @@ export class OutRunEngine {
     this.forkPromptActive = false;
     if (spawnTraffic) {
       this._spawnTraffic(this.stageData.stage.trafficDensity);
+      if (this.boostCollected < MAX_BOOSTS_PER_RUN) {
+        this._spawnBoostPickups();
+      } else {
+        this.boostPickups = [];
+      }
     } else {
       this.traffic = [];
+      this.boostPickups = [];
       this._rebuildSegmentCars();
     }
+  }
+
+  _spawnBoostPickups() {
+    this.boostPickups = [];
+    const remaining = MAX_BOOSTS_PER_RUN - this.boostCollected;
+    if (remaining <= 0 || !this.stageData) return;
+
+    const minSeg = 75;
+    const forkCap = this.stageData.forkStartIndex > 0
+      ? this.stageData.forkStartIndex - 20
+      : this.stageData.finishIndex - 85;
+    const maxSeg = Math.min(this.stageData.finishIndex - 85, forkCap);
+    if (maxSeg <= minSeg + 10) return;
+
+    const count = Math.min(remaining, 2);
+    const lanes = [-0.62, 0, 0.62];
+    const span = maxSeg - minSeg;
+    const chosen = [];
+
+    for (let i = 0; i < count; i++) {
+      let segIdx = minSeg + Math.floor(Math.random() * span);
+      if (chosen.length > 0 && Math.abs(segIdx - chosen[0]) < 35) {
+        segIdx = chosen[0] + (chosen[0] + 45 <= maxSeg ? 45 : -45);
+        segIdx = Math.max(minSeg, Math.min(maxSeg, segIdx));
+      }
+      chosen.push(segIdx);
+      const offset = lanes[Math.floor(Math.random() * lanes.length)];
+      this.boostPickups.push({
+        segIdx,
+        z: segIdx * SEGMENT_LENGTH,
+        offset,
+        collected: false,
+        bobPhase: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  triggerBoost() {
+    if (
+      this.mode !== 'racing' ||
+      this.boostCharges <= 0 ||
+      this.boostActiveTimer > 0 ||
+      this.crashPauseTimer > 0
+    ) {
+      return false;
+    }
+    this.boostCharges -= 1;
+    this.boostActiveTimer = BOOST_DURATION_SEC;
+    this.backfireTimer = Math.max(this.backfireTimer, 0.45);
+    this.audio.playNitroBoost?.();
+    this._spawnBoostBurstParticles('#ffd447');
+    this.callbacks.onBoostActivate?.(this.boostCharges);
+    return true;
+  }
+
+  _updateBoostPickups(playerZ) {
+    if (this.boostCollected >= MAX_BOOSTS_PER_RUN || !this.boostPickups.length) return;
+    for (const pickup of this.boostPickups) {
+      if (pickup.collected) continue;
+      if (
+        Math.abs(pickup.z - playerZ) < SEGMENT_LENGTH * 2.1 &&
+        Math.abs(this.playerX - pickup.offset) < 0.38
+      ) {
+        pickup.collected = true;
+        this.boostCollected += 1;
+        this.boostCharges += 1;
+        this.audio.playBoostPickup?.();
+        this._spawnBoostBurstParticles('#3bf0ff');
+        this.callbacks.onBoostPickup?.(this.boostCharges, this.boostCollected, MAX_BOOSTS_PER_RUN);
+        if (this.boostCollected >= MAX_BOOSTS_PER_RUN) {
+          for (const p of this.boostPickups) p.collected = true;
+          break;
+        }
+      }
+    }
+  }
+
+  _spawnBoostBurstParticles(color) {
+    const baseY = this.height * (this.height > this.width ? 0.80 : 0.87);
+    const carScale = this._getPlayerCarScale();
+    for (let i = 0; i < 18; i++) {
+      const ang = (i / 18) * Math.PI * 2;
+      const spd = 70 + Math.random() * 140;
+      this._emitParticle(
+        this.width * 0.5 + (Math.random() - 0.5) * 44 * carScale,
+        baseY - 18 * carScale,
+        Math.cos(ang) * spd,
+        Math.sin(ang) * spd - 45,
+        3.5 + Math.random() * 4,
+        i % 2 === 0 ? color : '#ffffff',
+        0.34 + Math.random() * 0.18,
+        0.54,
+        90,
+        false,
+        0
+      );
+    }
+  }
+
+  _drawBoostPickup(ctx, seg, pickup, planeMetrics, horizonFade) {
+    if (pickup.collected) return;
+    const pct = (pickup.z % SEGMENT_LENGTH) / SEGMENT_LENGTH;
+    const pX = seg.p1.screen.x + (seg.p2.screen.x - seg.p1.screen.x) * pct;
+    const pY = seg.p1.screen.y + (seg.p2.screen.y - seg.p1.screen.y) * pct;
+    const pW = seg.p1.screen.w + (seg.p2.screen.w - seg.p1.screen.w) * pct;
+    if (pW < 12 || pY > seg.clip + 2) return;
+
+    const sz = Math.max(8, (pW / planeMetrics.cWAtCar) * planeMetrics.heroW * 0.28);
+    const drawX = pX + pickup.offset * pW;
+    const bob = Math.sin(this.elapsed * 6.5 + pickup.bobPhase) * sz * 0.18;
+    const orbY = pY - sz * 1.1 + bob;
+    if (orbY - sz * 1.4 > seg.clip) return;
+
+    const pulse = 0.85 + 0.15 * Math.sin(this.elapsed * 9 + pickup.bobPhase);
+
+    ctx.save();
+    if (seg.clip < this.height) {
+      ctx.beginPath();
+      ctx.rect(0, 0, this.width, seg.clip);
+      ctx.clip();
+    }
+    ctx.globalAlpha = horizonFade;
+
+    // Ground glow shadow ellipse
+    ctx.fillStyle = 'rgba(59, 240, 255, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(drawX, pY - Math.max(1, sz * 0.08), sz * 0.95 * pulse, sz * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Expanding pulse ring
+    ctx.strokeStyle = 'rgba(255, 224, 71, 0.72)';
+    ctx.lineWidth = Math.max(1.5, sz * 0.08);
+    ctx.beginPath();
+    ctx.arc(drawX, orbY, sz * (0.98 + 0.18 * (pulse - 0.85) / 0.15), 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Outer cyan diamond halo
+    ctx.fillStyle = '#3bf0ff';
+    ctx.strokeStyle = '#0c1438';
+    ctx.lineWidth = Math.max(1.5, sz * 0.12);
+    ctx.beginPath();
+    ctx.moveTo(drawX, orbY - sz * 0.92);
+    ctx.lineTo(drawX + sz * 0.82, orbY);
+    ctx.lineTo(drawX, orbY + sz * 0.92);
+    ctx.lineTo(drawX - sz * 0.82, orbY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold/white interior lightning bolt
+    ctx.fillStyle = '#ffe047';
+    ctx.strokeStyle = '#0c1438';
+    ctx.lineWidth = Math.max(1, sz * 0.06);
+    ctx.beginPath();
+    ctx.moveTo(drawX + sz * 0.12, orbY - sz * 0.56);
+    ctx.lineTo(drawX - sz * 0.30, orbY + sz * 0.04);
+    ctx.lineTo(drawX - sz * 0.02, orbY + sz * 0.04);
+    ctx.lineTo(drawX - sz * 0.16, orbY + sz * 0.56);
+    ctx.lineTo(drawX + sz * 0.32, orbY - sz * 0.08);
+    ctx.lineTo(drawX + sz * 0.04, orbY - sz * 0.08);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   _spawnTraffic(density) {
@@ -526,17 +718,20 @@ export class OutRunEngine {
 
     if (this.draftBoostTimer > 0) this.draftBoostTimer = Math.max(0, this.draftBoostTimer - clampedDt);
     if (this.draftCooldown > 0) this.draftCooldown = Math.max(0, this.draftCooldown - clampedDt);
+    if (this.boostActiveTimer > 0) this.boostActiveTimer = Math.max(0, this.boostActiveTimer - clampedDt);
+    const isNitro = this.boostActiveTimer > 0;
 
     const unitsPerKmh = phys.maxSpeed / phys.topKmh;
     const draftBonusSpeed = this.draftBoostTimer > 0 ? Math.round(20 * unitsPerKmh) : 0;
-    const effectiveMaxSpeed = phys.maxSpeed + draftBonusSpeed;
-    const boostAccelMult = this.draftBoostTimer > 0 ? 1.28 : 1.0;
+    const nitroBonusSpeed = isNitro ? Math.round(BOOST_SPEED_BONUS_KMH * unitsPerKmh) : 0;
+    const effectiveMaxSpeed = phys.maxSpeed + draftBonusSpeed + nitroBonusSpeed;
+    const boostAccelMult = isNitro ? BOOST_ACCEL_MULT : (this.draftBoostTimer > 0 ? 1.28 : 1.0);
 
     // Per-car cornering grip load (uses driftGrip!): high-grip momentum cars carry speed through curves,
     // while heavier tail-happy supercars scrub real speed & lose traction when turning hard at high speed.
     let cornerSpeedCap = effectiveMaxSpeed;
     let cornerScrubRate = 0;
-    if (!isCrashPaused && speedRatio > 0.35) {
+    if (!isCrashPaused && !isNitro && speedRatio > 0.35) {
       const steerMag = Math.abs(this.steerVisual);
       const curveMag = Math.abs(playerSeg.curve);
       if (steerMag > 0.10 || curveMag > 1.2) {
@@ -554,7 +749,7 @@ export class OutRunEngine {
 
     if (isCrashPaused) {
       this.speed = 0;
-    } else if (isGas) {
+    } else if (isGas || (isNitro && !isBrake)) {
       // Strictly clamp normal acceleration at activeCeiling so cars NEVER creep past advertised topKmh
       // and never overpower off-road or hard-cornering speed ceilings!
       if (this.speed < activeCeiling) {
@@ -615,7 +810,10 @@ export class OutRunEngine {
     const lateralStress = Math.abs(this.steerVisual) * speedRatio * driftSlipFactor * (0.20 + Math.abs(playerSeg.curve) * 0.16 + (isBrake ? 0.48 : 0));
     this.driftIntensity = Math.min(1, lateralStress);
 
-    // Emit tire smoke / off-road sand particles
+    // Emit tire smoke / off-road sand / nitro exhaust flame particles
+    if (isNitro && Math.random() < clampedDt * 35) {
+      this._spawnWheelParticle(Math.random() > 0.45 ? '#ffaa24' : '#3bf0ff', 1);
+    }
     if (offRoad && speedRatio > 0.18) {
       this._spawnWheelParticle(this.stageData.stage.theme.grassLight, 2);
     } else if (this.driftIntensity > 0.62 && speedRatio > 0.55) {
@@ -650,8 +848,9 @@ export class OutRunEngine {
     // Update audio (realistic per-car engine + turbo spool + high-speed wind rush)
     this.audio.updateEngine(this.rpm, isGas, offRoad ? 0.15 : this.driftIntensity, false, speedRatio);
 
-    // Update Traffic AI + Collisions + Near Misses
+    // Update Traffic AI + Collisions + Near Misses + Road Boost Pickups
     this._updateTraffic(clampedDt, playerSegIdx, speedRatio);
+    this._updateBoostPickups(this.position + this._getPlayerPlaneMetrics().playerZOffset);
 
     // Roadside solid obstacle collision check (only when genuinely off in the sand/props)
     if (Math.abs(this.playerX) > roadLimit + 0.20 && this.invulnTimer <= 0) {
@@ -900,6 +1099,7 @@ export class OutRunEngine {
     this.draftCharge = 0;
     this.draftBoostTimer = 0;
     this.isDrafting = false;
+    if (isHeavy) this.boostActiveTimer = 0;
     this.crashPauseTimer = isHeavy ? 1.0 : 0;
     this.invulnTimer = isHeavy ? 2.0 : 0.78;
     this.shakeTimer = isHeavy ? 0.42 : 0.18;
@@ -1141,6 +1341,11 @@ export class OutRunEngine {
     snap.draftCharge = this.draftBoostTimer > 0 ? this.draftBoostTimer / 2.2 : this.draftCharge;
     snap.draftActive = this.draftBoostTimer > 0;
     snap.isDrafting = this.isDrafting;
+    snap.boostCharges = this.boostCharges;
+    snap.boostCollected = this.boostCollected;
+    snap.boostMax = MAX_BOOSTS_PER_RUN;
+    snap.boostActive = this.boostActiveTimer > 0;
+    snap.boostRatio = this.boostActiveTimer > 0 ? this.boostActiveTimer / BOOST_DURATION_SEC : 0;
     snap.rpm = this.rpm;
     snap.progress = this.stageData
       ? Math.max(0, Math.min(1, this.position / this.stageData.trackLength))
@@ -1199,9 +1404,9 @@ export class OutRunEngine {
     let x = 0;
     let dx = -(segs[baseIndex].curve * basePercent);
 
-    // Dynamic subtle FOV stretch at high speed
+    // Dynamic subtle FOV stretch at high speed (extra kick during Nitro Boost!)
     const speedRatio = this.speed / this.car.physics.maxSpeed;
-    const camDepth = CAMERA_DEPTH * (1 - speedRatio * 0.08);
+    const camDepth = CAMERA_DEPTH * (1 - speedRatio * 0.08 - (this.boostActiveTimer > 0 ? 0.065 : 0));
     const camX = this.playerX * ROAD_WIDTH;
     const camY = playerY + CAMERA_HEIGHT;
 
@@ -1348,6 +1553,14 @@ export class OutRunEngine {
       }
 
       // Highway Tunnel Vaults & Overhead Bridges/Overpasses (drawn over this slice's road & distant cars!)
+      if (this.boostCollected < MAX_BOOSTS_PER_RUN && this.boostPickups.length) {
+        for (const pickup of this.boostPickups) {
+          if (!pickup.collected && pickup.segIdx === seg.index) {
+            this._drawBoostPickup(ctx, seg, pickup, planeMetrics, horizonFade);
+          }
+        }
+      }
+
       if (seg.isTunnel) {
         this._drawTunnelSegment(ctx, W, seg, rawTheme, horizonFade);
       } else if (seg.isOverpass) {
@@ -1368,14 +1581,14 @@ export class OutRunEngine {
     // 4. Particles (tire smoke, beach sand, sparks, fireworks)
     this._renderParticles(ctx);
 
-    // 5. High-speed wind lines above ~225 km/h OR vibrant cyan/gold slipstream wind streaks!
-    if (this.mode === 'racing' && (speedRatio > 0.78 || this.draftBoostTimer > 0 || this.isDrafting)) {
-      const boostIntensity = this.draftBoostTimer > 0
+    // 5. High-speed wind lines above ~225 km/h OR vibrant cyan/gold slipstream/nitro wind streaks!
+    if (this.mode === 'racing' && (speedRatio > 0.78 || this.boostActiveTimer > 0 || this.draftBoostTimer > 0 || this.isDrafting)) {
+      const boostIntensity = (this.boostActiveTimer > 0 || this.draftBoostTimer > 0)
         ? 1.0
         : this.isDrafting
           ? 0.45 + this.draftCharge * 0.45
           : (speedRatio - 0.78) / 0.22;
-      this._renderSpeedLines(ctx, W, H, boostIntensity, this.draftBoostTimer > 0 || this.isDrafting);
+      this._renderSpeedLines(ctx, W, H, boostIntensity, this.boostActiveTimer > 0 || this.draftBoostTimer > 0 || this.isDrafting);
     }
 
     // 6. Player Supercar! (Always solid & visible — shares exact chassis pose with headlights!)
@@ -1390,7 +1603,7 @@ export class OutRunEngine {
       braking: (this.mode === 'racing' && this.input.brake) || ((this.mode === 'finished' || this.mode === 'timeout') && this.speed > 400),
       speedRatio,
       bounce: carPose.bounce,
-      backfire: this.backfireTimer / 0.22,
+      backfire: Math.max(this.backfireTimer / 0.22, this.boostActiveTimer > 0 ? 0.72 + 0.28 * Math.sin(this.elapsed * 42) : 0),
       time: this.elapsed,
     });
 
