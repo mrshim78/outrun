@@ -279,7 +279,7 @@ export class OutRunEngine {
 
     this.callbacks.onStageChange?.(this.stageData.stage, this.stageIndex, [...this.routeIds]);
     this.callbacks.onCountdownLights?.(0);
-    this.callbacks.onBanner?.('GET READY', `${car.year} ${car.brand} ${car.shortModel}`, 0.9, 'countdown');
+    this.callbacks.onBanner?.('GET READY', `${car.year} ${car.brand} ${car.shortModel}`, 0.35, 'countdown');
   }
 
   setPaused(paused) {
@@ -383,10 +383,8 @@ export class OutRunEngine {
       ) {
         this.countdownStage += 1;
         if (this.countdownStage <= 3) {
-          const num = 4 - this.countdownStage; // 3, 2, 1
           this.audio.playCountdown(this.countdownStage);
           this.callbacks.onCountdownLights?.(this.countdownStage);
-          this.callbacks.onBanner?.(`${num}`, 'WATCH THE LIGHTS', 0.95, 'countdown');
         } else {
           this.mode = 'racing';
           this.audio.setMusicDucked(false);
