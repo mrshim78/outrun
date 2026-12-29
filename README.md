@@ -68,3 +68,6 @@ Then open **http://localhost:8080** in your browser.
 ## Controls
 - **Mobile / Touch:** Choose between **Touch Pad** (slide or tap the left steering pad) or **Tilt Steering** (gyroscope tilt with sensitivity slider & tap-to-recenter, toggleable in Garage and Pause). Hold **GAS** or enable **AUTO-GAS** (on by default on mobile), tap **BRAKE / DRIFT** for sharp corners, and enjoy optional haptic feedback on shifts, close calls, checkpoints, and collisions.
 - **Desktop:** `←`/`→` or `A`/`D` to steer, `↑`/`W` for gas, `↓`/`S`/`Space` to brake/drift, `Q` to open the **GTA-style Radio Wheel**, `M` to quick-cycle radio station, `E` to toggle **Engine Audio ON/OFF**, `P`/`Esc` to pause.
+
+## AI Development Log
+See [AI_USAGE.md](./AI_USAGE.md) for a breakdown of AI-assisted development token usage and API-equivalent cost estimates for this project.
