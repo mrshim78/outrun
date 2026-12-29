@@ -72,17 +72,9 @@ const npStation = document.getElementById('np-station');
 const npTrack = document.getElementById('np-track');
 
 const radioWheelOverlay = document.getElementById('radio-wheel-overlay');
-const radioWheelRing = document.getElementById('radio-wheel-ring');
-const wheelIcon = document.getElementById('wheel-icon');
-const wheelFreq = document.getElementById('wheel-freq');
-const wheelStation = document.getElementById('wheel-station');
-const wheelGenre = document.getElementById('wheel-genre');
-const wheelTrack = document.getElementById('wheel-track');
-const wheelArtist = document.getElementById('wheel-artist');
-const wheelMusicVol = document.getElementById('wheel-music-vol');
+const ingameRetroStereoEl = document.getElementById('ingame-retro-stereo');
 const btnWheelEngine = document.getElementById('btn-wheel-engine');
 const btnWheelClose = document.getElementById('btn-wheel-close');
-const garageNowPlaying = document.getElementById('garage-now-playing');
 
 const touchControls = document.getElementById('touch-controls');
 const touchSteerPad = document.getElementById('touch-steer-pad');
@@ -99,7 +91,6 @@ const touchGasSub = document.getElementById('touch-gas-sub');
 const carTabsEl = document.getElementById('car-tabs');
 const btnCarPrev = document.getElementById('btn-car-prev');
 const btnCarNext = document.getElementById('btn-car-next');
-const carMarkersEl = document.getElementById('car-carousel-markers');
 const carCounterEl = document.getElementById('car-carousel-counter');
 const carStatusEl = document.getElementById('car-carousel-status');
 const colorSwatchesEl = document.getElementById('color-swatches');
@@ -107,7 +98,6 @@ const colorNameLabel = document.getElementById('color-name-label');
 const carYearBadge = document.getElementById('car-year-badge');
 const carNameEl = document.getElementById('car-name');
 const carEngineSpecEl = document.getElementById('car-engine-spec');
-const carBlurbEl = document.getElementById('car-blurb');
 const statSpeed = document.getElementById('stat-speed');
 const statSpeedVal = document.getElementById('stat-speed-val');
 const statAccel = document.getElementById('stat-accel');
@@ -116,7 +106,7 @@ const statHandling = document.getElementById('stat-handling');
 const statHandlingVal = document.getElementById('stat-handling-val');
 const statGrip = document.getElementById('stat-grip');
 const statGripVal = document.getElementById('stat-grip-val');
-const radioOptionsEl = document.getElementById('radio-options');
+const retroStereoEl = document.getElementById('retro-stereo');
 const chkEngineAudio = document.getElementById('chk-engine-audio');
 const chkAutogas = document.getElementById('chk-autogas');
 const chkHaptics = document.getElementById('chk-haptics');
@@ -127,6 +117,7 @@ const selectTiltSens = document.getElementById('select-tilt-sens');
 const selectTiltSensVal = document.getElementById('select-tilt-sens-val');
 const btnSelectRecenter = document.getElementById('btn-select-recenter');
 const selectTiltNotice = document.getElementById('select-tilt-notice');
+const diffDescEl = document.getElementById('diff-desc');
 const btnDiffEasy = document.getElementById('btn-diff-easy');
 const btnDiffMedium = document.getElementById('btn-diff-medium');
 const btnDiffHard = document.getElementById('btn-diff-hard');
@@ -182,6 +173,8 @@ let nowPlayingTimeout = null;
 let finishOverlayTimeout = null;
 let tiltNoticeTimeout = null;
 let radioWheelOpen = false;
+let lastActiveRadioIdx = 0;
+const stereoControllers = [];
 
 // Restore saved music volume & engine audio toggle, and subscribe to live song transitions
 let engineAudioEnabled = loadEngineAudioEnabled();
@@ -367,43 +360,12 @@ function showNowPlaying(station, track) {
   }, 2600);
 }
 
-function positionRadioWheelNodes() {
-  const nodes = Array.from(radioWheelRing.children);
-  const rect = radioWheelRing.getBoundingClientRect();
-  const radius = Math.max(108, Math.min(162, (rect.width || 380) * 0.39));
-  nodes.forEach((node, idx) => {
-    const angle = (-Math.PI / 2) + (idx / nodes.length) * Math.PI * 2;
-    node.style.setProperty('--wx', `${Math.round(Math.cos(angle) * radius)}px`);
-    node.style.setProperty('--wy', `${Math.round(Math.sin(angle) * radius)}px`);
-  });
-}
-
-function updateRadioWheelHub(previewIdx = audio.stationIndex) {
-  const info = audio.getNowPlaying(previewIdx);
-  const st = info.station;
-  const hub = radioWheelOverlay.querySelector('.radio-wheel-hub');
-  if (hub) hub.style.setProperty('--station-color', st.color || '#3bf0ff');
-  wheelIcon.textContent = st.icon || '📻';
-  wheelFreq.textContent = st.freq;
-  wheelStation.textContent = st.name;
-  wheelGenre.textContent = st.genre;
-  wheelTrack.textContent = info.track ? info.track.title : 'Engine & Road Audio';
-  wheelArtist.textContent = info.track ? info.track.artist : 'Muted';
-
-  Array.from(radioWheelRing.children).forEach((el, idx) => {
-    el.classList.toggle('selected', idx === audio.stationIndex);
-    el.setAttribute('aria-checked', String(idx === audio.stationIndex));
-  });
-}
-
 function openRadioWheel() {
   if (uiState !== 'racing' || radioWheelOpen) return;
   radioWheelOpen = true;
   radioWheelOverlay.classList.remove('hidden');
-  wheelMusicVol.value = String(Math.round(audio.musicVolume * 100));
-  updateRadioWheelHub(audio.stationIndex);
-  requestAnimationFrame(positionRadioWheelNodes);
-  // GTA V-style slow-motion while picking your station mid-race!
+  refreshRadioUI();
+  // Slow-motion while adjusting the retro FM-860 head unit mid-race!
   engine.setTimeScale(0.22);
 }
 
@@ -709,7 +671,6 @@ function selectCar(index, { announce = true, scroll = true, playSound = true } =
 
 function buildSelectUI() {
   carTabsEl.innerHTML = '';
-  carMarkersEl.innerHTML = '';
 
   CARS.forEach((car, idx) => {
     const btn = document.createElement('button');
@@ -725,16 +686,6 @@ function buildSelectUI() {
       selectCar(idx);
     });
     carTabsEl.appendChild(btn);
-
-    const marker = document.createElement('button');
-    marker.type = 'button';
-    marker.className = 'carousel-marker';
-    marker.setAttribute('aria-label', `Select ${car.year} ${car.brand} ${car.shortModel} (${idx + 1} of ${CARS.length})`);
-    marker.innerHTML = '<span class="marker-dot" aria-hidden="true"></span>';
-    marker.addEventListener('click', () => {
-      selectCar(idx);
-    });
-    carMarkersEl.appendChild(marker);
   });
 
   btnCarPrev.addEventListener('click', () => {
@@ -761,59 +712,165 @@ function buildSelectUI() {
     previewSwipeStartX = null;
   });
 
-  radioOptionsEl.innerHTML = '';
-  radioWheelRing.innerHTML = '';
-  RADIO_STATIONS.forEach((st, idx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'radio-btn' + (st.featured ? ' featured' : '');
-    btn.style.setProperty('--station-color', st.color);
-    btn.setAttribute('role', 'radio');
-    btn.innerHTML = `
-      <span class="freq"><span aria-hidden="true">${st.icon}</span> ${st.freq}</span>
-      <span class="track">${st.name}</span>
-      <span class="genre">${st.genre}</span>
-    `;
-    btn.addEventListener('click', () => {
-      audio.setStation(idx, { withStatic: true });
-      if (st.id !== 'off') {
-        audio.startMusic();
-      } else {
-        audio.stopMusic();
-      }
-      refreshRadioUI();
-    });
-    radioOptionsEl.appendChild(btn);
+  const fmStations = RADIO_STATIONS.filter((s) => s.id !== 'off');
+  const offStationIdx = RADIO_STATIONS.findIndex((s) => s.id === 'off');
 
-    // Build GTA V-style Radio Wheel station node
-    const node = document.createElement('button');
-    node.type = 'button';
-    node.className = 'wheel-node';
-    node.style.setProperty('--station-color', st.color);
-    node.setAttribute('role', 'radio');
-    node.setAttribute('aria-label', `${st.freq} ${st.name}`);
-    node.innerHTML = `
-      <span class="wheel-node-icon" aria-hidden="true">${st.icon}</span>
-      <span class="wheel-node-freq">${st.shortFreq}</span>
-      <span class="wheel-node-name">${st.name}</span>
-    `;
-    node.addEventListener('mouseenter', () => updateRadioWheelHub(idx));
-    node.addEventListener('click', (e) => {
+  const selectStationFromStereo = (idx, { closeAfter = false, showTicker = false } = {}) => {
+    const st = RADIO_STATIONS[idx];
+    if (!st) return;
+    if (st.id !== 'off') lastActiveRadioIdx = idx;
+    const info = audio.setStation(idx, { withStatic: true });
+    if (st.id !== 'off') {
+      audio.startMusic();
+    } else {
+      audio.stopMusic();
+    }
+    refreshRadioUI();
+    if (closeAfter) closeRadioWheel();
+    if (showTicker) showNowPlaying(info.station, info.track);
+  };
+
+  const syncAllStereoVolumes = (vol) => {
+    const pct = Math.round(vol * 100);
+    const deg = Math.round(-135 + vol * 270);
+    for (const ctrl of stereoControllers) {
+      ctrl.setVolume(pct, deg);
+    }
+  };
+
+  // Shared 80s/90s FM-860 Retro Head Unit binder (used identically in Garage + In-Game!)
+  const bindRetroStereo = (rootEl, { isInGame = false } = {}) => {
+    if (!rootEl) return null;
+    const presetsEl = rootEl.querySelector('[data-stereo="presets"]');
+    const pwrBtn = rootEl.querySelector('[data-stereo="power"]');
+    const knobEl = rootEl.querySelector('[data-stereo="knob"]');
+    const volSlider = rootEl.querySelector('[data-stereo="vol"]');
+    const prevBtn = rootEl.querySelector('[data-stereo="prev"]');
+    const nextBtn = rootEl.querySelector('[data-stereo="next"]');
+    const cassetteBtn = rootEl.querySelector('[data-stereo="cassette"]');
+    const flagFm = rootEl.querySelector('[data-stereo="flag-fm"]');
+    const flagSt = rootEl.querySelector('[data-stereo="flag-st"]');
+    const flagCh = rootEl.querySelector('[data-stereo="flag-ch"]');
+    const vfdFreq = rootEl.querySelector('[data-stereo="freq"]');
+    const vfdUnit = rootEl.querySelector('[data-stereo="unit"]');
+    const vfdStation = rootEl.querySelector('[data-stereo="station"]');
+    const vfdTrack = rootEl.querySelector('[data-stereo="track"]');
+    const needleEl = rootEl.querySelector('[data-stereo="needle"]');
+
+    presetsEl.innerHTML = '';
+    RADIO_STATIONS.forEach((st, idx) => {
+      if (st.id === 'off') return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stereo-preset-btn';
+      btn.dataset.stationIdx = String(idx);
+      btn.style.setProperty('--station-color', st.color);
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-label', `Preset ${idx + 1}: ${st.freq} ${st.name}`);
+      btn.title = `${st.freq} — ${st.name}`;
+      btn.innerHTML = `
+        <span class="preset-pip" aria-hidden="true"></span>
+        <span class="preset-num">${idx + 1}</span>
+      `;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectStationFromStereo(idx, { closeAfter: isInGame, showTicker: isInGame });
+      });
+      presetsEl.appendChild(btn);
+    });
+
+    pwrBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const info = audio.setStation(idx, { withStatic: true });
-      refreshRadioUI();
-      closeRadioWheel();
-      showNowPlaying(info.station, info.track);
+      const isCurrentlyOff = RADIO_STATIONS[audio.stationIndex]?.id === 'off';
+      if (isCurrentlyOff) {
+        selectStationFromStereo(lastActiveRadioIdx, { showTicker: isInGame });
+      } else if (offStationIdx >= 0) {
+        selectStationFromStereo(offStationIdx, { showTicker: isInGame });
+      }
     });
-    radioWheelRing.appendChild(node);
-  });
 
-  wheelMusicVol.value = String(Math.round(audio.musicVolume * 100));
-  wheelMusicVol.addEventListener('input', () => {
-    const v = parseInt(wheelMusicVol.value, 10) / 100;
-    audio.setMusicVolume(v);
-    saveMusicVolume(v);
-  });
+    prevBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cur = RADIO_STATIONS[audio.stationIndex]?.id === 'off' ? lastActiveRadioIdx : audio.stationIndex;
+      const prevIdx = (cur - 1 + fmStations.length) % fmStations.length;
+      selectStationFromStereo(prevIdx, { showTicker: isInGame });
+    });
+
+    nextBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cur = RADIO_STATIONS[audio.stationIndex]?.id === 'off' ? lastActiveRadioIdx : audio.stationIndex;
+      const nextIdx = (cur + 1) % fmStations.length;
+      selectStationFromStereo(nextIdx, { showTicker: isInGame });
+    });
+
+    if (cassetteBtn) {
+      cassetteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (RADIO_STATIONS[audio.stationIndex]?.id === 'off') {
+          selectStationFromStereo(lastActiveRadioIdx, { showTicker: isInGame });
+          return;
+        }
+        const info = audio.nextTrack();
+        refreshRadioUI();
+        if (isInGame) showNowPlaying(info.station, info.track);
+      });
+    }
+
+    volSlider.addEventListener('input', (e) => {
+      e.stopPropagation();
+      const v = parseInt(volSlider.value, 10) / 100;
+      audio.setMusicVolume(v);
+      saveMusicVolume(v);
+      syncAllStereoVolumes(v);
+    });
+
+    const controller = {
+      sync(info) {
+        const st = info.station;
+        const isOff = st.id === 'off';
+        Array.from(presetsEl.children).forEach((el) => {
+          const idx = parseInt(el.dataset.stationIdx || '-1', 10);
+          const sel = !isOff && idx === audio.stationIndex;
+          el.classList.toggle('selected', sel);
+          el.setAttribute('aria-checked', String(sel));
+        });
+        rootEl.classList.toggle('is-off', isOff);
+        rootEl.style.setProperty('--station-color', st.color || '#2dd4bf');
+        pwrBtn.classList.toggle('on', !isOff);
+        pwrBtn.setAttribute('aria-pressed', String(!isOff));
+        if (flagFm) flagFm.classList.toggle('lit', !isOff);
+        if (flagSt) flagSt.classList.toggle('lit', !isOff);
+        if (flagCh) flagCh.textContent = isOff ? 'MUTE' : `CH ${audio.stationIndex + 1}`;
+        if (vfdFreq) vfdFreq.textContent = isOff ? 'OFF' : st.shortFreq;
+        if (vfdUnit) vfdUnit.textContent = isOff ? '' : 'MHz';
+        if (vfdStation) vfdStation.textContent = st.name;
+        if (vfdTrack) {
+          vfdTrack.textContent = info.track
+            ? `♫ ${info.track.title} — ${info.track.artist}`
+            : 'Engine & Road Audio Only';
+        }
+        if (needleEl && !isOff) {
+          const freqNum = parseFloat(st.shortFreq);
+          const pct = Number.isFinite(freqNum)
+            ? Math.max(3, Math.min(97, ((freqNum - 86.0) / (106.4 - 86.0)) * 92 + 4))
+            : 4;
+          needleEl.style.left = `${pct.toFixed(1)}%`;
+        }
+      },
+      setVolume(pct, deg) {
+        if (volSlider) volSlider.value = String(pct);
+        if (knobEl) knobEl.style.setProperty('--knob-deg', `${deg}deg`);
+      },
+    };
+    stereoControllers.push(controller);
+    return controller;
+  };
+
+  stereoControllers.length = 0;
+  bindRetroStereo(retroStereoEl, { isInGame: false });
+  bindRetroStereo(ingameRetroStereoEl, { isInGame: true });
+  syncAllStereoVolumes(audio.musicVolume);
+
   btnWheelEngine.addEventListener('click', (e) => {
     e.stopPropagation();
     audio.playClick();
@@ -912,6 +969,14 @@ function syncDifficultyUI() {
     const active = timerDifficulty === lvl;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', String(active));
+  }
+  if (diffDescEl) {
+    const copy = {
+      easy: '50s start • Relaxed',
+      medium: '42s start • Classic',
+      hard: '36s start • Pro',
+    };
+    diffDescEl.textContent = copy[timerDifficulty] || copy.medium;
   }
 }
 
@@ -1021,16 +1086,10 @@ function refreshCarSelectUI() {
     el.tabIndex = isSel ? 0 : -1;
   });
 
-  Array.from(carMarkersEl.children).forEach((el, idx) => {
-    const isSel = idx === selectedCarIndex;
-    el.setAttribute('aria-current', isSel ? 'true' : 'false');
-  });
-
   carCounterEl.textContent = `${selectedCarIndex + 1} / ${CARS.length}`;
   carYearBadge.textContent = String(car.year);
   carNameEl.textContent = car.name;
   carEngineSpecEl.textContent = car.engineSpec;
-  carBlurbEl.textContent = car.blurb;
   if (colorNameLabel) colorNameLabel.textContent = activeSwatch.name;
 
   statSpeed.style.width = `${car.stats.speedBar}%`;
@@ -1066,19 +1125,14 @@ function refreshCarSelectUI() {
 function refreshRadioUI() {
   const info = audio.getNowPlaying();
   const st = info.station;
-  Array.from(radioOptionsEl.children).forEach((el, idx) => {
-    const sel = idx === audio.stationIndex;
-    el.classList.toggle('selected', sel);
-    el.setAttribute('aria-checked', String(sel));
-  });
+  if (st.id !== 'off') lastActiveRadioIdx = audio.stationIndex;
+
+  for (const ctrl of stereoControllers) {
+    ctrl.sync(info);
+  }
+
   hudRadioLabel.textContent = st.shortFreq;
   btnPauseRadio.textContent = `${st.icon} ${st.freq} — ${st.name}`;
-  if (garageNowPlaying) {
-    garageNowPlaying.textContent = info.track
-      ? `♫ ${info.track.title} — ${info.track.artist}`
-      : 'Engine & Road Audio Only';
-  }
-  if (radioWheelOpen) updateRadioWheelHub(audio.stationIndex);
 }
 
 function syncAutoGasUI() {
@@ -1272,7 +1326,7 @@ window.addEventListener('keydown', (e) => {
       tag !== 'INPUT' &&
       tag !== 'TEXTAREA' &&
       tag !== 'SELECT' &&
-      !active?.closest('.radio-options, .swatch-row')
+      !active?.closest('.stereo-presets, .swatch-row')
     ) {
       e.preventDefault();
       const focusWasInTabs = Boolean(active?.closest('#car-tabs'));
@@ -1426,7 +1480,6 @@ bindPedal(touchBrake, 'brake');
 
 function handleResize() {
   engine.resize(window.innerWidth, window.innerHeight);
-  if (radioWheelOpen) positionRadioWheelNodes();
   if (uiState === 'racing') {
     const showTouch = isCoarsePointer() || tilt.mode === 'tilt';
     touchControls.classList.toggle('hidden', !showTouch);

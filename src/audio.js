@@ -491,6 +491,26 @@ export class AudioEngine {
     return this.setStation(this.stationIndex + 1, opts);
   }
 
+  nextTrack() {
+    const station = RADIO_STATIONS[this.stationIndex];
+    if (!station || !station.tracks || station.tracks.length === 0) {
+      return this.getNowPlaying();
+    }
+    this.ensureContext();
+    this.playClick();
+    this.activeTrackIdx = (this.activeTrackIdx + 1) % station.tracks.length;
+    const track = station.tracks[this.activeTrackIdx];
+    this.isMusicPlaying = true;
+    this._loadAndPlayTrack(track, 0, true);
+    this.onTrackChange?.(station, track);
+    return {
+      station,
+      track,
+      trackIdx: this.activeTrackIdx,
+      offsetSec: 0,
+    };
+  }
+
   startMusic() {
     const station = RADIO_STATIONS[this.stationIndex];
     if (station.id === 'off') {
