@@ -13,6 +13,14 @@ const STORAGE_KEY_HAPTICS = 'coastrun86_haptics_v1';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
+export function isMobileTouchDevice() {
+  if (typeof window === 'undefined') return false;
+  const coarse = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+  const touchPoints = (navigator.maxTouchPoints || 0) > 0;
+  const mobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  return Boolean(coarse || (touchPoints && window.innerWidth <= 1024) || mobileUA);
+}
+
 /**
  * Subtle tactile feedback helper using the Vibration API where supported.
  */
@@ -76,6 +84,14 @@ export class HapticsController {
     this.pulse([28, 36, 28, 36, 65], 400);
   }
 
+  boostPickup() {
+    this.pulse([14, 24, 24], 150);
+  }
+
+  boostActivate() {
+    this.pulse([45, 25, 70], 250);
+  }
+
   tap() {
     this.pulse(8, 30);
   }
@@ -89,7 +105,7 @@ export class HapticsController {
 export class TiltSteeringController {
   constructor(callbacks = {}) {
     this.callbacks = callbacks;
-    this.mode = this._loadMode(); // 'pad' | 'tilt'
+    this.mode = this._loadMode(); // 'buttons' | 'pad' | 'tilt'
     this.sensitivity = this._loadSensitivity(); // 0.5 .. 2.0 (1.0 default)
     this.permissionState = this._initialPermissionState(); // 'unknown' | 'prompt' | 'granted' | 'denied' | 'unsupported'
 
@@ -112,15 +128,20 @@ export class TiltSteeringController {
     }
 
     // If user previously chose 'tilt' on a device that does NOT require an explicit
-    // iOS permission gesture, start listening lazily; on iOS we keep mode as 'pad'
-    // until user explicitly taps Tilt (since requestPermission requires a user gesture).
+    // iOS permission gesture, start listening lazily; on iOS we fall back to the
+    // device default mode until user explicitly taps Tilt (since requestPermission
+    // requires a user gesture).
     if (this.mode === 'tilt' && this.requiresPermissionPrompt()) {
-      this.mode = 'pad';
+      this.mode = this.getDefaultMode();
     } else if (this.mode === 'tilt' && this.isSupported()) {
       this.startListening();
-    } else if (!this.isSupported()) {
-      this.mode = 'pad';
+    } else if (this.mode === 'tilt' && !this.isSupported()) {
+      this.mode = this.getDefaultMode();
     }
+  }
+
+  getDefaultMode() {
+    return isMobileTouchDevice() ? 'buttons' : 'pad';
   }
 
   isSupported() {
@@ -143,9 +164,10 @@ export class TiltSteeringController {
   _loadMode() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_STEER_MODE);
-      return saved === 'tilt' ? 'tilt' : 'pad';
+      if (saved === 'buttons' || saved === 'pad' || saved === 'tilt') return saved;
+      return this.getDefaultMode();
     } catch (_) {
-      return 'pad';
+      return this.getDefaultMode();
     }
   }
 
@@ -187,38 +209,40 @@ export class TiltSteeringController {
    * DeviceOrientationEvent.requestPermission().
    */
   async enableTilt() {
+    const fallbackMode = this.mode === 'tilt' ? this.getDefaultMode() : this.mode;
+    const fallbackLabel = fallbackMode === 'buttons' ? 'Left/Right buttons' : 'Touch Pad';
     if (!this.isSupported()) {
-      this.mode = 'pad';
+      this.mode = fallbackMode;
       this.permissionState = 'unsupported';
       this._saveMode();
       this.callbacks.onStateChange?.(this.getState());
-      return { ok: false, reason: 'unsupported', message: 'Tilt sensor unavailable — using Touch Pad' };
+      return { ok: false, reason: 'unsupported', message: `Tilt sensor unavailable — using ${fallbackLabel}` };
     }
 
     if (this.requiresPermissionPrompt() && this.permissionState !== 'granted') {
       try {
         const result = await window.DeviceOrientationEvent.requestPermission();
         if (result !== 'granted') {
-          this.mode = 'pad';
+          this.mode = fallbackMode;
           this.permissionState = 'denied';
           this._saveMode();
           this.callbacks.onStateChange?.(this.getState());
           return {
             ok: false,
             reason: 'denied',
-            message: 'Motion permission declined — using Touch Pad',
+            message: `Motion permission declined — using ${fallbackLabel}`,
           };
         }
         this.permissionState = 'granted';
       } catch (err) {
-        this.mode = 'pad';
+        this.mode = fallbackMode;
         this.permissionState = 'denied';
         this._saveMode();
         this.callbacks.onStateChange?.(this.getState());
         return {
           ok: false,
           reason: 'error',
-          message: 'Motion access blocked — using Touch Pad',
+          message: `Motion access blocked — using ${fallbackLabel}`,
         };
       }
     }
@@ -230,6 +254,14 @@ export class TiltSteeringController {
     this.startListening();
     this.callbacks.onStateChange?.(this.getState());
     return { ok: true, reason: 'granted', message: 'Tilt steering enabled' };
+  }
+
+  enableButtons() {
+    this.mode = 'buttons';
+    this.steerValue = 0;
+    this._saveMode();
+    this.stopListening();
+    this.callbacks.onStateChange?.(this.getState());
   }
 
   enablePad() {

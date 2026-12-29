@@ -1275,6 +1275,83 @@ export class AudioEngine {
     }
   }
 
+  playBoostPickup() {
+    if (!this.ensureContext()) return;
+    const now = this.ctx.currentTime;
+    const notes = [1046.5, 1318.5, 1568.0, 2093.0];
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.055;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(g);
+      g.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.15);
+    });
+  }
+
+  playNitroBoost() {
+    if (!this.ensureContext()) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Filtered noise whoosh sweeping up into high-speed rush
+    if (this.noiseBuffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(420, t);
+      bp.frequency.exponentialRampToValueAtTime(3200, t + 0.28);
+      bp.frequency.exponentialRampToValueAtTime(1400, t + 0.65);
+      bp.Q.value = 1.6;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.26, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.66);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.sfxGain);
+      src.start(t);
+      src.stop(t + 0.68);
+    }
+
+    // 2. Low triangle ignition sub-punch
+    const punch = this.ctx.createOscillator();
+    const punchGain = this.ctx.createGain();
+    punch.type = 'triangle';
+    punch.frequency.setValueAtTime(160, t);
+    punch.frequency.exponentialRampToValueAtTime(52, t + 0.24);
+    punchGain.gain.setValueAtTime(0.32, t);
+    punchGain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    punch.connect(punchGain);
+    punchGain.connect(this.sfxGain);
+    punch.start(t);
+    punch.stop(t + 0.28);
+
+    // 3. Rising turbine whine through warm lowpass
+    const whine = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
+    const whineGain = this.ctx.createGain();
+    whine.type = 'sawtooth';
+    whine.frequency.setValueAtTime(260, t);
+    whine.frequency.exponentialRampToValueAtTime(980, t + 0.55);
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2400, t);
+    whineGain.gain.setValueAtTime(0.001, t);
+    whineGain.gain.linearRampToValueAtTime(0.11, t + 0.08);
+    whineGain.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
+    whine.connect(lp);
+    lp.connect(whineGain);
+    whineGain.connect(this.sfxGain);
+    whine.start(t);
+    whine.stop(t + 0.64);
+  }
+
   playLowTimeBeep(secLeft = 10) {
     if (!this.ensureContext()) return;
     const t = this.ctx.currentTime;

@@ -5,18 +5,19 @@
 import { CARS, drawGaragePreview } from './cars.js';
 import { AudioEngine, RADIO_STATIONS } from './audio.js';
 import { OutRunEngine, formatLapTime } from './engine.js';
-import { HapticsController, TiltSteeringController } from './mobile.js';
+import { HapticsController, TiltSteeringController, isMobileTouchDevice } from './mobile.js';
 
 const STORAGE_KEY_BEST = 'outrun86_best_score_v1';
+const STORAGE_KEY_HIGHSCORES = 'miatarun_highscores_v1';
+const STORAGE_KEY_LAST_INITIALS = 'miatarun_last_initials_v1';
 const STORAGE_KEY_UNIT = 'outrun86_speed_unit_v1';
 const STORAGE_KEY_MUSIC_VOL = 'outrun86_music_vol_v1';
 const STORAGE_KEY_ENGINE = 'outrun86_engine_audio_v1';
 const STORAGE_KEY_DIFFICULTY = 'miatarun_difficulty_v1';
+const MAX_HIGHSCORES = 10;
+const INITIALS_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-const isCoarsePointer = () =>
-  window.matchMedia('(pointer: coarse)').matches ||
-  navigator.maxTouchPoints > 0 ||
-  window.innerWidth <= 900;
+const isCoarsePointer = () => isMobileTouchDevice() || window.innerWidth <= 900;
 
 // DOM References
 const shell = document.getElementById('game-shell');
@@ -44,6 +45,9 @@ const hudGear = document.getElementById('hud-gear');
 const hudDraftWrap = document.getElementById('hud-draft-wrap');
 const hudDraftLbl = document.getElementById('hud-draft-lbl');
 const hudDraftFill = document.getElementById('hud-draft-fill');
+const btnHudBoost = document.getElementById('btn-hud-boost');
+const hudBoostLabel = document.getElementById('hud-boost-label');
+const hudBoostFill = document.getElementById('hud-boost-fill');
 const hudSpeed = document.getElementById('hud-speed');
 const btnHudUnit = document.getElementById('btn-hud-unit');
 const hudRpmSegments = Array.from(document.querySelectorAll('#hud-rpm-bar span'));
@@ -78,12 +82,16 @@ const btnWheelEngine = document.getElementById('btn-wheel-engine');
 const btnWheelClose = document.getElementById('btn-wheel-close');
 
 const touchControls = document.getElementById('touch-controls');
+const touchSteerLeft = document.getElementById('touch-steer-left');
+const touchSteerRight = document.getElementById('touch-steer-right');
 const touchSteerPad = document.getElementById('touch-steer-pad');
 const touchTiltHud = document.getElementById('touch-tilt-hud');
 const tiltIndicatorDot = document.getElementById('tilt-indicator-dot');
 const steerKnob = document.getElementById('steer-knob');
 const steerIndLeft = document.getElementById('steer-ind-left');
 const steerIndRight = document.getElementById('steer-ind-right');
+const touchBoost = document.getElementById('touch-boost');
+const touchBoostCount = document.getElementById('touch-boost-count');
 const touchBrake = document.getElementById('touch-brake');
 const touchGas = document.getElementById('touch-gas');
 const touchGasSub = document.getElementById('touch-gas-sub');
@@ -111,6 +119,7 @@ const retroStereoEl = document.getElementById('retro-stereo');
 const chkEngineAudio = document.getElementById('chk-engine-audio');
 const chkAutogas = document.getElementById('chk-autogas');
 const chkHaptics = document.getElementById('chk-haptics');
+const btnSteerButtons = document.getElementById('btn-steer-buttons');
 const btnSteerPad = document.getElementById('btn-steer-pad');
 const btnSteerTilt = document.getElementById('btn-steer-tilt');
 const selectTiltBar = document.getElementById('select-tilt-bar');
@@ -125,10 +134,16 @@ const btnDiffHard = document.getElementById('btn-diff-hard');
 const btnUnitKmh = document.getElementById('btn-unit-kmh');
 const btnUnitMph = document.getElementById('btn-unit-mph');
 const titleHighscoreEl = document.getElementById('title-highscore');
+const btnOpenHighscores = document.getElementById('btn-open-highscores');
+const screenHighscores = document.getElementById('screen-highscores');
+const highscoresTableBody = document.getElementById('highscores-table-body');
+const highscoresEmpty = document.getElementById('highscores-empty');
+const btnHighscoresClose = document.getElementById('btn-highscores-close');
 
 // Pause & Finish elements
 const btnPauseRadio = document.getElementById('btn-pause-radio');
 const btnPauseEngine = document.getElementById('btn-pause-engine');
+const btnPauseSteerButtons = document.getElementById('btn-pause-steer-buttons');
 const btnPauseSteerPad = document.getElementById('btn-pause-steer-pad');
 const btnPauseSteerTilt = document.getElementById('btn-pause-steer-tilt');
 const chkPauseHaptics = document.getElementById('chk-pause-haptics');
@@ -142,6 +157,12 @@ const finishBadge = document.getElementById('finish-badge');
 const finishTitle = document.getElementById('finish-title');
 const finishSubtitle = document.getElementById('finish-subtitle');
 const finishLapSplits = document.getElementById('finish-lap-splits');
+const finishInitialsBox = document.getElementById('finish-initials-box');
+const finishLeaderboardWrap = document.getElementById('finish-leaderboard-wrap');
+const finishHighscoresBody = document.getElementById('finish-highscores-body');
+const btnSaveInitials = document.getElementById('btn-save-initials');
+const initialsSlots = Array.from(document.querySelectorAll('#finish-initials-box .initials-slot'));
+const initialsArrows = Array.from(document.querySelectorAll('#finish-initials-box .initials-arrow'));
 const resScore = document.getElementById('res-score');
 const resBest = document.getElementById('res-best');
 const resTotalTime = document.getElementById('res-total-time');
@@ -166,7 +187,13 @@ let selectedColorIndices = CARS.map(() => 0);
 let autoGasEnabled = isCoarsePointer();
 let useMph = loadSpeedUnit() === 'mph';
 let timerDifficulty = loadTimerDifficulty();
-let bestScore = loadBestScore();
+let highScores = loadHighScores();
+let bestScore = Math.max(loadBestScore(), highScores[0]?.score || 0);
+let finishScoreSaved = false;
+let pendingFinishScore = 0;
+let activeInitialSlot = 0;
+let initialsChars = loadLastInitials().split('');
+let highscoresModalOpen = false;
 
 let bannerTimeout = null;
 let toastTimeout = null;
@@ -190,7 +217,14 @@ audio.onTrackChange = (station, track) => {
 
 // Input states
 const keys = { left: false, right: false, gas: false, brake: false };
-const touchState = { steer: 0, steerPointerId: null, gas: false, brake: false };
+const touchState = {
+  steer: 0,
+  steerPointerId: null,
+  steerLeft: false,
+  steerRight: false,
+  gas: false,
+  brake: false,
+};
 
 const engine = new OutRunEngine(canvas, audio, {
   onStageChange(stage, stageIdx, routeIds) {
@@ -218,6 +252,14 @@ const engine = new OutRunEngine(canvas, audio, {
   },
   onCollision(severity) {
     haptics.collision(severity);
+  },
+  onBoostPickup(charges, _collected, max) {
+    haptics.boostPickup();
+    showToast(`⚡ BOOST READY! (${charges}/${max})`);
+  },
+  onBoostActivate() {
+    haptics.boostActivate();
+    showToast('⚡ NITRO BOOST!');
   },
   onForkPrompt(visible, leftLabel = '', rightLabel = '', selected = 'left') {
     if (!visible) {
@@ -258,6 +300,137 @@ function saveBestScore(val) {
   try {
     localStorage.setItem(STORAGE_KEY_BEST, String(val));
   } catch (_) {}
+}
+
+function loadHighScores() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_HIGHSCORES);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item) => item && typeof item.score === 'number' && Number.isFinite(item.score) && item.score > 0)
+      .map((item) => ({
+        initials: String(item.initials || 'AAA').toUpperCase().replace(/[^A-Z]/g, '').padEnd(3, 'A').slice(0, 3),
+        score: Math.floor(item.score),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, MAX_HIGHSCORES);
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveHighScores(list) {
+  try {
+    localStorage.setItem(STORAGE_KEY_HIGHSCORES, JSON.stringify(list.slice(0, MAX_HIGHSCORES)));
+  } catch (_) {}
+}
+
+function loadLastInitials() {
+  try {
+    const raw = (localStorage.getItem(STORAGE_KEY_LAST_INITIALS) || 'AAA').toUpperCase().replace(/[^A-Z]/g, '');
+    return raw.padEnd(3, 'A').slice(0, 3);
+  } catch (_) {
+    return 'AAA';
+  }
+}
+
+function saveLastInitials(str) {
+  try {
+    localStorage.setItem(STORAGE_KEY_LAST_INITIALS, str.slice(0, 3));
+  } catch (_) {}
+}
+
+function isTopTenScore(score) {
+  const s = Math.floor(score || 0);
+  if (s <= 0) return false;
+  if (highScores.length < MAX_HIGHSCORES) return true;
+  return s > highScores[highScores.length - 1].score;
+}
+
+function addHighScore(initials, score) {
+  const clean = String(initials || 'AAA').toUpperCase().replace(/[^A-Z]/g, '').padEnd(3, 'A').slice(0, 3);
+  const entry = { initials: clean, score: Math.floor(score || 0) };
+  highScores = [...highScores, entry].sort((a, b) => b.score - a.score).slice(0, MAX_HIGHSCORES);
+  saveHighScores(highScores);
+  saveLastInitials(clean);
+  if (entry.score > bestScore) {
+    bestScore = entry.score;
+    saveBestScore(bestScore);
+    updateTitleHighScore();
+  }
+  return highScores.indexOf(entry);
+}
+
+function renderHighScoresTable(tbodyEl, highlightIdx = -1) {
+  if (!tbodyEl) return;
+  tbodyEl.innerHTML = highScores
+    .map((entry, idx) => {
+      const rank = idx + 1;
+      const cls = [
+        rank <= 3 ? `rank-${rank}` : '',
+        idx === highlightIdx ? 'is-new' : '',
+      ].filter(Boolean).join(' ');
+      return `<tr class="${cls}">
+        <td>${rank}</td>
+        <td class="hs-col-initials">${entry.initials}</td>
+        <td class="hs-col-score">${String(entry.score).padStart(8, '0')}</td>
+      </tr>`;
+    })
+    .join('');
+}
+
+function openHighScoresModal() {
+  highscoresModalOpen = true;
+  highScores = loadHighScores();
+  renderHighScoresTable(highscoresTableBody, -1);
+  if (highscoresEmpty) highscoresEmpty.classList.toggle('hidden', highScores.length > 0);
+  if (screenHighscores) screenHighscores.classList.remove('hidden');
+}
+
+function closeHighScoresModal() {
+  highscoresModalOpen = false;
+  if (screenHighscores) screenHighscores.classList.add('hidden');
+}
+
+function renderInitialsPicker() {
+  initialsSlots.forEach((slotEl, idx) => {
+    slotEl.classList.toggle('active', idx === activeInitialSlot);
+    const charEl = slotEl.querySelector('.initials-char');
+    if (charEl) charEl.textContent = initialsChars[idx] || 'A';
+  });
+}
+
+function cycleInitialSlot(slotIdx, dir) {
+  const cur = INITIALS_ALPHABET.indexOf(initialsChars[slotIdx] || 'A');
+  const next = ((cur === -1 ? 0 : cur) + dir + INITIALS_ALPHABET.length) % INITIALS_ALPHABET.length;
+  initialsChars[slotIdx] = INITIALS_ALPHABET[next];
+  activeInitialSlot = slotIdx;
+  renderInitialsPicker();
+}
+
+function commitFinishInitials() {
+  if (finishScoreSaved || pendingFinishScore <= 0) return;
+  finishScoreSaved = true;
+  const initials = initialsChars.join('');
+  audio.playClick();
+  haptics.tap();
+  const savedIdx = addHighScore(initials, pendingFinishScore);
+  resBest.textContent = String(bestScore).padStart(8, '0');
+  if (finishInitialsBox) finishInitialsBox.classList.add('hidden');
+  renderHighScoresTable(finishHighscoresBody, savedIdx);
+  if (finishLeaderboardWrap) finishLeaderboardWrap.classList.remove('hidden');
+}
+
+function triggerPlayerBoost() {
+  if (uiState !== 'racing' || radioWheelOpen) return false;
+  const triggered = engine.triggerBoost();
+  if (triggered) {
+    resetHudCache();
+    updateHud();
+  }
+  return triggered;
 }
 
 function loadSpeedUnit() {
@@ -897,7 +1070,9 @@ function buildSelectUI() {
     syncAutoGasUI();
   });
 
-  // Steering Mode (PAD | TILT), Sensitivity, Re-center & Haptics (Garage + Pause)
+  // Steering Mode (L/R | PAD | TILT), Sensitivity, Re-center & Haptics (Garage + Pause)
+  btnSteerButtons.addEventListener('click', () => switchToButtonSteering());
+  btnPauseSteerButtons.addEventListener('click', () => switchToButtonSteering());
   btnSteerPad.addEventListener('click', () => switchToPadSteering());
   btnPauseSteerPad.addEventListener('click', () => switchToPadSteering());
   btnSteerTilt.addEventListener('click', () => requestTiltSteering());
@@ -1001,6 +1176,14 @@ function hideTiltNotice() {
   pauseTiltNotice?.classList.add('hidden');
 }
 
+function switchToButtonSteering() {
+  audio.playClick();
+  haptics.tap();
+  tilt.enableButtons();
+  hideTiltNotice();
+  syncMobileControlUI();
+}
+
 function switchToPadSteering() {
   audio.playClick();
   haptics.tap();
@@ -1029,12 +1212,20 @@ function updateTiltHudIndicator(steerVal) {
 }
 
 function syncMobileControlUI() {
-  const isTilt = tilt.mode === 'tilt';
+  const mode = tilt.mode; // 'buttons' | 'pad' | 'tilt'
+  const isButtons = mode === 'buttons';
+  const isPad = mode === 'pad';
+  const isTilt = mode === 'tilt';
   const sensStr = tilt.sensitivity.toFixed(1);
 
+  for (const btn of [btnSteerButtons, btnPauseSteerButtons]) {
+    if (!btn) continue;
+    btn.classList.toggle('active', isButtons);
+    btn.setAttribute('aria-pressed', String(isButtons));
+  }
   for (const btn of [btnSteerPad, btnPauseSteerPad]) {
-    btn.classList.toggle('active', !isTilt);
-    btn.setAttribute('aria-pressed', String(!isTilt));
+    btn.classList.toggle('active', isPad);
+    btn.setAttribute('aria-pressed', String(isPad));
   }
   for (const btn of [btnSteerTilt, btnPauseSteerTilt]) {
     btn.classList.toggle('active', isTilt);
@@ -1052,12 +1243,23 @@ function syncMobileControlUI() {
   chkHaptics.checked = haptics.enabled;
   chkPauseHaptics.checked = haptics.enabled;
 
-  // Swap left touch steering widget between Touch Pad and Tilt Horizon Indicator
-  touchSteerPad.classList.toggle('hidden', isTilt);
+  // Swap steering widgets between Side L/R Buttons, Touch Pad, and Tilt Horizon Indicator
+  touchSteerLeft.classList.toggle('hidden', !isButtons);
+  touchSteerRight.classList.toggle('hidden', !isButtons);
+  touchSteerPad.classList.toggle('hidden', !isPad);
   touchTiltHud.classList.toggle('hidden', !isTilt);
+  shell.classList.toggle('steer-mode-buttons', isButtons);
+  shell.classList.toggle('steer-mode-pad', isPad);
+  shell.classList.toggle('steer-mode-tilt', isTilt);
   shell.classList.toggle('tilt-mode-active', isTilt);
   if (!isTilt) {
     updateTiltHudIndicator(0);
+  }
+  if (!isButtons) {
+    touchState.steerLeft = false;
+    touchState.steerRight = false;
+    touchSteerLeft.classList.remove('pressed');
+    touchSteerRight.classList.remove('pressed');
   }
 }
 
@@ -1212,6 +1414,7 @@ function returnToTitle() {
   hideF1StartLights();
   hideTiltNotice();
   closeRadioWheel();
+  closeHighScoresModal();
 
   keys.left = keys.right = keys.gas = keys.brake = false;
   resetTouchSteer();
@@ -1255,6 +1458,25 @@ function showFinishScreen(summary) {
   resTimeBonus.textContent = `+${summary.timeBonus}`;
   resNearMisses.textContent = String(summary.nearMisses);
   resTopSpeed.textContent = `${formatSpeed(summary.topSpeedKmh)} ${speedUnitLabel()}`;
+
+  finishScoreSaved = false;
+  pendingFinishScore = Math.floor(summary.score || 0);
+  highScores = loadHighScores();
+  if (isTopTenScore(pendingFinishScore)) {
+    activeInitialSlot = 0;
+    initialsChars = loadLastInitials().split('');
+    renderInitialsPicker();
+    if (finishInitialsBox) finishInitialsBox.classList.remove('hidden');
+    if (finishLeaderboardWrap) finishLeaderboardWrap.classList.add('hidden');
+  } else {
+    if (finishInitialsBox) finishInitialsBox.classList.add('hidden');
+    if (highScores.length > 0 && finishLeaderboardWrap) {
+      renderHighScoresTable(finishHighscoresBody, -1);
+      finishLeaderboardWrap.classList.remove('hidden');
+    } else if (finishLeaderboardWrap) {
+      finishLeaderboardWrap.classList.add('hidden');
+    }
+  }
 }
 
 /* ==========================================================================
@@ -1262,7 +1484,7 @@ function showFinishScreen(summary) {
    ========================================================================== */
 
 function openGarageFromTitle() {
-  if (uiState !== 'title') return;
+  if (uiState !== 'title' || highscoresModalOpen) return;
   audio.playClick();
   setScreen('select');
 }
@@ -1270,6 +1492,50 @@ function openGarageFromTitle() {
 document.getElementById('btn-start-select').addEventListener('click', (e) => {
   e.stopPropagation();
   openGarageFromTitle();
+});
+
+btnOpenHighscores.addEventListener('click', (e) => {
+  e.stopPropagation();
+  audio.playClick();
+  openHighScoresModal();
+});
+
+btnHighscoresClose.addEventListener('click', (e) => {
+  e.stopPropagation();
+  audio.playClick();
+  closeHighScoresModal();
+});
+
+screenHighscores.addEventListener('click', (e) => {
+  if (e.target === screenHighscores) closeHighScoresModal();
+});
+
+initialsSlots.forEach((slotEl, idx) => {
+  slotEl.addEventListener('click', (e) => {
+    if (e.target.closest('.initials-arrow')) return;
+    activeInitialSlot = idx;
+    renderInitialsPicker();
+  });
+});
+
+initialsArrows.forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.playClick();
+    haptics.tap();
+    const slotIdx = parseInt(btn.dataset.slot || '0', 10);
+    const dir = parseInt(btn.dataset.dir || '1', 10);
+    cycleInitialSlot(slotIdx, dir);
+  });
+});
+
+btnSaveInitials.addEventListener('click', () => {
+  commitFinishInitials();
+});
+
+btnHudBoost.addEventListener('click', (e) => {
+  e.stopPropagation();
+  triggerPlayerBoost();
 });
 
 // Tapping anywhere on the open-sky Title Screen enters the Car Selection garage!
@@ -1418,6 +1684,68 @@ window.addEventListener('keydown', (e) => {
     }
   }
 
+  // Handle Escape to close standalone High Scores overlay
+  if (e.code === 'Escape' && highscoresModalOpen) {
+    closeHighScoresModal();
+    return;
+  }
+
+  // Handle classic 3-letter arcade initials keyboard typing on Finish screen (before KeyR shortcut!)
+  const enteringInitials =
+    uiState === 'finish' &&
+    !finishScoreSaved &&
+    finishInitialsBox &&
+    !finishInitialsBox.classList.contains('hidden');
+  if (enteringInitials) {
+    if (/^Key[A-Z]$/.test(e.code)) {
+      e.preventDefault();
+      initialsChars[activeInitialSlot] = e.code.slice(3);
+      activeInitialSlot = Math.min(2, activeInitialSlot + 1);
+      renderInitialsPicker();
+      return;
+    }
+    if (e.code === 'Backspace') {
+      e.preventDefault();
+      activeInitialSlot = Math.max(0, activeInitialSlot - 1);
+      renderInitialsPicker();
+      return;
+    }
+    if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      activeInitialSlot = (activeInitialSlot + 2) % 3;
+      renderInitialsPicker();
+      return;
+    }
+    if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      activeInitialSlot = (activeInitialSlot + 1) % 3;
+      renderInitialsPicker();
+      return;
+    }
+    if (e.code === 'ArrowUp') {
+      e.preventDefault();
+      cycleInitialSlot(activeInitialSlot, 1);
+      return;
+    }
+    if (e.code === 'ArrowDown') {
+      e.preventDefault();
+      cycleInitialSlot(activeInitialSlot, -1);
+      return;
+    }
+    if (e.code === 'Enter') {
+      e.preventDefault();
+      commitFinishInitials();
+      return;
+    }
+  }
+
+  if (e.code === 'KeyB' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+    if (uiState === 'racing' && !radioWheelOpen) {
+      e.preventDefault();
+      triggerPlayerBoost();
+    }
+  }
+
   if (e.code === 'KeyR' && (uiState === 'paused' || uiState === 'finish')) {
     launchRace();
   }
@@ -1470,9 +1798,13 @@ function updateSteerFromPointer(clientX) {
 function resetTouchSteer() {
   touchState.steer = 0;
   touchState.steerPointerId = null;
+  touchState.steerLeft = false;
+  touchState.steerRight = false;
   steerKnob.style.left = '50%';
   steerIndLeft.classList.remove('active');
   steerIndRight.classList.remove('active');
+  touchSteerLeft.classList.remove('pressed');
+  touchSteerRight.classList.remove('pressed');
 }
 
 touchSteerPad.addEventListener('pointerdown', (e) => {
@@ -1516,6 +1848,14 @@ function bindPedal(el, prop) {
 
 bindPedal(touchGas, 'gas');
 bindPedal(touchBrake, 'brake');
+bindPedal(touchSteerLeft, 'steerLeft');
+bindPedal(touchSteerRight, 'steerRight');
+
+touchBoost.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  triggerPlayerBoost();
+});
 
 /* ==========================================================================
    RESIZE & MAIN 60FPS ANIMATION LOOP
@@ -1539,6 +1879,8 @@ function syncInputs() {
   if (keySteer === 0) {
     if (tilt.mode === 'tilt') {
       steer = tilt.getSteer();
+    } else if (tilt.mode === 'buttons') {
+      steer = (touchState.steerRight ? 1 : 0) - (touchState.steerLeft ? 1 : 0);
     } else if (touchState.steerPointerId !== null) {
       steer = touchState.steer;
     }
@@ -1594,6 +1936,32 @@ function updateHud() {
   if (hudCache.gearStr !== gearStr) {
     hudCache.gearStr = gearStr;
     hudGear.textContent = gearStr;
+  }
+
+  // Collectible Nitro Boost button & mobile trigger (dirty-checked)
+  const boostStateKey = `${snap.boostCharges}:${snap.boostMax}:${snap.boostActive ? 1 : 0}`;
+  if (hudCache.boostStateKey !== boostStateKey) {
+    hudCache.boostStateKey = boostStateKey;
+    const canFire = !snap.boostActive && snap.boostCharges > 0;
+    const countText = `${snap.boostCharges}/${snap.boostMax}`;
+    btnHudBoost.disabled = !canFire;
+    btnHudBoost.classList.toggle('ready', canFire);
+    btnHudBoost.classList.toggle('boosting', snap.boostActive);
+    btnHudBoost.setAttribute('aria-label', snap.boostActive ? 'Nitro Boost Active' : `Nitro Boost ${snap.boostCharges} of ${snap.boostMax}`);
+    hudBoostLabel.textContent = snap.boostActive ? 'BOOST!' : `BOOST ${countText}`;
+
+    touchBoost.disabled = !canFire;
+    touchBoost.classList.toggle('ready', canFire);
+    touchBoost.classList.toggle('boosting', snap.boostActive);
+    touchBoost.setAttribute('aria-label', snap.boostActive ? 'Nitro Boost Active' : `Nitro Boost ${snap.boostCharges} of ${snap.boostMax}`);
+    touchBoostCount.textContent = snap.boostActive ? 'GO!' : countText;
+  }
+  if (snap.boostActive) {
+    const boostPct = Math.round(snap.boostRatio * 100);
+    if (hudCache.boostPct !== boostPct) {
+      hudCache.boostPct = boostPct;
+      hudBoostFill.style.width = `${boostPct}%`;
+    }
   }
 
   // Slipstream / Draft meter on HUD (dirty-checked)
