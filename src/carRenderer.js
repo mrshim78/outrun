@@ -146,19 +146,7 @@ function drawClassicOutrunFerrari(ctx, pal, shift, pitch, braking, speedRatio, b
     px(tx - 1, -9, 15, 2, '#07080c');
   }
 
-  // 3. Exposed side flank & iconic Testarossa horizontal side strakes when steering
-  if (Math.abs(steer) > 0.14) {
-    const flankW = Math.min(5, Math.ceil(Math.abs(steer) * 5));
-    const isLeftFlank = steer > 0;
-    const fx = isLeftFlank ? -33 - flankW : 33;
-    px(fx, -21 + Math.round(pitchPx * 0.5), flankW, 13, dark);
-    px(fx + (isLeftFlank ? 0 : flankW - 1), -19 + Math.round(pitchPx * 0.5), 1, 10, deep);
-    for (let s = 0; s < 4; s++) {
-      px(fx, -19 + Math.round(pitchPx * 0.5) + s * 3, flankW, 1, '#12131a');
-    }
-  }
-
-  // 4. Lower sculpted rear bumper & haunches
+  // 3. Lower sculpted rear bumper & haunches
   px(-32, -16, 64, 9, mid);
   px(-33, -15, 66, 7, mid);
   px(-33, -11, 6, 4, dark);
@@ -504,28 +492,6 @@ function drawLamborghiniCountach(ctx, pal, shift, pitch, braking, speedRatio, ba
   drawExhaustPair(ctx, -32, -21, -20, -21, backfire);
   drawExhaustPair(ctx, 20, -21, 32, -21, backfire);
 
-  // Side flank hint with Countach boxy intake edge when steering
-  if (Math.abs(steer) > 0.12) {
-    const side = steer > 0 ? -1 : 1;
-    const flankW = Math.abs(steer) * 16;
-    ctx.fillStyle = pal.shade;
-    ctx.beginPath();
-    ctx.moveTo(side * 105, -33);
-    ctx.lineTo(side * (106 + flankW), -44);
-    ctx.lineTo(side * (98 + flankW), -63);
-    ctx.lineTo(side * 96, -61);
-    ctx.closePath();
-    ctx.fill();
-    // Dark side vent opening
-    ctx.fillStyle = '#13141b';
-    ctx.fillRect(
-      side < 0 ? -100 - flankW * 0.75 : 98,
-      -54,
-      flankW * 0.75,
-      8
-    );
-  }
-
   // Ultra-wide, low-slung Gandini wedge rear body + flared wheel-arch haunches
   const bodyGrad = ctx.createLinearGradient(0, -76 + pitch, 0, -28);
   bodyGrad.addColorStop(0, pal.highlight);
@@ -798,29 +764,6 @@ function drawFerrariF40(ctx, pal, shift, pitch, braking, speedRatio, backfire, t
   drawExhaustPipe(ctx, -11, -23, 4.4, backfire);
   drawExhaustPipe(ctx, 0, -23, 3.6, backfire * 0.9);
   drawExhaustPipe(ctx, 11, -23, 4.4, backfire);
-
-  // Side flank with NACA air duct hint when steering
-  if (Math.abs(steer) > 0.12) {
-    const side = steer > 0 ? -1 : 1;
-    const flankW = Math.abs(steer) * 16;
-    ctx.fillStyle = pal.shade;
-    ctx.beginPath();
-    ctx.moveTo(side * 102, -33);
-    ctx.lineTo(side * (102 + flankW), -45);
-    ctx.lineTo(side * (94 + flankW), -66);
-    ctx.lineTo(side * 92, -64);
-    ctx.closePath();
-    ctx.fill();
-    // Signature dark side NACA intake duct
-    ctx.fillStyle = '#12131a';
-    ctx.beginPath();
-    ctx.moveTo(side * 97, -56);
-    ctx.lineTo(side * (97 + flankW * 0.8), -52);
-    ctx.lineTo(side * (95 + flankW * 0.8), -44);
-    ctx.lineTo(side * 96, -47);
-    ctx.closePath();
-    ctx.fill();
-  }
 
   // Low, broad Pininfarina rear body + sculpted haunches
   const bodyGrad = ctx.createLinearGradient(0, -80 + pitch, 0, -28);
@@ -1193,20 +1136,6 @@ function drawPorsche930(ctx, pal, shift, pitch, braking, speedRatio, backfire, t
   ctx.closePath();
   ctx.fill();
 
-  // Signature black shark-fin stone guard peeking on flank when steering
-  if (Math.abs(steer) > 0.14) {
-    const side = steer > 0 ? -1 : 1;
-    const flankW = Math.abs(steer) * 12;
-    ctx.fillStyle = '#13151b';
-    ctx.beginPath();
-    ctx.moveTo(side * 96, -34);
-    ctx.lineTo(side * (97 + flankW), -40);
-    ctx.lineTo(side * (94 + flankW), -54);
-    ctx.lineTo(side * 94, -50);
-    ctx.closePath();
-    ctx.fill();
-  }
-
   // Classic narrow 911 greenhouse rising cleanly from wide 930 hips
   const cabX = shift * 0.74;
   const cabY = -78 + pitch;
@@ -1489,23 +1418,6 @@ function drawMazdaMiata(ctx, pal, shift, pitch, braking, speedRatio, backfire, t
 
   // Authentic single right-side chrome NA Miata exhaust pipe
   drawExhaustPipe(ctx, 48, -21, 4.4, backfire);
-
-  // Side flank hint with subtle NA rear red side-marker reflector when steering
-  if (Math.abs(steer) > 0.14) {
-    const side = steer > 0 ? -1 : 1;
-    const flankW = Math.abs(steer) * 14;
-    ctx.fillStyle = pal.shade;
-    ctx.beginPath();
-    ctx.moveTo(side * 86, -33);
-    ctx.lineTo(side * (88 + flankW), -42);
-    ctx.lineTo(side * (84 + flankW), -61);
-    ctx.lineTo(side * 80, -63);
-    ctx.closePath();
-    ctx.fill();
-    // Iconic NA red rear side-marker lamp
-    ctx.fillStyle = '#e02430';
-    ctx.fillRect(side < 0 ? -86 - flankW * 0.65 : 83 + flankW * 0.2, -48, flankW * 0.45, 3.2);
-  }
 
   // OPEN-TOP NA ROADSTER COCKPIT (teardrop mirrors, curved A-pillars, tombstone seats, folded boot)
   const cabX = shift * 0.7;
