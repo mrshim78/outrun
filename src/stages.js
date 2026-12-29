@@ -639,8 +639,7 @@ export function buildStageRoad(stageId, isFinalStage = false) {
 
   if (stage.tier === 1 && segments.length > 26) {
     segments[16].sprites.push({ type: 'start_arch', offset: 0, scale: 1.5 });
-    // Classic Genesis starting grid framed cleanly inside viewport: 3-light signal left + flagger & crowd right/left!
-    segments[17].sprites.push({ type: 'start_signal', offset: -1.32, scale: 0.92 });
+    // Classic Genesis starting grid framed cleanly inside viewport: flagger & crowd right/left!
     segments[17].sprites.push({ type: 'flag_marshal', offset: 1.32, scale: 0.88 });
     segments[21].sprites.push({ type: 'start_crowd', offset: 1.62, scale: 1.05 });
     segments[22].sprites.push({ type: 'start_crowd', offset: -1.66, scale: 1.05 });
