@@ -248,6 +248,11 @@ export class AudioEngine {
     this.radioFadeTimer = null;
     this.radioCurrentGain = 0;
     this.radioTargetGain = 0;
+    this._radioLoadSeq = 0;
+    this._radioCleanupListeners = null;
+    this._radioPendingRetry = false;
+    this._radioActiveTrack = null;
+    this._radioActiveStationIdx = -1;
     this.onTrackChange = null;
 
     // Engine state (#16 + #15 ON/OFF toggle)
@@ -306,12 +311,35 @@ export class AudioEngine {
     return true;
   }
 
+  _clearRadioPendingListeners() {
+    if (this._radioCleanupListeners) {
+      this._radioCleanupListeners();
+      this._radioCleanupListeners = null;
+    }
+  }
+
   _ensureRadioElement() {
     if (this.radioEl) return this.radioEl;
     const el = new Audio();
     el.preload = 'auto';
     el.loop = false;
+    el.playsInline = true;
+    el.setAttribute?.('playsinline', '');
     el.volume = 0;
+    el.addEventListener('playing', () => {
+      this._radioPendingRetry = false;
+      if (this.isMusicPlaying) {
+        const targetVol = this._effectiveRadioVolume();
+        if (el.volume < 0.02 && targetVol > 0.02) {
+          this._fadeRadioTo(targetVol, 180, false);
+        }
+      }
+    });
+    el.addEventListener('error', () => {
+      if (this.isMusicPlaying) {
+        this._radioPendingRetry = true;
+      }
+    });
     el.addEventListener('ended', () => {
       if (!this.isMusicPlaying) return;
       const station = RADIO_STATIONS[this.stationIndex];
@@ -325,6 +353,18 @@ export class AudioEngine {
     });
     this.radioEl = el;
     return el;
+  }
+
+  preloadCurrentStation() {
+    const station = RADIO_STATIONS[this.stationIndex];
+    if (!station || station.id === 'off' || !station.tracks || station.tracks.length === 0) return;
+    const live = getLiveBroadcastState(this.stationIndex);
+    if (!live.track || !live.track.src) return;
+    const el = this._ensureRadioElement();
+    if (!this.isMusicPlaying && !el.src) {
+      el.preload = 'metadata';
+      el.src = live.track.src;
+    }
   }
 
   _effectiveRadioVolume(track = null) {
@@ -366,16 +406,28 @@ export class AudioEngine {
     }, 16);
   }
 
-  _loadAndPlayTrack(track, seekOffsetSec = 0, smoothFadeIn = true) {
+  _loadAndPlayTrack(track, seekOffsetSec = 0, smoothFadeIn = true, { preserveIfPlaying = false } = {}) {
     if (!track || !track.src) return;
     const el = this._ensureRadioElement();
-    const targetVol = this._effectiveRadioVolume(track);
+    const seq = ++this._radioLoadSeq;
+    this._clearRadioPendingListeners();
+    this._radioActiveTrack = track;
+    this._radioActiveStationIdx = this.stationIndex;
 
     const resolvedSrc = new URL(track.src, window.location.href).href;
     const sameTrack = el.src === resolvedSrc;
 
-    const startPlayback = () => {
-      if (!this.isMusicPlaying) return;
+    // Seamless carry-over (e.g., Garage -> Race) without re-seeking or dipping volume
+    if (preserveIfPlaying && sameTrack && !el.paused && !el.ended && el.readyState >= 2) {
+      this._radioPendingRetry = false;
+      this._fadeRadioTo(this._effectiveRadioVolume(track), 120, false);
+      return;
+    }
+
+    let seekApplied = false;
+    const applySafeSeek = () => {
+      if (seekApplied) return;
+      seekApplied = true;
       const dur = Number.isFinite(el.duration) && el.duration > 1 ? el.duration : track.durationSec;
       const safeOffset = dur > 1 ? (seekOffsetSec % dur) : 0;
       if (!sameTrack || Math.abs((el.currentTime || 0) - safeOffset) > 2.5) {
@@ -383,35 +435,84 @@ export class AudioEngine {
           el.currentTime = safeOffset;
         } catch (_) {}
       }
-      if (smoothFadeIn) {
-        el.volume = 0.01;
+    };
+
+    const attemptPlay = (fadeIn) => {
+      if (seq !== this._radioLoadSeq || !this.isMusicPlaying) return;
+      el.muted = false;
+      const liveTarget = this._effectiveRadioVolume(track);
+      if (fadeIn && el.volume < 0.01) {
+        el.volume = Math.min(liveTarget, 0.01);
+      } else if (!fadeIn) {
+        el.volume = liveTarget;
       }
       const p = el.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {});
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          if (seq !== this._radioLoadSeq || !this.isMusicPlaying) {
+            try { el.pause(); } catch (_) {}
+            return;
+          }
+          this._radioPendingRetry = false;
+          this._fadeRadioTo(this._effectiveRadioVolume(track), fadeIn ? 220 : 60, false);
+        }).catch(() => {
+          if (seq !== this._radioLoadSeq || !this.isMusicPlaying) return;
+          this._radioPendingRetry = true;
+        });
+        if (!el.paused) {
+          this._fadeRadioTo(liveTarget, fadeIn ? 220 : 60, false);
+        }
+      } else {
+        this._radioPendingRetry = false;
+        this._fadeRadioTo(liveTarget, fadeIn ? 220 : 60, false);
       }
-      this._fadeRadioTo(targetVol, smoothFadeIn ? 220 : 60, false);
     };
 
     if (!sameTrack) {
       el.pause();
-      el.volume = 0;
+      el.preload = 'auto';
+      const initialVol = this._effectiveRadioVolume(track);
+      el.volume = smoothFadeIn ? Math.min(initialVol, 0.01) : initialVol;
       el.src = track.src;
       el.load();
-      if (el.readyState >= 1) {
-        startPlayback();
-      } else {
-        const onMeta = () => {
-          el.removeEventListener('loadedmetadata', onMeta);
-          startPlayback();
-        };
-        el.addEventListener('loadedmetadata', onMeta);
-        // Kick off play immediately so iOS/Chrome honors the user gesture token
-        const p = el.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-      }
     } else {
-      startPlayback();
+      el.preload = 'auto';
+    }
+
+    if (el.readyState >= 1) {
+      applySafeSeek();
+      attemptPlay(smoothFadeIn);
+    } else {
+      const cleanup = () => {
+        el.removeEventListener('loadedmetadata', onMeta);
+        el.removeEventListener('canplay', onCanPlay);
+      };
+      const onMeta = () => {
+        el.removeEventListener('loadedmetadata', onMeta);
+        if (seq !== this._radioLoadSeq || !this.isMusicPlaying) {
+          cleanup();
+          return;
+        }
+        applySafeSeek();
+        if (el.paused) {
+          attemptPlay(smoothFadeIn);
+        } else {
+          this._fadeRadioTo(this._effectiveRadioVolume(track), smoothFadeIn ? 220 : 60, false);
+          cleanup();
+        }
+      };
+      const onCanPlay = () => {
+        el.removeEventListener('canplay', onCanPlay);
+        if (seq !== this._radioLoadSeq || !this.isMusicPlaying) return;
+        if (this._radioPendingRetry && el.paused) {
+          attemptPlay(smoothFadeIn);
+        }
+      };
+      el.addEventListener('loadedmetadata', onMeta);
+      el.addEventListener('canplay', onCanPlay);
+      this._radioCleanupListeners = cleanup;
+      // Kick off play immediately so desktop/mobile Safari & Chrome honor the user gesture token
+      attemptPlay(smoothFadeIn);
     }
   }
 
@@ -511,24 +612,87 @@ export class AudioEngine {
     };
   }
 
-  startMusic() {
+  startMusic({ preserveIfPlaying = false } = {}) {
     const station = RADIO_STATIONS[this.stationIndex];
-    if (station.id === 'off') {
+    if (!station || station.id === 'off') {
       this.stopMusic();
       return;
     }
     this.ensureContext();
+    if (
+      preserveIfPlaying &&
+      this.isMusicPlaying &&
+      this._radioActiveStationIdx === this.stationIndex &&
+      this.radioEl &&
+      !this.radioEl.ended
+    ) {
+      if (!this.radioEl.paused && !this._radioPendingRetry) {
+        this._fadeRadioTo(this._effectiveRadioVolume(), 120, false);
+        return;
+      }
+      if (this._radioPendingRetry || this.radioEl.paused) {
+        this.resumeMusicIfNeeded();
+        return;
+      }
+    }
     const live = getLiveBroadcastState(this.stationIndex);
     this.activeTrackIdx = live.trackIdx;
     this.isMusicPlaying = true;
-    this._loadAndPlayTrack(live.track, live.offsetSec, true);
+    this._loadAndPlayTrack(live.track, live.offsetSec, true, { preserveIfPlaying });
   }
 
   stopMusic() {
+    this._radioLoadSeq += 1;
+    this._clearRadioPendingListeners();
+    this._radioPendingRetry = false;
     this.isMusicPlaying = false;
     if (this.radioEl) {
       this._fadeRadioTo(0, 140, true);
     }
+  }
+
+  needsMusicResume() {
+    const station = RADIO_STATIONS[this.stationIndex];
+    return Boolean(
+      this.isMusicPlaying &&
+      station &&
+      station.id !== 'off' &&
+      (this._radioPendingRetry || !this.radioEl || this.radioEl.paused)
+    );
+  }
+
+  resumeMusicIfNeeded() {
+    if (!this.needsMusicResume()) return false;
+    this.ensureContext();
+    if (!this.radioEl || !this.radioEl.src) {
+      this.startMusic();
+      return true;
+    }
+    const el = this.radioEl;
+    const seq = this._radioLoadSeq;
+    el.muted = false;
+    const liveTarget = this._effectiveRadioVolume(this._radioActiveTrack);
+    if (el.volume < 0.01) {
+      el.volume = Math.min(liveTarget, 0.01);
+    }
+    const p = el.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        if (seq !== this._radioLoadSeq || !this.isMusicPlaying) {
+          try { el.pause(); } catch (_) {}
+          return;
+        }
+        this._radioPendingRetry = false;
+        this._fadeRadioTo(this._effectiveRadioVolume(this._radioActiveTrack), 180, false);
+      }).catch(() => {
+        if (seq !== this._radioLoadSeq || !this.isMusicPlaying) return;
+        this._radioPendingRetry = true;
+      });
+    } else {
+      this._radioPendingRetry = false;
+      this._fadeRadioTo(liveTarget, 180, false);
+    }
+    return true;
   }
 
   /**
