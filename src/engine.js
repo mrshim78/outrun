@@ -26,7 +26,8 @@ const START_TIME_BY_DIFFICULTY = {
   medium: 42,
   hard: 36,
 };
-const MAX_BOOSTS_PER_RUN = 2;
+const MAX_BOOSTS_PER_RUN = 3;
+const MIN_STAGE_GAP_BETWEEN_BOOSTS = 1;
 const BOOST_DURATION_SEC = 3.5;
 const BOOST_SPEED_BONUS_KMH = 42;
 const BOOST_ACCEL_MULT = 1.65;
@@ -118,6 +119,7 @@ export class OutRunEngine {
     this.boostCharges = 0;
     this.boostActiveTimer = 0;
     this.boostPickups = [];
+    this.lastBoostStageIndex = -Infinity;
     this.backfireTimer = 0;
     this.invulnTimer = 0;
     this.crashPauseTimer = 0;
@@ -267,6 +269,7 @@ export class OutRunEngine {
     this.boostCharges = 0;
     this.boostActiveTimer = 0;
     this.boostPickups = [];
+    this.lastBoostStageIndex = -Infinity;
     this.backfireTimer = 0;
     this._loadStage('beach', false, { spawnTraffic: false });
     this.position = 0;
@@ -306,6 +309,7 @@ export class OutRunEngine {
     this.boostCharges = 0;
     this.boostActiveTimer = 0;
     this.boostPickups = [];
+    this.lastBoostStageIndex = -Infinity;
     this.backfireTimer = 0;
     this.invulnTimer = 0;
     this.crashPauseTimer = 0;
@@ -360,7 +364,7 @@ export class OutRunEngine {
     this.forkPromptActive = false;
     if (spawnTraffic) {
       this._spawnTraffic(this.stageData.stage.trafficDensity);
-      if (this.boostCollected < MAX_BOOSTS_PER_RUN) {
+      if (this._canSpawnBoostInCurrentStage()) {
         this._spawnBoostPickups();
       } else {
         this.boostPickups = [];
@@ -372,10 +376,16 @@ export class OutRunEngine {
     }
   }
 
+  _canSpawnBoostInCurrentStage() {
+    return (
+      this.boostCollected < MAX_BOOSTS_PER_RUN &&
+      this.stageIndex >= this.lastBoostStageIndex + MIN_STAGE_GAP_BETWEEN_BOOSTS
+    );
+  }
+
   _spawnBoostPickups() {
     this.boostPickups = [];
-    const remaining = MAX_BOOSTS_PER_RUN - this.boostCollected;
-    if (remaining <= 0 || !this.stageData) return;
+    if (!this._canSpawnBoostInCurrentStage() || !this.stageData) return;
 
     const minSeg = 75;
     const forkCap = this.stageData.forkStartIndex > 0
@@ -384,27 +394,17 @@ export class OutRunEngine {
     const maxSeg = Math.min(this.stageData.finishIndex - 85, forkCap);
     if (maxSeg <= minSeg + 10) return;
 
-    const count = Math.min(remaining, 2);
     const lanes = [-0.62, 0, 0.62];
     const span = maxSeg - minSeg;
-    const chosen = [];
-
-    for (let i = 0; i < count; i++) {
-      let segIdx = minSeg + Math.floor(Math.random() * span);
-      if (chosen.length > 0 && Math.abs(segIdx - chosen[0]) < 35) {
-        segIdx = chosen[0] + (chosen[0] + 45 <= maxSeg ? 45 : -45);
-        segIdx = Math.max(minSeg, Math.min(maxSeg, segIdx));
-      }
-      chosen.push(segIdx);
-      const offset = lanes[Math.floor(Math.random() * lanes.length)];
-      this.boostPickups.push({
-        segIdx,
-        z: segIdx * SEGMENT_LENGTH,
-        offset,
-        collected: false,
-        bobPhase: Math.random() * Math.PI * 2,
-      });
-    }
+    const segIdx = minSeg + Math.floor(Math.random() * span);
+    const offset = lanes[Math.floor(Math.random() * lanes.length)];
+    this.boostPickups.push({
+      segIdx,
+      z: segIdx * SEGMENT_LENGTH,
+      offset,
+      collected: false,
+      bobPhase: Math.random() * Math.PI * 2,
+    });
   }
 
   triggerBoost() {
@@ -436,13 +436,12 @@ export class OutRunEngine {
         pickup.collected = true;
         this.boostCollected += 1;
         this.boostCharges += 1;
+        this.lastBoostStageIndex = this.stageIndex;
         this.audio.playBoostPickup?.();
         this._spawnBoostBurstParticles('#3bf0ff');
         this.callbacks.onBoostPickup?.(this.boostCharges, this.boostCollected, MAX_BOOSTS_PER_RUN);
-        if (this.boostCollected >= MAX_BOOSTS_PER_RUN) {
-          for (const p of this.boostPickups) p.collected = true;
-          break;
-        }
+        for (const p of this.boostPickups) p.collected = true;
+        break;
       }
     }
   }
