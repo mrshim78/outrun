@@ -385,7 +385,7 @@ export class AudioEngine {
     const clampedTarget = Math.max(0, Math.min(1, targetVol));
     if (durationMs <= 16) {
       el.volume = clampedTarget;
-      if (pauseAtZero && clampedTarget <= 0.001) {
+      if (pauseAtZero && clampedTarget <= 0.001 && !this.isMusicPlaying) {
         try { el.pause(); } catch (_) {}
       }
       return;
@@ -399,7 +399,7 @@ export class AudioEngine {
       if (frac >= 1) {
         clearInterval(this.radioFadeTimer);
         this.radioFadeTimer = null;
-        if (pauseAtZero && clampedTarget <= 0.001) {
+        if (pauseAtZero && clampedTarget <= 0.001 && !this.isMusicPlaying) {
           try { el.pause(); } catch (_) {}
         }
       }
@@ -411,6 +411,10 @@ export class AudioEngine {
     const el = this._ensureRadioElement();
     const seq = ++this._radioLoadSeq;
     this._clearRadioPendingListeners();
+    if (this.radioFadeTimer) {
+      clearInterval(this.radioFadeTimer);
+      this.radioFadeTimer = null;
+    }
     this._radioActiveTrack = track;
     this._radioActiveStationIdx = this.stationIndex;
 
@@ -449,10 +453,11 @@ export class AudioEngine {
       const p = el.play();
       if (p && typeof p.then === 'function') {
         p.then(() => {
-          if (seq !== this._radioLoadSeq || !this.isMusicPlaying) {
+          if (!this.isMusicPlaying) {
             try { el.pause(); } catch (_) {}
             return;
           }
+          if (seq !== this._radioLoadSeq) return;
           this._radioPendingRetry = false;
           this._fadeRadioTo(this._effectiveRadioVolume(track), fadeIn ? 220 : 60, false);
         }).catch(() => {
@@ -557,7 +562,7 @@ export class AudioEngine {
     return RADIO_STATIONS[this.stationIndex];
   }
 
-  setStation(index, { withStatic = true } = {}) {
+  setStation(index, { withStatic = true, autoStart = false } = {}) {
     const nextIdx = ((index % RADIO_STATIONS.length) + RADIO_STATIONS.length) % RADIO_STATIONS.length;
     const changed = nextIdx !== this.stationIndex;
     this.stationIndex = nextIdx;
@@ -575,7 +580,8 @@ export class AudioEngine {
     const live = getLiveBroadcastState(this.stationIndex);
     this.activeTrackIdx = live.trackIdx;
 
-    if (this.isMusicPlaying || this.engineRunning) {
+    if (autoStart || this.isMusicPlaying || this.engineRunning) {
+      this.ensureContext();
       this.isMusicPlaying = true;
       this._loadAndPlayTrack(live.track, live.offsetSec, true);
     }
@@ -678,10 +684,11 @@ export class AudioEngine {
     const p = el.play();
     if (p && typeof p.then === 'function') {
       p.then(() => {
-        if (seq !== this._radioLoadSeq || !this.isMusicPlaying) {
+        if (!this.isMusicPlaying) {
           try { el.pause(); } catch (_) {}
           return;
         }
+        if (seq !== this._radioLoadSeq) return;
         this._radioPendingRetry = false;
         this._fadeRadioTo(this._effectiveRadioVolume(this._radioActiveTrack), 180, false);
       }).catch(() => {

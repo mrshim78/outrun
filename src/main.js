@@ -893,12 +893,7 @@ function buildSelectUI() {
     const st = RADIO_STATIONS[idx];
     if (!st) return;
     if (st.id !== 'off') lastActiveRadioIdx = idx;
-    const info = audio.setStation(idx, { withStatic: true });
-    if (st.id !== 'off') {
-      audio.startMusic();
-    } else {
-      audio.stopMusic();
-    }
+    const info = audio.setStation(idx, { withStatic: true, autoStart: true });
     refreshRadioUI();
     if (closeAfter) closeRadioWheel();
     if (showTicker) showNowPlaying(info.station, info.track);
